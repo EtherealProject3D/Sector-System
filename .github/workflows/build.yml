@@ -14,4 +14,4 @@ jobs:
           dotnet-version: 9.0.319
       - name: Compile and check
         shell: pwsh
-        run: ./scripts/Verify.ps1
+        run: ./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest
