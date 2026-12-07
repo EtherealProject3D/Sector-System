@@ -6,6 +6,13 @@ Scope: FM-005/FM-006 Known Folder and sidebar customization on the existing foun
 User explicitly resumed workspace development while Windows migration runs. Local application build/launch and D: checkout setup remain deferred.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
+## Migration metadata-check correction — 2026-12-07
+The second attempt stopped at Slate target/debug/slate_bridge.dll.exp under checkpoint C:\Users\ionre\OneDrive-Migration-Backups\20261207-141431-c35a51. It has 109,892 verified rows (2 newly copied, 109,883 identical existing, seven incoming conflicts preserved), chaining to the first checkpoint. The mapping switch did not start.
+
+Read-only investigation confirmed both DLL/EXP names are NTFS hardlinks to their deps aliases (link count two, identical file identities and SHA-256 hashes). The initial directory inventory had stale November 9 metadata while current handle-visible metadata dated November 24; a metadata mismatch did not establish an active build or user edit. Microsoft documents stale per-link directory metadata: https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createhardlinkw.
+
+OneDrive-Resume-ContentVerified.ps1 replaces the metadata-only source-change guard with file-handle metadata, a preflight SHA-256 baseline, locked-source content comparison, destination hashes and a final source hash pass. Metadata-only differences are accepted; genuine byte changes and project conflicts still stop before switching mappings. It defaults to the latest checkpoint and retains the ownership/conflict/rollback safeguards. Windows PowerShell 5.1 fixture tests passed, including cached metadata, timestamp-only changes and real content changes; actual Slate aliases were read-only verified. User execution/result of this corrected script remain pending. No deletion is approved.
+
 ## Windows maintenance checkpoint
 Read-only local diagnostics reviewed. Former OneDrive source: 178,211 files, approximately 67.2 GB, no source reparse/offline/recall flags reported. Existing local destinations contain 3,082 file/file collisions and 94 flagged entries (91 node_modules links and three compatibility links). Screenshots also resolves under OneDrive. The unexplained hidden item is a 63-byte system file and must remain untouched.
 
