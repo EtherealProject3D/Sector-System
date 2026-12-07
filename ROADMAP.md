@@ -7,11 +7,11 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 | FM-000 | Project initialization, branding, architecture, shared coordination, build/launch foundation | In progress |
 | FM-001 | Navigation: address bar, browsing, navigation controls and error behavior | Back/Forward/Up/Refresh and per-pane history implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
 | FM-002 | This PC dashboard and drives | This PC drives/capacity/Known Folder page implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
-| FM-003 | Configurable startup behavior | This PC/custom startup and unavailable-folder fallback implemented; CI pending |
+| FM-003 | Configurable startup behavior | This PC/custom startup and unavailable-folder fallback implemented; CI build/59 checks/launch/save smoke passed; interactive verification pending |
 | FM-004 | Independent tabs and up to two panes | Independent history/focus, live folder titles, keyboard tab controls and preserved pane views implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
 | FM-005 | Configurable Known Folders | Resolution and initial settings implemented; extension UI pending |
 | FM-006 | Configurable sidebar | Known Folder ordering/visibility scaffold; broader customization pending |
-| FM-007 | Window size, position and state persistence | DPI/monitor-safe normal bounds, maximized state and opt-out implemented; CI pending |
+| FM-007 | Window size, position and state persistence | DPI/monitor-safe normal bounds, maximized state and opt-out implemented; CI build/59 checks/launch/save smoke passed; interactive verification pending |
 
 ## v0.1.0 target
 Native window/icon/system themes, drives, sidebar, address bar, basic browsing, independent tabs, single/dual panes and settings persistence. Initial distribution unpackaged. Version number in the project is a development target, not release evidence.

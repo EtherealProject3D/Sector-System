@@ -19,4 +19,4 @@
 - Add This PC/custom-folder startup settings for launches and new tabs, with asynchronous fallback for unavailable locations.
 - Remember normal window size/position and maximized state, with DPI scaling, monitor work-area clamping and opt-out.
 - Preserve legacy preferences; back up damaged originals before replacement.
-- Expand startup, settings and monitor geometry checks; CI validation pending.
+- Windows CI passed: full WinUI compilation, 59 regression checks, application launch/clean close and fresh window-placement settings save.

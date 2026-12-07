@@ -59,8 +59,8 @@ New interactive checks after maintenance:
 - This PC shows visible configured folders and drive capacities, handles unready drives and participates in history.
 - Known Folder mode labels, enabled custom-path input, path preview, cancel and saved preferences behave correctly.
 
-## Startup/window increment — validation pending
-No local compilation or launch during the user's Windows migration. XAML is well formed and verification PowerShell syntax passes. CI must compile WinUI, execute the expanded checks, launch/close the app and verify fresh persisted geometry before success is claimed.
+## Startup/window increment — Windows CI passed
+No local compilation or launch during the user's Windows migration. XAML is well formed and verification PowerShell syntax passes. [Successful Windows CI run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47779160397), source commit 1259f16bb94625d224774035f616ee2aa6563d29: full WinUI compilation passed; all 59 core checks passed; launch smoke detected process 6612 with top-level window handle 196782; clean close and a freshly written settings file with normal bounds and DPI passed. The geometry invariant check covers 100 combinations. Native restart/restore, maximize/minimize sequences and physical monitor changes remain interactive checks; CI smoke does not establish those outcomes.
 
 New regression coverage: default/custom/invalid/unavailable startup; failed fallback and closed-tab guards; same/removed/negative-origin monitors; taskbar offsets; 150% DPI scaling; tiny screens; malformed scale/coordinates; 100 geometry combinations; settings round trip, opt-out, no history persistence, legacy schema and damaged-data preservation.
 
