@@ -13,4 +13,4 @@
 - Add Ctrl+T/Ctrl+W, Ctrl+L, Alt+Left/Right/Up and F5 commands.
 - Add This PC with drive capacity bars and configured Known Folder shortcuts.
 - Clarify Known Folder location-mode labels and preview paths.
-- Expand regression coverage; new Windows CI validation pending.
+- Windows CI passed: full WinUI compilation, all 31 core checks and top-level-window launch smoke.

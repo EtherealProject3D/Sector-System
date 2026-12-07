@@ -45,8 +45,8 @@ CI process/window detection establishes startup smoke only. The interactive chec
 
 Process-survival checks alone do not prove visible or usable UI. Record actual visible launch evidence before closing FM-000.
 
-## Navigation/tab increment — validation pending
-No local application build or launch is performed while user migration is running. Source XML is well formed. Windows CI must compile WinUI/XAML, execute the expanded core checks and smoke-launch the app before recording success.
+## Navigation/tab increment — Windows CI passed
+No local application build or launch is performed while user migration is running. Source XML is well formed. Windows CI completed successfully: [run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47776754966), implementation commit 3b62ee02c32ed15d4073c4e05d26f250123ee82f. WinUI/XAML compilation passed, all 31 core checks passed, and launch smoke detected process 7288 with top-level window handle 131290 before closing it. Local application compilation/launch remain deliberately deferred during migration. Interactive checks below remain pending.
 
 New automated cases: history branching and bounds; failed Back/Forward target state; refresh/same-location behavior; empty address; pane independence; retained models/listings/history on layout toggle; folder tab titles; active-pane rules; stale request completion; close-during-load; This PC configured folder visibility/path and drive capacity bounds.
 

@@ -5,10 +5,10 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 | ID | Scope | Status |
 |---|---|---|
 | FM-000 | Project initialization, branding, architecture, shared coordination, build/launch foundation | In progress |
-| FM-001 | Navigation: address bar, browsing, navigation controls and error behavior | Back/Forward/Up/Refresh and per-pane history implemented; new CI pending |
-| FM-002 | This PC dashboard and drives | This PC drives/capacity/Known Folder page implemented; new CI pending |
+| FM-001 | Navigation: address bar, browsing, navigation controls and error behavior | Back/Forward/Up/Refresh and per-pane history implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
+| FM-002 | This PC dashboard and drives | This PC drives/capacity/Known Folder page implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
 | FM-003 | Configurable startup behavior | Pending; initial scaffold opens user profile |
-| FM-004 | Independent tabs and up to two panes | Independent history/focus, live folder titles, keyboard tab controls and preserved pane views implemented; new CI pending |
+| FM-004 | Independent tabs and up to two panes | Independent history/focus, live folder titles, keyboard tab controls and preserved pane views implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
 | FM-005 | Configurable Known Folders | Resolution and initial settings implemented; extension UI pending |
 | FM-006 | Configurable sidebar | Known Folder ordering/visibility scaffold; broader customization pending |
 | FM-007 | Window size, position and state persistence | Pending |

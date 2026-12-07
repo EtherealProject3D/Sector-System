@@ -9,10 +9,10 @@ Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 ## Windows maintenance checkpoint
 Read-only local diagnostics reviewed. Former OneDrive source: 178,211 files, approximately 67.2 GB, no source reparse/offline/recall flags reported. Existing local destinations contain 3,082 file/file collisions and 94 flagged entries (91 node_modules links and three compatibility links). Screenshots also resolves under OneDrive. The unexplained hidden item is a 63-byte system file and must remain untouched.
 
-Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, full mapping-key exports, targeted rollback and post-sign-in verifier. Fixture checks passed. **Migration has not been executed or verified.** Windows maintenance remains in progress; workspace development resumed by explicit user instruction. Do not treat the diagnostic review as migration completion. Old application/shortcut/environment references still require targeted review after copying. No deletion is authorized yet.
+Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, full mapping-key exports, targeted rollback and post-sign-in verifier. Fixture checks passed. **User reports local migration is running; its outcome has not been verified.** Windows maintenance remains in progress; workspace development resumed by explicit user instruction. Do not treat the diagnostic review as migration completion. Old application/shortcut/environment references still require targeted review after copying. No deletion is authorized yet.
 
 ## Current development increment
-Back/Forward/Up/Refresh per pane with in-memory history, cancellation and latest-request protection; persistent pane controls across layout changes; remembered active pane per tab; folder-based tab headers; Ctrl+T/Ctrl+W, Ctrl+L, Alt+arrows and F5; This PC drive/capacity and Known Folder listing; clearer location-mode labels and path preview. Regression checks expanded. Windows CI validation pending for this increment. No local application build/launch performed during migration.
+Back/Forward/Up/Refresh per pane with in-memory history, cancellation and latest-request protection; persistent pane controls across layout changes; remembered active pane per tab; folder-based tab headers; Ctrl+T/Ctrl+W, Ctrl+L, Alt+arrows and F5; This PC drive/capacity and Known Folder listing; clearer location-mode labels and path preview. Regression checks expanded. Windows CI passed for this increment: full WinUI compilation, 31 core checks and top-level-window launch smoke. No local application build/launch performed during migration.
 
 ## Implemented source
 - Unpackaged x64 WinUI application, native controls and Mica/system theme resources.
@@ -24,14 +24,16 @@ Back/Forward/Up/Refresh per pane with in-memory history, cancellation and latest
 - Shared coordination documents, solution, verification script and CI definition.
 
 ## Verification
-Core C# build passed with zero warnings/errors; 9 core behavior checks passed locally.
+Baseline: core C# build passed with zero warnings/errors; 9 baseline behavior checks passed locally.
 Local WinUI restore failed with NU1301 (api.nuget.org DNS unavailable). Windows CI subsequently restored and compiled the full application, passed all 9 checks, and launched it with a top-level window detected (process 1904, handle 196788). Evidence: [successful run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47768694125), commit cba534d5e2ca3f29a06ca8e3d7285776c6a4e8ef. CI uses Visual Studio 2022 MSBuild for required PRI packaging tasks. Visible interactive UI review remains pending. FM-000 remains in progress and v0.1.0 is not released.
+
+Latest increment evidence: [Windows CI run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47776754966), implementation commit 3b62ee02c32ed15d4073c4e05d26f250123ee82f. All 31 core checks passed; application process 7288 survived startup with top-level window handle 131290, then the smoke test closed it. This is CI startup evidence, not Windows 11 interactive UI approval. No local build or launch was performed during migration.
 
 ## Environment blockers
 Requested D:\Chat-GPT\Sector System is outside this session's writable scope; Git operations there are denied. Work is in a session workspace copy and published through the GitHub connector. Shell GitHub DNS also fails. Original Logo files remain untouched at the requested directory and are not present remotely. GitHub main currently has no server-enforced branch protection; agent policy preserves it, but administrator configuration remains outstanding.
 
 ## Next
-First complete the user's Windows maintenance task: read-only diagnostics, review, verified copy and collision preservation, registry backup/rollback, targeted Known Folder restoration, fresh-session resolution checks. Do not delete OneDrive leftovers without explicit approval. This is a separate user-authorized Windows maintenance task; it does not change Sector System's standalone/no-OS-modification product requirements.
+Parallel maintenance still needs completion before local setup/testing: read-only diagnostics, review, verified copy and collision preservation, registry backup/rollback, targeted Known Folder restoration, fresh-session resolution checks. Do not delete OneDrive leftovers without explicit approval. This is a separate user-authorized Windows maintenance task; it does not change Sector System's standalone/no-OS-modification product requirements.
 
 After maintenance is completed and verified, resume the existing feature/fm-000-foundation branch at D:\Chat-GPT\Sector System, preserve Logo, reconcile Git state, restore/build/launch and complete interactive testing. Do not recreate the foundation.
 
