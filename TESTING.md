@@ -72,8 +72,8 @@ Interactive checks after maintenance:
 - Test 150% ultrawide scaling, a negative-origin secondary monitor, changed DPI/resolution, taskbar edges and unplugged monitors.
 - Disable window persistence; close/reopen uses safe default bounds. Confirm existing Known Folder/pane preferences remain intact.
 
-## Sidebar customization increment — validation pending
-Source XAML/project XML is well formed. No local application build/launch is performed during migration. CI must compile the app, execute expanded checks and pass launch/clean-close/settings-save smoke.
+## Sidebar customization increment — Windows CI passed
+Source XAML/project XML is well formed. No local application build/launch is performed during migration. [Successful Windows CI run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47781207585), source commit 935d47c3a443cf10c444178c2052cb7ec76c1cbd: full WinUI compilation passed; all 87 checks passed; launch smoke detected process 6796 with top-level window handle 196748; clean-close/fresh window-placement settings save passed. No interactive dialog or physical multi-monitor claims follow from these smoke results.
 
 New checks cover draft isolation/discard; add/remove/reorder bounds; reset independence; disconnected-path retention; validation; persistence failure rollback; saved identity/order/visibility; unrelated preference preservation; notification bindings; legacy/custom-data repair; This PC shortcut errors and retained listing on failed navigation.
 

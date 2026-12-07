@@ -14,7 +14,7 @@ Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, 
 ## Sidebar customization increment
 Implemented detached draft editing, custom folder shortcuts, live labels, reordering, visibility, custom-shortcut removal and per-Known-Folder Follow Windows reset. Cancel discards the draft; a failed settings save restores the original live folder list. Successful save refreshes sidebar and open This PC panes. Missing/disconnected absolute targets remain configurable and errors preserve the current listing. This PC/drive root entries remain fixed; customization applies to folder shortcuts.
 
-No files are moved/deleted and no Windows mappings are changed. New Windows CI validation pending; local application build/launch remains deferred during migration.
+No files are moved/deleted and no Windows mappings are changed. Windows CI passed: full WinUI compilation, 87 core checks, launch/clean-close and window-placement save smoke. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47781207585), source commit 935d47c3a443cf10c444178c2052cb7ec76c1cbd. Interactive sidebar dialog validation remains pending; local application build/launch remains deferred during migration.
 
 ## Startup/window increment
 Implemented This PC/custom-folder startup preferences, async unavailable-folder fallback, normal bounds and maximized-state persistence with opt-out, DPI-aware monitor-work-area restoration and migration of legacy preferences. Window geometry is captured in memory on native steady-state changes and saved on clean close/preference saves. Minimized coordinates do not replace restore bounds. Damaged preference originals are retained before replacement. Browsing history and workspace tabs are never persisted.

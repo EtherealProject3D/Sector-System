@@ -26,4 +26,4 @@
 - Support rename, reorder, hide and custom-shortcut removal, plus per-Known-Folder Follow Windows reset.
 - Refresh sidebar/This PC after save and retain previous live preferences when persistence fails.
 - Preserve custom shortcut identities and handle missing/disconnected locations without discarding the current listing.
-- Expand regression coverage; Windows CI validation pending.
+- Windows CI passed: full WinUI compilation, all 87 checks, launch/clean-close and window-placement save smoke.
