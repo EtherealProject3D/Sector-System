@@ -75,7 +75,12 @@ public sealed class WindowStateService : IDisposable
                 normal = new(new(position.X, position.Y, size.Width, size.Height), WorkArea(), Scale);
         }
         else if (presenter.State == OverlappedPresenterState.Maximized && normal is not null)
-            normal = normal with { Maximized = true };
+        {
+            var work = WorkArea();
+            var scale = Scale;
+            // A maximized window can move between monitors without a normal-state transition.
+            normal = new(WindowLayout.Restore(normal, work, scale), work, scale, true);
+        }
         // Minimize does not replace restore bounds or the last normal/maximized choice.
         settings.Window = settings.RememberWindow ? normal : null;
     }
