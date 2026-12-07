@@ -20,3 +20,8 @@ Next actions:
 
 ## Maintenance HOLD — 2026-12-06
 User requested Sector System implementation HOLD until Windows Known Folders are restored from former OneDrive paths and files are safely migrated. Start with read-only diagnostics and review output before migration. Preserve repositories and uncommitted work, skip unexplained reparse points/placeholders, retain conflict versions, back up registry mappings, and require user approval before deleting leftover OneDrive. No migration has been executed in this environment. Resume existing feature branch after verified maintenance; preserve Logo and main.
+
+## Workspace development resumed during maintenance
+User authorized "sector it" while migration runs. Continue on feature/fm-000-foundation. Work only in the session workspace and Windows CI; do not build/launch the application locally, alter migrating trees, establish the D: checkout or touch Logo until maintenance is finished. No stable promotion.
+
+Current increment: per-pane in-memory navigation history, guarded async loads, preserved tab/pane controls and focus, folder tab titles, keyboard commands, This PC drives/capacity/Known Folders, clearer Known Folder mode labels and preview. CI result pending. Maintenance completion and Windows 11 interactive testing remain outstanding.

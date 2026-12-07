@@ -6,3 +6,11 @@
 - Add drive/Known Folder sidebar and Sector-only folder preferences.
 - Establish development coordination and validation workflow.
 - Full application compilation, nine core checks and top-level-window launch smoke pass in Windows CI. Local restore is blocked by DNS; interactive UI review and logo integration remain pending.
+
+### Navigation and tab increment
+- Add Back, Forward, Up, Refresh and per-pane in-memory history with latest-request/cancellation guards.
+- Preserve pane controls and active pane across layout/tab switches; update tab titles from folder names.
+- Add Ctrl+T/Ctrl+W, Ctrl+L, Alt+Left/Right/Up and F5 commands.
+- Add This PC with drive capacity bars and configured Known Folder shortcuts.
+- Clarify Known Folder location-mode labels and preview paths.
+- Expand regression coverage; new Windows CI validation pending.

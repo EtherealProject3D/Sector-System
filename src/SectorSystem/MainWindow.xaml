@@ -2,7 +2,7 @@
 <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <CommandBar DefaultLabelPosition="Right">
-<AppBarButton Label="New tab" Icon="Add" Click="NewTab_Click"/>
+<AppBarButton Label="New tab" ToolTipService.ToolTip="New tab (Ctrl+T)" Icon="Add" Click="NewTab_Click"/>
 <AppBarToggleButton x:Name="DualPaneToggle" Label="Dual pane" Icon="TwoPage" Click="DualPane_Click"/>
 <AppBarButton Label="Known folders" Icon="Setting" Click="Folders_Click"/>
 </CommandBar>

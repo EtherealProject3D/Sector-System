@@ -9,4 +9,5 @@ public sealed class KnownFolder
     public string CustomPath { get; set; } = "";
     public bool Visible { get; set; } = true;
 }
-public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind);
+public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind,
+    string Detail = "", double UsedPercent = 0, bool IsDrive = false);

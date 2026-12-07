@@ -1,14 +1,28 @@
-<UserControl x:Class="SectorSystem.Views.BrowserPane" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<UserControl x:Class="SectorSystem.Views.BrowserPane" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:SectorSystem.Views">
+<UserControl.Resources><local:BooleanVisibilityConverter x:Key="BooleanVisibility"/></UserControl.Resources>
 <Grid Padding="12" RowSpacing="8">
-<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-<Button Content="↑" Click="Up_Click" AutomationProperties.Name="Parent folder"/>
-<TextBox x:Name="Address" Grid.Column="1" Text="{Binding Location, Mode=OneWay}" KeyDown="Address_KeyDown" AutomationProperties.Name="Folder address"/>
-<Button Grid.Column="2" Content="Go" Click="Go_Click"/>
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<StackPanel Orientation="Horizontal" Spacing="4">
+<Button IsEnabled="{Binding CanGoBack}" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back"><SymbolIcon Symbol="Back"/></Button>
+<Button IsEnabled="{Binding CanGoForward}" Click="Forward_Click" ToolTipService.ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward"><SymbolIcon Symbol="Forward"/></Button>
+<Button IsEnabled="{Binding CanGoUp}" Click="Up_Click" ToolTipService.ToolTip="Parent folder (Alt+Up)" AutomationProperties.Name="Parent folder"><FontIcon Glyph="&#xE74A;"/></Button>
+<Button IsEnabled="{Binding CanRefresh}" Click="Refresh_Click" ToolTipService.ToolTip="Refresh (F5)" AutomationProperties.Name="Refresh"><SymbolIcon Symbol="Refresh"/></Button>
+<Button Click="ThisPc_Click" Content="This PC" AutomationProperties.Name="This PC"/>
+</StackPanel>
+<Grid Grid.Row="1" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+<TextBox x:Name="Address" Text="{Binding Location, Mode=OneWay}" KeyDown="Address_KeyDown" PlaceholderText="Folder address" AutomationProperties.Name="Folder address"/>
+<Button Grid.Column="1" Content="Go" Click="Go_Click"/>
 </Grid>
-<ListView Grid.Row="1" ItemsSource="{Binding Entries}" IsItemClickEnabled="True" ItemClick="Entry_Click" SelectionMode="Single">
-<ListView.ItemTemplate><DataTemplate><Grid Padding="4" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding Kind}" Opacity="0.65"/></Grid></DataTemplate></ListView.ItemTemplate>
+<ListView Grid.Row="2" ItemsSource="{Binding Entries}" IsItemClickEnabled="True" ItemClick="Entry_Click" SelectionMode="Single" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Folder contents">
+<ListView.ItemTemplate><DataTemplate>
+<Grid Padding="8" RowSpacing="4">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding Kind}" Opacity="0.65"/></Grid>
+<TextBlock Grid.Row="1" Text="{Binding Detail}" TextWrapping="Wrap" Opacity="0.75"/>
+<ProgressBar Grid.Row="2" Minimum="0" Maximum="100" Value="{Binding UsedPercent}" Visibility="{Binding IsDrive, Converter={StaticResource BooleanVisibility}}" AutomationProperties.Name="Drive space used"/>
+</Grid>
+</DataTemplate></ListView.ItemTemplate>
 </ListView>
-<TextBlock Grid.Row="2" Text="{Binding Message}" TextWrapping="Wrap" Opacity="0.75"/>
+<TextBlock Grid.Row="3" Text="{Binding Message}" TextWrapping="Wrap" Opacity="0.75"/>
 </Grid>
 </UserControl>

@@ -1,46 +1,139 @@
 using System.Collections.ObjectModel;
 using SectorSystem.Models;
+using SectorSystem.Services;
 namespace SectorSystem.ViewModels;
-public sealed class PaneViewModel : ObservableObject
+
+public sealed class PaneViewModel : ObservableObject, IDisposable
 {
+    private readonly Func<string, CancellationToken, Task<IReadOnlyList<FileEntry>>> read;
+    private readonly List<string> history = [];
+    private int historyIndex = -1;
     private string location = "";
     private string message = "";
+    private bool isBusy;
+    private bool disposed;
     private long request;
+    private CancellationTokenSource? pending;
+
+    public PaneViewModel(Func<string, CancellationToken, Task<IReadOnlyList<FileEntry>>>? read = null)
+        => this.read = read ?? ((path, token) => FileSystemBrowser.ReadAsync(path, token));
+
     public string Location { get => location; private set => Set(ref location, value); }
     public string Message { get => message; private set => Set(ref message, value); }
-    public ObservableCollection<FileEntry> Entries { get; } = [];
-    public async Task NavigateAsync(string path)
+    public bool IsBusy
     {
-        var current = Interlocked.Increment(ref request);
-        Message = "Loading…";
+        get => isBusy;
+        private set { if (Set(ref isBusy, value)) NotifyNavigation(); }
+    }
+    public bool CanGoBack => !IsBusy && !disposed && historyIndex > 0;
+    public bool CanGoForward => !IsBusy && !disposed && historyIndex >= 0 && historyIndex < history.Count - 1;
+    public bool CanGoUp => !IsBusy && !disposed && Location.Length > 0 && Location != FileSystemBrowser.ThisPc
+        && Directory.GetParent(Location) is not null;
+    public bool CanRefresh => !IsBusy && !disposed && Location.Length > 0;
+    public string DisplayName => Location == FileSystemBrowser.ThisPc ? FileSystemBrowser.ThisPc :
+        Location.Length == 0 ? "Files" :
+        Path.GetFileName(Path.TrimEndingDirectorySeparator(Location)) is { Length: > 0 } name ? name : Location;
+    public ObservableCollection<FileEntry> Entries { get; } = [];
+
+    public Task NavigateAsync(string path) => NavigateCoreAsync(path, null, false);
+    public Task BackAsync() => CanGoBack ? NavigateCoreAsync(history[historyIndex - 1], historyIndex - 1, false) : Task.CompletedTask;
+    public Task ForwardAsync() => CanGoForward ? NavigateCoreAsync(history[historyIndex + 1], historyIndex + 1, false) : Task.CompletedTask;
+    public Task RefreshAsync() => CanRefresh ? NavigateCoreAsync(Location, null, true) : Task.CompletedTask;
+    public Task UpAsync() => CanGoUp ? NavigateAsync(Directory.GetParent(Location)!.FullName) : Task.CompletedTask;
+
+    private async Task NavigateCoreAsync(string path, int? targetIndex, bool refresh)
+    {
+        if (disposed) return;
+        var current = ++request;
+        pending?.Cancel();
+        var cancellation = new CancellationTokenSource();
+        pending = cancellation;
+        IsBusy = true;
+        Message = "Loading...";
         try
         {
-            var fullPath = Path.GetFullPath(path);
-            var entries = await Task.Run(() => Directory.EnumerateFileSystemEntries(fullPath)
-                .Select(p => new FileEntry(Path.GetFileName(p), p, Directory.Exists(p), Directory.Exists(p) ? "Folder" : Path.GetExtension(p)))
-                .OrderByDescending(e => e.IsDirectory).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList());
-            if (current != request) return;
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("Enter a folder address.");
+            var fullPath = path.Equals(FileSystemBrowser.ThisPc, StringComparison.OrdinalIgnoreCase)
+                ? FileSystemBrowser.ThisPc : Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            var entries = await read(fullPath, cancellation.Token);
+            if (disposed || current != request) return;
+            // Only successful, current navigation may alter history or the displayed listing.
+            if (targetIndex is int index) historyIndex = index;
+            else if (!refresh && !fullPath.Equals(Location, StringComparison.OrdinalIgnoreCase))
+            {
+                if (historyIndex + 1 < history.Count) history.RemoveRange(historyIndex + 1, history.Count - historyIndex - 1);
+                history.Add(fullPath);
+                historyIndex = history.Count - 1;
+            }
             Entries.Clear();
             foreach (var entry in entries) Entries.Add(entry);
             Location = fullPath;
+            Notify(nameof(DisplayName));
             Message = entries.Count == 0 ? "This folder is empty." : $"{entries.Count} items";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException
+            or System.Runtime.InteropServices.COMException)
         {
-            if (current == request) Message = ex.Message;
+            if (!disposed && current == request) Message = ex.Message;
+        }
+        finally
+        {
+            if (!disposed && current == request) { pending = null; IsBusy = false; NotifyNavigation(); }
+            cancellation.Dispose();
         }
     }
-    public Task UpAsync()
+    private void NotifyNavigation()
     {
-        var parent = Directory.GetParent(Location);
-        return parent is null ? Task.CompletedTask : NavigateAsync(parent.FullName);
+        Notify(nameof(CanGoBack)); Notify(nameof(CanGoForward)); Notify(nameof(CanGoUp)); Notify(nameof(CanRefresh));
+    }
+    public void Dispose()
+    {
+        if (disposed) return;
+        disposed = true; request++;
+        pending?.Cancel(); pending = null;
+        IsBusy = false; NotifyNavigation();
     }
 }
-public sealed class TabViewModel
+
+public sealed class TabViewModel : ObservableObject, IDisposable
 {
+    private bool dualPane;
+    private PaneViewModel activePane;
     public Guid Id { get; } = Guid.NewGuid();
-    public string Title { get; set; } = "Files";
-    public PaneViewModel Left { get; } = new();
-    public PaneViewModel Right { get; } = new();
-    public bool DualPane { get; set; }
+    public PaneViewModel Left { get; }
+    public PaneViewModel Right { get; }
+    public TabViewModel(Func<string, CancellationToken, Task<IReadOnlyList<FileEntry>>>? read = null)
+    {
+        Left = new(read); Right = new(read); activePane = Left;
+        Left.PropertyChanged += PaneChanged; Right.PropertyChanged += PaneChanged;
+    }
+    public string Title => DualPane ? $"{Left.DisplayName} | {Right.DisplayName}" : Left.DisplayName;
+    public bool DualPane
+    {
+        get => dualPane;
+        set
+        {
+            if (!Set(ref dualPane, value)) return;
+            if (!value) Activate(Left);
+            Notify(nameof(Title));
+        }
+    }
+    public PaneViewModel ActivePane => activePane;
+    public void Activate(PaneViewModel pane)
+    {
+        if (ReferenceEquals(pane, Left) || (DualPane && ReferenceEquals(pane, Right)))
+        {
+            activePane = pane; Notify(nameof(ActivePane));
+        }
+    }
+    private void PaneChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PaneViewModel.DisplayName)) Notify(nameof(Title));
+    }
+    public void Dispose()
+    {
+        Left.PropertyChanged -= PaneChanged; Right.PropertyChanged -= PaneChanged;
+        Left.Dispose(); Right.Dispose();
+    }
 }

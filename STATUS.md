@@ -2,14 +2,17 @@
 
 Updated: 2026-12-06 (America/Los_Angeles).
 Owner: initial Work development environment.
-Scope: HOLD — Windows OneDrive cleanup and Known Folder restoration takes priority.
-Implementation is suspended at the existing FM-000 foundation.
+Scope: FM-001/FM-002/FM-004 improvements on the existing FM-000 foundation.
+User explicitly resumed workspace development while Windows migration runs. Local application build/launch and D: checkout setup remain deferred.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
 ## Windows maintenance checkpoint
 Read-only local diagnostics reviewed. Former OneDrive source: 178,211 files, approximately 67.2 GB, no source reparse/offline/recall flags reported. Existing local destinations contain 3,082 file/file collisions and 94 flagged entries (91 node_modules links and three compatibility links). Screenshots also resolves under OneDrive. The unexplained hidden item is a 63-byte system file and must remain untouched.
 
-Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, full mapping-key exports, targeted rollback and post-sign-in verifier. Fixture checks passed. **Migration has not been executed or verified.** Development remains on HOLD. Do not treat the diagnostic review as migration completion. Old application/shortcut/environment references still require targeted review after copying. No deletion is authorized yet.
+Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, full mapping-key exports, targeted rollback and post-sign-in verifier. Fixture checks passed. **Migration has not been executed or verified.** Windows maintenance remains in progress; workspace development resumed by explicit user instruction. Do not treat the diagnostic review as migration completion. Old application/shortcut/environment references still require targeted review after copying. No deletion is authorized yet.
+
+## Current development increment
+Back/Forward/Up/Refresh per pane with in-memory history, cancellation and latest-request protection; persistent pane controls across layout changes; remembered active pane per tab; folder-based tab headers; Ctrl+T/Ctrl+W, Ctrl+L, Alt+arrows and F5; This PC drive/capacity and Known Folder listing; clearer location-mode labels and path preview. Regression checks expanded. Windows CI validation pending for this increment. No local application build/launch performed during migration.
 
 ## Implemented source
 - Unpackaged x64 WinUI application, native controls and Mica/system theme resources.

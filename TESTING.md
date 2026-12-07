@@ -44,3 +44,17 @@ CI process/window detection establishes startup smoke only. The interactive chec
 - Verify application icon once derivative integration is complete.
 
 Process-survival checks alone do not prove visible or usable UI. Record actual visible launch evidence before closing FM-000.
+
+## Navigation/tab increment — validation pending
+No local application build or launch is performed while user migration is running. Source XML is well formed. Windows CI must compile WinUI/XAML, execute the expanded core checks and smoke-launch the app before recording success.
+
+New automated cases: history branching and bounds; failed Back/Forward target state; refresh/same-location behavior; empty address; pane independence; retained models/listings/history on layout toggle; folder tab titles; active-pane rules; stale request completion; close-during-load; This PC configured folder visibility/path and drive capacity bounds.
+
+New interactive checks after maintenance:
+- Ctrl+T opens one tab; Ctrl+W closes the selected tab and replaces the final tab safely.
+- Focus right pane, switch tabs and return; sidebar/keyboard actions still target that pane.
+- Toggle dual/single/dual: paths, history, control instances, selection and scroll remain stable where visible.
+- Navigate A/B/C, Back to B, open D: Forward disabled. Failed targets preserve cursor/listing.
+- Alt+Left/Right/Up, F5 and Ctrl+L work with list/address focus; application accelerators do not act behind the Known Folders dialog.
+- This PC shows visible configured folders and drive capacities, handles unready drives and participates in history.
+- Known Folder mode labels, enabled custom-path input, path preview, cancel and saved preferences behave correctly.
