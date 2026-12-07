@@ -18,7 +18,6 @@ public sealed partial class MainWindow : Window
     private bool folderDialogOpen;
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
     private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null);
-    private sealed record FolderModeChoice(FolderLocationMode Value, string Label);
     public MainWindow()
     {
         InitializeComponent();
@@ -133,20 +132,15 @@ public sealed partial class MainWindow : Window
         var mode = new ComboBox
         {
             Header = "Location mode",
-            ItemsSource = new[]
-            {
-                new FolderModeChoice(FolderLocationMode.FollowWindows, "Follow Windows"),
-                new FolderModeChoice(FolderLocationMode.OriginalLocal, "Original local folder"),
-                new FolderModeChoice(FolderLocationMode.Custom, "Custom folder")
-            },
-            DisplayMemberPath = nameof(FolderModeChoice.Label), SelectedValuePath = nameof(FolderModeChoice.Value)
+            ItemsSource = new[] { "Follow Windows", "Original local folder", "Custom folder" }
         };
         var path = new TextBox { Header = "Custom absolute folder path" };
         var preview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 420 };
         void UpdatePreview()
         {
-            path.IsEnabled = mode.SelectedValue is FolderLocationMode.Custom;
-            if (picker.SelectedItem is not KnownFolder selected || mode.SelectedValue is not FolderLocationMode selectedMode) return;
+            path.IsEnabled = mode.SelectedIndex == (int)FolderLocationMode.Custom;
+            if (picker.SelectedItem is not KnownFolder selected || mode.SelectedIndex < 0) return;
+            var selectedMode = (FolderLocationMode)mode.SelectedIndex;
             try
             {
                 preview.Text = "Resolved path: " + knownFolders.Resolve(new KnownFolder
@@ -164,7 +158,8 @@ public sealed partial class MainWindow : Window
         void Load()
         {
             if (picker.SelectedItem is not KnownFolder f) return;
-            name.Text = f.Name; visible.IsChecked = f.Visible; mode.SelectedValue = f.Mode; path.Text = f.CustomPath; order.Value = settings.Folders.IndexOf(f) + 1;
+            name.Text = f.Name; visible.IsChecked = f.Visible; mode.SelectedIndex = (int)f.Mode; path.Text = f.CustomPath; order.Value = settings.Folders.IndexOf(f) + 1;
+            UpdatePreview();
         }
         picker.SelectionChanged += (_, _) => Load();
         foreach (var control in new UIElement[] { picker, name, visible, mode, path, preview, order }) panel.Children.Add(control);
@@ -172,10 +167,10 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog { Title = "Known folders", Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, PrimaryButtonText = "Save", CloseButtonText = "Cancel", XamlRoot = Root.XamlRoot };
         dialog.PrimaryButtonClick += (_, args) =>
         {
-            if (picker.SelectedItem is not KnownFolder f || string.IsNullOrWhiteSpace(name.Text)) { args.Cancel = true; return; }
-            if (mode.SelectedValue is FolderLocationMode.Custom && (!Path.IsPathFullyQualified(path.Text) || !Directory.Exists(path.Text)))
+            if (picker.SelectedItem is not KnownFolder f || string.IsNullOrWhiteSpace(name.Text) || mode.SelectedIndex < 0) { args.Cancel = true; return; }
+            if (mode.SelectedIndex == (int)FolderLocationMode.Custom && (!Path.IsPathFullyQualified(path.Text) || !Directory.Exists(path.Text)))
             { args.Cancel = true; path.Header = "Enter an existing absolute folder path"; return; }
-            f.Name = name.Text.Trim(); f.Visible = visible.IsChecked == true; f.Mode = (FolderLocationMode)mode.SelectedValue; f.CustomPath = path.Text;
+            f.Name = name.Text.Trim(); f.Visible = visible.IsChecked == true; f.Mode = (FolderLocationMode)mode.SelectedIndex; f.CustomPath = path.Text;
             settings.Folders.Remove(f);
             settings.Folders.Insert(Math.Clamp(double.IsNaN(order.Value) ? 0 : (int)order.Value - 1, 0, settings.Folders.Count), f);
             Save(); RefreshSidebar();
