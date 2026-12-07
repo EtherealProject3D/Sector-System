@@ -27,11 +27,15 @@ public static class FileSystemBrowser
         foreach (var folder in folders.Where(f => f.Visible))
         {
             token.ThrowIfCancellationRequested();
-            try { entries.Add(new(folder.Name, resolver.Resolve(folder), true, "Known folder")); }
+            try
+            {
+                var path = resolver.Resolve(folder);
+                entries.Add(new(folder.Name, path, true, folder.IsCustomShortcut ? "Shortcut" : "Known folder", path));
+            }
             catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             {
                 // An unavailable Known Folder must not hide every drive on This PC.
-                entries.Add(new(folder.Name, "", false, "Unavailable folder", ex.Message));
+                entries.Add(new(folder.Name, "", false, "Invalid shortcut", ex.Message + " Edit its path in Sidebar folders."));
             }
         }
         foreach (var drive in DriveInfo.GetDrives())

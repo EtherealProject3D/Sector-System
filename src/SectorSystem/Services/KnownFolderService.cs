@@ -7,11 +7,25 @@ public sealed class KnownFolderService
     private static extern int SHGetKnownFolderPath(in Guid id, uint flags, nint token, out nint path);
     public string Resolve(KnownFolder folder)
     {
-        if (folder.Mode == FolderLocationMode.Custom)
-            return Path.GetFullPath(folder.CustomPath);
+        if (folder.IsCustomShortcut || folder.Mode == FolderLocationMode.Custom)
+        {
+            if (!StartupPolicy.TryNormalizeFolder(folder.CustomPath, out var path))
+                throw new ArgumentException("Enter a full custom folder path.");
+            return path;
+        }
+        if (!Enum.IsDefined(folder.Mode)) throw new ArgumentException("Choose a valid folder location mode.");
         if (folder.Mode == FolderLocationMode.OriginalLocal)
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), folder.LocalRelativePath);
-        var result = SHGetKnownFolderPath(folder.Id, 0, 0, out var pointer);
+        {
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (string.IsNullOrWhiteSpace(folder.LocalRelativePath) || Path.IsPathRooted(folder.LocalRelativePath))
+                throw new ArgumentException("No original local path is available for this folder.");
+            var path = Path.GetFullPath(Path.Combine(profile, folder.LocalRelativePath));
+            if (!path.StartsWith(Path.TrimEndingDirectorySeparator(profile) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("The original local path must remain inside your profile.");
+            return path;
+        }
+        // Resolve metadata without requiring an online or existing directory; never create it.
+        var result = SHGetKnownFolderPath(folder.Id, 0x4000, 0, out var pointer);
         if (result < 0) Marshal.ThrowExceptionForHR(result);
         try { return Marshal.PtrToStringUni(pointer) ?? throw new IOException("Windows returned an empty folder path."); }
         finally { Marshal.FreeCoTaskMem(pointer); }

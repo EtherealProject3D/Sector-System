@@ -2,7 +2,7 @@
 
 Updated: 2026-12-07 (America/Los_Angeles).
 Owner: initial Work development environment.
-Scope: FM-003 startup preferences and FM-007 window persistence on the existing foundation.
+Scope: FM-005/FM-006 Known Folder and sidebar customization on the existing foundation.
 User explicitly resumed workspace development while Windows migration runs. Local application build/launch and D: checkout setup remain deferred.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
@@ -10,6 +10,11 @@ Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 Read-only local diagnostics reviewed. Former OneDrive source: 178,211 files, approximately 67.2 GB, no source reparse/offline/recall flags reported. Existing local destinations contain 3,082 file/file collisions and 94 flagged entries (91 node_modules links and three compatibility links). Screenshots also resolves under OneDrive. The unexplained hidden item is a 63-byte system file and must remain untouched.
 
 Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, full mapping-key exports, targeted rollback and post-sign-in verifier. Fixture checks passed. **User reports local migration is running; its outcome has not been verified.** Windows maintenance remains in progress; workspace development resumed by explicit user instruction. Do not treat the diagnostic review as migration completion. Old application/shortcut/environment references still require targeted review after copying. No deletion is authorized yet.
+
+## Sidebar customization increment
+Implemented detached draft editing, custom folder shortcuts, live labels, reordering, visibility, custom-shortcut removal and per-Known-Folder Follow Windows reset. Cancel discards the draft; a failed settings save restores the original live folder list. Successful save refreshes sidebar and open This PC panes. Missing/disconnected absolute targets remain configurable and errors preserve the current listing. This PC/drive root entries remain fixed; customization applies to folder shortcuts.
+
+No files are moved/deleted and no Windows mappings are changed. New Windows CI validation pending; local application build/launch remains deferred during migration.
 
 ## Startup/window increment
 Implemented This PC/custom-folder startup preferences, async unavailable-folder fallback, normal bounds and maximized-state persistence with opt-out, DPI-aware monitor-work-area restoration and migration of legacy preferences. Window geometry is captured in memory on native steady-state changes and saved on clean close/preference saves. Minimized coordinates do not replace restore bounds. Damaged preference originals are retained before replacement. Browsing history and workspace tabs are never persisted.

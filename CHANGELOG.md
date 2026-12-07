@@ -20,3 +20,10 @@
 - Remember normal window size/position and maximized state, with DPI scaling, monitor work-area clamping and opt-out.
 - Preserve legacy preferences; back up damaged originals before replacement.
 - Windows CI passed: full WinUI compilation, 59 regression checks, application launch/clean close and fresh window-placement settings save.
+
+### Sidebar customization increment
+- Add custom folder shortcuts and draft-based multi-entry editing with Save/Cancel semantics.
+- Support rename, reorder, hide and custom-shortcut removal, plus per-Known-Folder Follow Windows reset.
+- Refresh sidebar/This PC after save and retain previous live preferences when persistence fails.
+- Preserve custom shortcut identities and handle missing/disconnected locations without discarding the current listing.
+- Expand regression coverage; Windows CI validation pending.

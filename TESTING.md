@@ -71,3 +71,17 @@ Interactive checks after maintenance:
 - Minimize a normal/maximized window and close it; reopening is visible, using the last normal/maximized choice.
 - Test 150% ultrawide scaling, a negative-origin secondary monitor, changed DPI/resolution, taskbar edges and unplugged monitors.
 - Disable window persistence; close/reopen uses safe default bounds. Confirm existing Known Folder/pane preferences remain intact.
+
+## Sidebar customization increment — validation pending
+Source XAML/project XML is well formed. No local application build/launch is performed during migration. CI must compile the app, execute expanded checks and pass launch/clean-close/settings-save smoke.
+
+New checks cover draft isolation/discard; add/remove/reorder bounds; reset independence; disconnected-path retention; validation; persistence failure rollback; saved identity/order/visibility; unrelated preference preservation; notification bindings; legacy/custom-data repair; This PC shortcut errors and retained listing on failed navigation.
+
+Interactive checks after maintenance:
+- Edit several entries, add/remove/reorder custom shortcuts and press Cancel: live sidebar and persisted settings remain unchanged.
+- Save changes and restart: labels, order, visibility, custom identity/path and unrelated startup/window preferences remain intact.
+- Reset a renamed/hidden/reordered Known Folder to Follow Windows: only location mode/path resets. Custom shortcuts cannot use this reset.
+- Remove a custom shortcut: its files remain. Hide/unhide built-in Known Folders. This PC and drive root sections remain available.
+- Enter invalid/blank paths and names: Save stays open with a clear validation error. Missing/disconnected absolute paths are allowed.
+- Try a disconnected UNC shortcut and an inaccessible folder: no UI-thread directory existence probe in the editor, async navigation error preserves listing/history.
+- Confirm sidebar and every open This PC pane refresh after Save and dialog keyboard focus behaves correctly at 150% scaling.

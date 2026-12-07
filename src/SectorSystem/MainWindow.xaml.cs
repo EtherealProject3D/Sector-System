@@ -63,7 +63,7 @@ public sealed partial class MainWindow : Window
     }
     private async void AddTab()
     {
-        var model = new TabViewModel((path, token) => FileSystemBrowser.ReadAsync(path, token, settings.Folders.ToArray()))
+        var model = new TabViewModel((path, token) => FileSystemBrowser.ReadAsync(path, token, settings.Folders.Select(folder => folder.Clone()).ToArray()))
             { DualPane = settings.DualPane };
         var item = new TabViewItem { Tag = model };
         item.SetBinding(TabViewItem.HeaderProperty, new Binding { Source = model, Path = new PropertyPath(nameof(TabViewModel.Title)), Mode = BindingMode.OneWay });
@@ -124,8 +124,8 @@ public sealed partial class MainWindow : Window
     {
         if (e.ClickedItem is not LocationItem location || SelectedTab is not { } model) return;
         try { await model.ActivePane.NavigateAsync(location.Folder is null ? location.Path! : knownFolders.Resolve(location.Folder)); }
-        catch (Exception ex) when (ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException)
-        { Status.Text = ex.Message; }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        { Status.Text = $"Cannot open '{location.Name}': {ex.Message} Edit its location in Sidebar folders."; }
     }
     private void Save()
     {
@@ -174,58 +174,20 @@ public sealed partial class MainWindow : Window
     }
     private async void Folders_Click(object sender, RoutedEventArgs e)
     {
-        var panel = new StackPanel { Spacing = 8 };
-        var picker = new ComboBox { Header = "Known folder", ItemsSource = settings.Folders, DisplayMemberPath = "Name", SelectedIndex = 0 };
-        var name = new TextBox { Header = "Sidebar name" };
-        var visible = new CheckBox { Content = "Show in sidebar" };
-        var mode = new ComboBox
+        var dialog = new SidebarFoldersDialog(settings.Folders, editor =>
         {
-            Header = "Location mode",
-            ItemsSource = new[] { "Follow Windows", "Original local folder", "Custom folder" }
-        };
-        var path = new TextBox { Header = "Custom absolute folder path" };
-        var preview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 420 };
-        void UpdatePreview()
-        {
-            path.IsEnabled = mode.SelectedIndex == (int)FolderLocationMode.Custom;
-            if (picker.SelectedItem is not KnownFolder selected || mode.SelectedIndex < 0) return;
-            var selectedMode = (FolderLocationMode)mode.SelectedIndex;
-            try
-            {
-                preview.Text = "Resolved path: " + knownFolders.Resolve(new KnownFolder
-                {
-                    Id = selected.Id, LocalRelativePath = selected.LocalRelativePath,
-                    Mode = selectedMode, CustomPath = path.Text
-                });
-            }
-            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
-            { preview.Text = "Path unavailable: " + ex.Message; }
-        }
-        mode.SelectionChanged += (_, _) => UpdatePreview();
-        path.TextChanged += (_, _) => UpdatePreview();
-        var order = new NumberBox { Header = "Sidebar position", Minimum = 1, Maximum = settings.Folders.Count, SmallChange = 1 };
-        void Load()
-        {
-            if (picker.SelectedItem is not KnownFolder f) return;
-            name.Text = f.Name; visible.IsChecked = f.Visible; mode.SelectedIndex = (int)f.Mode; path.Text = f.CustomPath; order.Value = settings.Folders.IndexOf(f) + 1;
-            UpdatePreview();
-        }
-        picker.SelectionChanged += (_, _) => Load();
-        foreach (var control in new UIElement[] { picker, name, visible, mode, path, preview, order }) panel.Children.Add(control);
-        Load();
-        var dialog = new ContentDialog { Title = "Known folders", Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, PrimaryButtonText = "Save", CloseButtonText = "Cancel", XamlRoot = Root.XamlRoot };
-        dialog.PrimaryButtonClick += (_, args) =>
-        {
-            if (picker.SelectedItem is not KnownFolder f || string.IsNullOrWhiteSpace(name.Text) || mode.SelectedIndex < 0) { args.Cancel = true; return; }
-            if (mode.SelectedIndex == (int)FolderLocationMode.Custom && (!Path.IsPathFullyQualified(path.Text) || !Directory.Exists(path.Text)))
-            { args.Cancel = true; path.Header = "Enter an existing absolute folder path"; return; }
-            f.Name = name.Text.Trim(); f.Visible = visible.IsChecked == true; f.Mode = (FolderLocationMode)mode.SelectedIndex; f.CustomPath = path.Text;
-            settings.Folders.Remove(f);
-            settings.Folders.Insert(Math.Clamp(double.IsNaN(order.Value) ? 0 : (int)order.Value - 1, 0, settings.Folders.Count), f);
-            Save(); RefreshSidebar();
-        };
+            windowState.CaptureSafely();
+            editor.Commit(settings, settingsService.Save);
+        }) { XamlRoot = Root.XamlRoot };
+        ContentDialogResult result;
         dialogOpen = true;
-        try { await dialog.ShowAsync(); }
+        try { result = await dialog.ShowAsync(); }
         finally { dialogOpen = false; }
+        if (result != ContentDialogResult.Primary) return;
+        RefreshSidebar();
+        var dashboards = paneViews.Keys.SelectMany(tab => new[] { tab.Left, tab.Right })
+            .Where(pane => pane.Location == FileSystemBrowser.ThisPc).ToArray();
+        await Task.WhenAll(dashboards.Select(pane => pane.NavigateAsync(FileSystemBrowser.ThisPc)));
+        Status.Text = "Sidebar folders saved.";
     }
 }

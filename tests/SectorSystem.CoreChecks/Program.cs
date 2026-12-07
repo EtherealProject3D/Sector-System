@@ -218,6 +218,126 @@ try
     Check(sanitized.Startup == StartupMode.ThisPc && sanitized.Folders.Count == 8 && sanitized.Window is null
         && invalidService.Warning is not null, "invalid settings values and null geometry recover safely");
 
+
+    var builtin = KnownFolderService.Defaults().First(folder => folder.Name == "Documents");
+    builtin.Name = "Work documents";
+    builtin.Mode = FolderLocationMode.Custom;
+    builtin.CustomPath = root;
+    var sidebarSettings = new AppSettings { Folders = [builtin], DualPane = true, Startup = StartupMode.CustomFolder, StartupFolder = root };
+    var draft = new SidebarEditor(sidebarSettings.Folders);
+    var editedBuiltin = draft.Items.Single();
+    editedBuiltin.Name = "Renamed documents"; editedBuiltin.Visible = false;
+    Check(builtin.Name == "Work documents" && builtin.Visible, "sidebar draft rename and hide leave live preferences unchanged");
+    var customShortcut = draft.AddCustom("Project files", Path.Combine(root, "one"));
+    Check(sidebarSettings.Folders.Count == 1 && customShortcut.IsCustomShortcut && customShortcut.Id != Guid.Empty,
+        "adding a custom shortcut is isolated and has a stable identity");
+    Check(draft.Move(customShortcut, -1) && ReferenceEquals(draft.Items.First(), customShortcut), "shortcut ordering moves draft item upward");
+    Check(!draft.Move(customShortcut, -1), "shortcut ordering stops at first item");
+    Check(draft.Move(customShortcut, int.MaxValue) && ReferenceEquals(draft.Items.Last(), customShortcut), "large reorder offsets stay within draft bounds");
+    var builtinPosition = draft.Items.IndexOf(editedBuiltin);
+    Check(draft.FollowWindows(editedBuiltin) && editedBuiltin.Mode == FolderLocationMode.FollowWindows
+        && editedBuiltin.CustomPath == "" && editedBuiltin.Name == "Renamed documents" && !editedBuiltin.Visible
+        && draft.Items.IndexOf(editedBuiltin) == builtinPosition, "Follow Windows reset preserves name, visibility and order");
+    Check(builtin.Mode == FolderLocationMode.Custom && builtin.CustomPath == root, "discarding a reset draft leaves original location intact");
+    Check(!draft.FollowWindows(customShortcut) && customShortcut.Mode == FolderLocationMode.Custom, "custom shortcuts cannot reset to a Windows Known Folder");
+    Check(!draft.RemoveCustom(editedBuiltin) && draft.Items.Contains(editedBuiltin), "Windows Known Folders use visibility instead of shortcut removal");
+    Check(draft.RemoveCustom(customShortcut) && File.Exists(Path.Combine(root, "one", "sample.txt")),
+        "removing a custom shortcut preserves its files");
+    Check(sidebarSettings.Folders.Count == 1 && sidebarSettings.Folders[0].Name == "Work documents",
+        "discarding additions, removal and reordering leaves live settings untouched");
+
+    var persistedDraft = new SidebarEditor(sidebarSettings.Folders);
+    var disconnectedPath = Path.Combine(root, "disconnected-drive-folder");
+    var incomingShortcut = persistedDraft.AddCustom("  Offline project  ", disconnectedPath + Path.DirectorySeparatorChar);
+    persistedDraft.Move(incomingShortcut, -1);
+    var export = persistedDraft.Export();
+    Check(export[0].Name == "Offline project" && export[0].CustomPath == disconnectedPath
+        && !Directory.Exists(disconnectedPath), "valid disconnected paths are normalized and retained without creating folders");
+    incomingShortcut.Name = "";
+    var nameRejected = false;
+    try { persistedDraft.Export(); } catch (ArgumentException) { nameRejected = true; }
+    Check(nameRejected, "blank shortcut labels are rejected before commit");
+    incomingShortcut.Name = "Offline project"; incomingShortcut.CustomPath = "relative-folder";
+    var pathRejected = false;
+    try { persistedDraft.Export(); } catch (ArgumentException) { pathRejected = true; }
+    Check(pathRejected && sidebarSettings.Folders.Count == 1, "invalid custom paths do not alter saved configuration");
+    incomingShortcut.CustomPath = disconnectedPath;
+    var previousFolders = sidebarSettings.Folders;
+    var saveFailed = false;
+    try { persistedDraft.Commit(sidebarSettings, _ => throw new IOException("Settings volume unavailable")); }
+    catch (IOException) { saveFailed = true; }
+    Check(saveFailed && ReferenceEquals(sidebarSettings.Folders, previousFolders) && sidebarSettings.Folders.Count == 1,
+        "failed sidebar save rolls live preferences back to their original list");
+    var sidebarFile = Path.Combine(root, "sidebar-preferences.json");
+    var sidebarStore = new SettingsService(sidebarFile);
+    persistedDraft.Commit(sidebarSettings, sidebarStore.Save);
+    var reloadedSidebar = new SettingsService(sidebarFile).Load();
+    Check(reloadedSidebar.Folders.Count == 2 && reloadedSidebar.Folders[0].IsCustomShortcut
+        && reloadedSidebar.Folders[0].Id == incomingShortcut.Id && reloadedSidebar.Folders[0].CustomPath == disconnectedPath,
+        "custom shortcut identity, path and ordering survive save and reopen");
+    Check(reloadedSidebar.DualPane && reloadedSidebar.StartupFolder == root && reloadedSidebar.Startup == StartupMode.CustomFolder,
+        "sidebar save preserves unrelated application preferences");
+    incomingShortcut.Name = "Uncommitted later edit";
+    Check(sidebarSettings.Folders[0].Name == "Offline project", "committed preferences do not share mutable objects with draft");
+    var changedName = false;
+    var observableFolder = reloadedSidebar.Folders[0];
+    observableFolder.PropertyChanged += (_, args) => changedName |= args.PropertyName == nameof(KnownFolder.Name);
+    observableFolder.Name = "Renamed shortcut";
+    Check(changedName, "shortcut labels notify native picker and sidebar bindings");
+
+    var duplicateDraft = new SidebarEditor(KnownFolderService.Defaults());
+    duplicateDraft.Items[1].Id = duplicateDraft.Items[0].Id;
+    var duplicateRejected = false;
+    try { duplicateDraft.Export(); } catch (ArgumentException) { duplicateRejected = true; }
+    Check(duplicateRejected, "duplicate shortcut identities are rejected before save");
+    var escapingLocal = builtin.Clone();
+    escapingLocal.Mode = FolderLocationMode.OriginalLocal; escapingLocal.LocalRelativePath = @"..\\..\\outside-profile";
+    var escapeRejected = false;
+    try { resolver.Resolve(escapingLocal); } catch (ArgumentException) { escapeRejected = true; }
+    Check(escapeRejected, "original-local overrides cannot escape the user profile");
+    var invalidCustom = new KnownFolder { Id = Guid.NewGuid(), Name = "Bad custom", IsCustomShortcut = true, Mode = FolderLocationMode.Custom, CustomPath = "relative" };
+    var invalidCustomRejected = false;
+    try { resolver.Resolve(invalidCustom); } catch (ArgumentException) { invalidCustomRejected = true; }
+    Check(invalidCustomRejected, "custom resolution requires a full path instead of using process working directory");
+    var shortcutDashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None,
+        [reloadedSidebar.Folders[0], invalidCustom]);
+    Check(shortcutDashboard.Any(entry => entry.Name == "Renamed shortcut" && entry.Kind == "Shortcut" && entry.FullPath == disconnectedPath),
+        "This PC displays custom shortcut names and configured target paths");
+    Check(shortcutDashboard.Any(entry => entry.Name == "Bad custom" && entry.Kind == "Invalid shortcut" && !entry.IsDirectory
+        && entry.Detail.Contains("Sidebar folders")), "invalid This PC shortcuts expose an editable error without hiding other entries");
+    Check(NavigationErrors.Describe(disconnectedPath, new DirectoryNotFoundException()).Contains("disconnected")
+        && NavigationErrors.Describe(disconnectedPath, new UnauthorizedAccessException()).Contains("permission"),
+        "missing and permission-denied navigation errors provide actionable messages");
+    using var offlinePane = new PaneViewModel();
+    await offlinePane.NavigateAsync(Path.Combine(root, "one"));
+    await offlinePane.NavigateAsync(disconnectedPath);
+    Check(offlinePane.Location == Path.Combine(root, "one") && offlinePane.Entries.Single().Name == "sample.txt"
+        && offlinePane.Message.Contains(disconnectedPath), "opening unavailable shortcut preserves current listing and reports attempted path");
+
+    var customRepairFile = Path.Combine(root, "custom-repair.json");
+    var repeatedId = Guid.NewGuid();
+    File.WriteAllText(customRepairFile, System.Text.Json.JsonSerializer.Serialize(new AppSettings
+    {
+        Folders =
+        [
+            new() { Id = repeatedId, Name = "First custom", IsCustomShortcut = true, Mode = FolderLocationMode.FollowWindows, CustomPath = root },
+            new() { Id = repeatedId, Name = "Second custom", IsCustomShortcut = true, Mode = FolderLocationMode.Custom, CustomPath = root }
+        ]
+    }));
+    var repairStore = new SettingsService(customRepairFile);
+    var repairedShortcuts = repairStore.Load();
+    Check(repairedShortcuts.Folders.Count == 2 && repairedShortcuts.Folders.All(folder => folder.Mode == FolderLocationMode.Custom)
+        && repairedShortcuts.Folders.Select(folder => folder.Id).Distinct().Count() == 2 && repairStore.Warning is not null,
+        "malformed custom shortcut modes and duplicate identities are repaired without losing entries");
+    var oldCustomFile = Path.Combine(root, "legacy-custom.json");
+    File.WriteAllText(oldCustomFile, System.Text.Json.JsonSerializer.Serialize(new AppSettings
+    {
+        Folders = [new() { Name = "Legacy custom", Mode = FolderLocationMode.Custom, CustomPath = root }]
+    }));
+    var migratedCustom = new SettingsService(oldCustomFile).Load().Folders.Single();
+    Check(migratedCustom.IsCustomShortcut && migratedCustom.Id != Guid.Empty && migratedCustom.CustomPath == root,
+        "legacy custom entries gain stable shortcut identity without changing their path");
+
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

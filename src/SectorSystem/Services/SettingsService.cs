@@ -29,6 +29,26 @@ public sealed class SettingsService
             if (!Enum.IsDefined(settings.Startup)) { settings.Startup = StartupMode.ThisPc; repaired = true; }
             if (settings.Folders is null) { settings.Folders = KnownFolderService.Defaults(); repaired = true; }
             else if (settings.Folders.Any(f => f is null)) { settings.Folders = settings.Folders.Where(f => f is not null).ToList(); repaired = true; }
+            var identities = new HashSet<Guid>();
+            var folders = new List<KnownFolder>();
+            foreach (var folder in settings.Folders)
+            {
+                if (folder.Id == Guid.Empty && (folder.IsCustomShortcut || folder.Mode == FolderLocationMode.Custom))
+                { folder.IsCustomShortcut = true; folder.Id = Guid.NewGuid(); repaired = true; }
+                if (folder.Id == Guid.Empty) { repaired = true; continue; }
+                if (!identities.Add(folder.Id))
+                {
+                    if (!folder.IsCustomShortcut) { repaired = true; continue; }
+                    folder.Id = Guid.NewGuid(); identities.Add(folder.Id); repaired = true;
+                }
+                if (folder.IsCustomShortcut && folder.Mode != FolderLocationMode.Custom)
+                { folder.Mode = FolderLocationMode.Custom; repaired = true; }
+                if (!Enum.IsDefined(folder.Mode)) { folder.Mode = FolderLocationMode.FollowWindows; repaired = true; }
+                if (string.IsNullOrWhiteSpace(folder.Name)) { folder.Name = folder.IsCustomShortcut ? "Custom folder" : "Folder"; repaired = true; }
+                folder.CustomPath ??= ""; folder.LocalRelativePath ??= "";
+                folders.Add(folder);
+            }
+            settings.Folders = folders;
             settings.StartupFolder ??= "";
             if (settings.Window is not null && !WindowLayout.IsUsable(settings.Window)) { settings.Window = null; repaired = true; }
             if (!settings.RememberWindow) settings.Window = null;

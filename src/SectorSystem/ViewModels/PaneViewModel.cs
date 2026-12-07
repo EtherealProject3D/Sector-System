@@ -75,7 +75,7 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException
             or System.Runtime.InteropServices.COMException)
         {
-            if (!disposed && current == request) Message = ex.Message;
+            if (!disposed && current == request) Message = NavigationErrors.Describe(path, ex);
         }
         finally
         {

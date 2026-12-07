@@ -18,4 +18,8 @@
 | D-014 | Persist normal screen bounds, monitor work area, DPI and maximized choice; clamp and scale restoration to an available monitor; never reopen minimized | Approved FM-007 scope |
 | D-015 | Window memory can be disabled; startup config does not restore visited folders, history or workspace tabs | Preserves D-007 |
 
+| D-016 | Sidebar editing uses detached drafts; Cancel discards all edits and failed persistence restores the live folder list | Approved customization scope |
+| D-017 | Custom shortcut removal changes configuration only; Windows Known Folders stay in the catalog and can be hidden. Follow Windows resets only location mode/path, preserving name/order/visibility | Approved customization scope and independent settings constraint |
+| D-018 | Syntactically valid absolute paths can remain saved while unavailable; resolve Windows folder metadata without directory verification and report access failures when opening | Missing/disconnected-location support |
+
 No original paths are moved or rewritten by the application. Original Local is a computed profile-relative path and does not assert that the directory exists. Missing or inaccessible folders produce navigation errors. No file mutation operations are included in this foundation.
