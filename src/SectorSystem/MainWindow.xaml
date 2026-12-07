@@ -1,0 +1,15 @@
+<Window x:Class="SectorSystem.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Sector System">
+<Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<CommandBar DefaultLabelPosition="Right">
+<AppBarButton Label="New tab" Icon="Add" Click="NewTab_Click"/>
+<AppBarToggleButton x:Name="DualPaneToggle" Label="Dual pane" Icon="TwoPage" Click="DualPane_Click"/>
+<AppBarButton Label="Known folders" Icon="Setting" Click="Folders_Click"/>
+</CommandBar>
+<Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+<ListView x:Name="Sidebar" IsItemClickEnabled="True" ItemClick="Sidebar_Click" AutomationProperties.Name="Locations"><ListView.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" Margin="8"/></DataTemplate></ListView.ItemTemplate></ListView>
+<TabView x:Name="Tabs" Grid.Column="1" IsAddTabButtonVisible="False" TabCloseRequested="Tabs_Close" SelectionChanged="Tabs_SelectionChanged"/>
+</Grid>
+<TextBlock x:Name="Status" Grid.Row="2" Margin="12,4" TextWrapping="Wrap"/>
+</Grid>
+</Window>

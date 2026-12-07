@@ -1,0 +1,26 @@
+# Roadmap
+
+Recovered approvals from File Explorer planning and the explicit Work handoff are recorded below. The full original planning transcript is not available in this environment; unverified visual mockup details are not treated as approvals.
+
+| ID | Scope | Status |
+|---|---|---|
+| FM-000 | Project initialization, branding, architecture, shared coordination, build/launch foundation | In progress |
+| FM-001 | Navigation: address bar, browsing, navigation controls and error behavior | Initial forward/up browsing scaffold |
+| FM-002 | This PC dashboard and drives | Drive sidebar scaffold; dashboard pending |
+| FM-003 | Configurable startup behavior | Pending; initial scaffold opens user profile |
+| FM-004 | Independent tabs and up to two panes | Architecture and initial UI implemented; UI verification pending |
+| FM-005 | Configurable Known Folders | Resolution and initial settings implemented; extension UI pending |
+| FM-006 | Configurable sidebar | Known Folder ordering/visibility scaffold; broader customization pending |
+| FM-007 | Window size, position and state persistence | Pending |
+
+## v0.1.0 target
+Native window/icon/system themes, drives, sidebar, address bar, basic browsing, independent tabs, single/dual panes and settings persistence. Initial distribution unpackaged. Version number in the project is a development target, not release evidence.
+
+## FM-000 exit gates
+- Shared docs and feature/dev branch workflow established.
+- WinUI project compiles on Windows with actual logged evidence.
+- Application visibly launches; UI smoke checks pass.
+- Tabs and pane architecture demonstrate independent state.
+- Known Folder architecture honors Windows redirection and Sector-only overrides.
+- Original logo assets preserved and application icon derivative integrated.
+- All blockers and unfinished milestones documented; no unverified stable promotion.
