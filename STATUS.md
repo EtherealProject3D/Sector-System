@@ -1,8 +1,8 @@
 # Current status
 
-Updated: 2026-12-06 (America/Los_Angeles).
+Updated: 2026-12-07 (America/Los_Angeles).
 Owner: initial Work development environment.
-Scope: FM-001/FM-002/FM-004 improvements on the existing FM-000 foundation.
+Scope: FM-003 startup preferences and FM-007 window persistence on the existing foundation.
 User explicitly resumed workspace development while Windows migration runs. Local application build/launch and D: checkout setup remain deferred.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
@@ -11,7 +11,12 @@ Read-only local diagnostics reviewed. Former OneDrive source: 178,211 files, app
 
 Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, full mapping-key exports, targeted rollback and post-sign-in verifier. Fixture checks passed. **User reports local migration is running; its outcome has not been verified.** Windows maintenance remains in progress; workspace development resumed by explicit user instruction. Do not treat the diagnostic review as migration completion. Old application/shortcut/environment references still require targeted review after copying. No deletion is authorized yet.
 
-## Current development increment
+## Startup/window increment
+Implemented This PC/custom-folder startup preferences, async unavailable-folder fallback, normal bounds and maximized-state persistence with opt-out, DPI-aware monitor-work-area restoration and migration of legacy preferences. Window geometry is captured in memory on native steady-state changes and saved on clean close/preference saves. Minimized coordinates do not replace restore bounds. Damaged preference originals are retained before replacement. Browsing history and workspace tabs are never persisted.
+
+Windows CI validation pending for this increment. No local application build/launch performed during migration.
+
+## Previous navigation increment
 Back/Forward/Up/Refresh per pane with in-memory history, cancellation and latest-request protection; persistent pane controls across layout changes; remembered active pane per tab; folder-based tab headers; Ctrl+T/Ctrl+W, Ctrl+L, Alt+arrows and F5; This PC drive/capacity and Known Folder listing; clearer location-mode labels and path preview. Regression checks expanded. Windows CI passed for this increment: full WinUI compilation, 31 core checks and top-level-window launch smoke. No local application build/launch performed during migration.
 
 ## Implemented source

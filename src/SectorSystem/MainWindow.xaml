@@ -4,6 +4,7 @@
 <CommandBar DefaultLabelPosition="Right">
 <AppBarButton Label="New tab" ToolTipService.ToolTip="New tab (Ctrl+T)" Icon="Add" Click="NewTab_Click"/>
 <AppBarToggleButton x:Name="DualPaneToggle" Label="Dual pane" Icon="TwoPage" Click="DualPane_Click"/>
+<AppBarButton Label="Startup and window" Icon="Setting" Click="Preferences_Click"/>
 <AppBarButton Label="Known folders" Icon="Setting" Click="Folders_Click"/>
 </CommandBar>
 <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

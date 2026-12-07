@@ -14,6 +14,8 @@
 | D-010 | Pin SDK/package versions for reproducibility; Windows App SDK 1.6.250205002 is an initial implementation pin, not a claim of latest support | Implementation choice; validate/update before release |
 | D-012 | Back/Forward browsing history lives only in each pane's memory and is discarded on close; never persist visited folders | Approved navigation scope, preserving D-007 |
 | D-013 | Workspace source changes and Windows CI may proceed during migration; local app build/launch and D: setup wait for maintenance | Explicit user authorization |
-| D-011 | Initial scaffold opens user profile; persist presentation/Known Folder configuration only | Temporary implementation default; FM-003 startup choices pending |
+| D-011 | Startup defaults to This PC; choose This PC or an explicit custom folder, also used for new tabs. Unavailable custom folders fall back to This PC with a warning | Supersedes initial profile-folder scaffold; approved FM-003 implementation |
+| D-014 | Persist normal screen bounds, monitor work area, DPI and maximized choice; clamp and scale restoration to an available monitor; never reopen minimized | Approved FM-007 scope |
+| D-015 | Window memory can be disabled; startup config does not restore visited folders, history or workspace tabs | Preserves D-007 |
 
 No original paths are moved or rewritten by the application. Original Local is a computed profile-relative path and does not assert that the directory exists. Missing or inaccessible folders produce navigation errors. No file mutation operations are included in this foundation.

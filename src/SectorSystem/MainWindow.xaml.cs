@@ -15,7 +15,9 @@ public sealed partial class MainWindow : Window
     private readonly KnownFolderService knownFolders = new();
     private readonly AppSettings settings;
     private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right)> paneViews = [];
-    private bool folderDialogOpen;
+    private bool dialogOpen;
+    private readonly WindowStateService windowState;
+    private bool closingSettingsSaved;
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
     private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null);
     public MainWindow()
@@ -24,6 +26,7 @@ public sealed partial class MainWindow : Window
         SystemBackdrop = new MicaBackdrop();
         settings = settingsService.Load();
         Status.Text = settingsService.Warning ?? "Sector System 0.1.0 - development foundation";
+        windowState = new(this, settings, SaveOnClose, message => Status.Text = message);
         AddShortcut(VirtualKey.T, VirtualKeyModifiers.Control, () => { AddTab(); return Task.CompletedTask; });
         AddShortcut(VirtualKey.W, VirtualKeyModifiers.Control, () => { if (Tabs.SelectedItem is TabViewItem tab) CloseTab(tab); return Task.CompletedTask; });
         AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.BackAsync() ?? Task.CompletedTask);
@@ -36,7 +39,7 @@ public sealed partial class MainWindow : Window
                 (ReferenceEquals(model.ActivePane, model.Right) ? views.Right : views.Left).FocusAddress();
             return Task.CompletedTask;
         });
-        Closed += (_, _) => { foreach (var model in paneViews.Keys) model.Dispose(); paneViews.Clear(); };
+        Closed += (_, _) => { SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) model.Dispose(); paneViews.Clear(); };
         RefreshSidebar();
         AddTab();
     }
@@ -45,7 +48,7 @@ public sealed partial class MainWindow : Window
         var shortcut = new KeyboardAccelerator { Key = key, Modifiers = modifiers };
         shortcut.Invoked += async (_, args) =>
         {
-            if (folderDialogOpen) return;
+            if (dialogOpen) return;
             args.Handled = true;
             await action();
         };
@@ -67,8 +70,14 @@ public sealed partial class MainWindow : Window
         item.Content = MakePanes(model);
         Tabs.TabItems.Add(item);
         Tabs.SelectedItem = item;
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        await Task.WhenAll(model.Left.NavigateAsync(home), model.Right.NavigateAsync(home));
+        var startup = StartupPolicy.Resolve(settings);
+        if (startup.Warning is not null) Status.Text = startup.Warning;
+        await Task.WhenAll(OpenStartupAsync(model, model.Left, startup.Location), OpenStartupAsync(model, model.Right, startup.Location));
+    }
+    private async Task OpenStartupAsync(TabViewModel tab, PaneViewModel pane, string location)
+    {
+        var warning = await StartupPolicy.OpenAsync(pane, new(location), () => paneViews.ContainsKey(tab));
+        if (warning is not null && paneViews.ContainsKey(tab)) Status.Text = warning;
     }
     private Grid MakePanes(TabViewModel model)
     {
@@ -120,8 +129,48 @@ public sealed partial class MainWindow : Window
     }
     private void Save()
     {
-        try { settingsService.Save(settings); Status.Text = "Settings saved."; }
+        try { windowState.CaptureSafely(); settingsService.Save(settings); Status.Text = "Settings saved."; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status.Text = "Settings could not be saved: " + ex.Message; }
+    }
+    private void SaveOnClose()
+    {
+        if (closingSettingsSaved) return;
+        try { settingsService.Save(settings); closingSettingsSaved = true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status.Text = "Settings could not be saved: " + ex.Message; }
+    }
+    private async void Preferences_Click(object sender, RoutedEventArgs e)
+    {
+        var mode = new ComboBox
+        {
+            Header = "Open new tabs and start Sector at",
+            ItemsSource = new[] { "This PC", "Custom folder" }, SelectedIndex = (int)settings.Startup
+        };
+        var path = new TextBox { Header = "Custom startup folder", Text = settings.StartupFolder,
+            IsEnabled = settings.Startup == StartupMode.CustomFolder, PlaceholderText = @"C:\Projects" };
+        var remember = new CheckBox { Content = "Remember window size, position and maximized state", IsChecked = settings.RememberWindow };
+        var explanation = new TextBlock { Text = "Changes apply to new tabs and the next launch. If a custom folder is unavailable, This PC opens instead.",
+            TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
+        mode.SelectionChanged += (_, _) => path.IsEnabled = mode.SelectedIndex == (int)StartupMode.CustomFolder;
+        var panel = new StackPanel { Spacing = 12 };
+        foreach (var control in new UIElement[] { mode, path, explanation, remember, error }) panel.Children.Add(control);
+        var dialog = new ContentDialog { Title = "Startup and window",
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = "Save", CloseButtonText = "Cancel", XamlRoot = Root.XamlRoot };
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            var normalized = settings.StartupFolder;
+            if (mode.SelectedIndex < 0 || (mode.SelectedIndex == (int)StartupMode.CustomFolder
+                && !StartupPolicy.TryNormalizeFolder(path.Text, out normalized)))
+            { error.Text = "Enter a full folder path, such as C:\\Projects."; args.Cancel = true; return; }
+            settings.Startup = (StartupMode)mode.SelectedIndex;
+            settings.StartupFolder = mode.SelectedIndex == (int)StartupMode.CustomFolder ? normalized : path.Text;
+            settings.RememberWindow = remember.IsChecked == true;
+            Save();
+        };
+        dialogOpen = true;
+        try { await dialog.ShowAsync(); }
+        finally { dialogOpen = false; }
     }
     private async void Folders_Click(object sender, RoutedEventArgs e)
     {
@@ -175,8 +224,8 @@ public sealed partial class MainWindow : Window
             settings.Folders.Insert(Math.Clamp(double.IsNaN(order.Value) ? 0 : (int)order.Value - 1, 0, settings.Folders.Count), f);
             Save(); RefreshSidebar();
         };
-        folderDialogOpen = true;
+        dialogOpen = true;
         try { await dialog.ShowAsync(); }
-        finally { folderDialogOpen = false; }
+        finally { dialogOpen = false; }
     }
 }

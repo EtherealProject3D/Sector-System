@@ -58,3 +58,16 @@ New interactive checks after maintenance:
 - Alt+Left/Right/Up, F5 and Ctrl+L work with list/address focus; application accelerators do not act behind the Known Folders dialog.
 - This PC shows visible configured folders and drive capacities, handles unready drives and participates in history.
 - Known Folder mode labels, enabled custom-path input, path preview, cancel and saved preferences behave correctly.
+
+## Startup/window increment — validation pending
+No local compilation or launch during the user's Windows migration. XAML is well formed and verification PowerShell syntax passes. CI must compile WinUI, execute the expanded checks, launch/close the app and verify fresh persisted geometry before success is claimed.
+
+New regression coverage: default/custom/invalid/unavailable startup; failed fallback and closed-tab guards; same/removed/negative-origin monitors; taskbar offsets; 150% DPI scaling; tiny screens; malformed scale/coordinates; 100 geometry combinations; settings round trip, opt-out, no history persistence, legacy schema and damaged-data preservation.
+
+Interactive checks after maintenance:
+- Save This PC/custom startup, restart and open new tabs; each starts at the configured location. Delete/disconnect custom target and verify visible fallback.
+- Cancel either settings dialog; preferences and current browsing remain unchanged. Keyboard tab commands must not act behind a dialog.
+- Move/resize, close/reopen; normal bounds return. Maximize then reopen; restoring down uses normal bounds.
+- Minimize a normal/maximized window and close it; reopening is visible, using the last normal/maximized choice.
+- Test 150% ultrawide scaling, a negative-origin secondary monitor, changed DPI/resolution, taskbar edges and unplugged monitors.
+- Disable window persistence; close/reopen uses safe default bounds. Confirm existing Known Folder/pane preferences remain intact.

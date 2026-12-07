@@ -109,6 +109,115 @@ try
     Check(pane.DisplayName == "This PC" && !pane.CanGoUp, "virtual This PC has title and no filesystem parent");
     await pane.BackAsync();
     Check(pane.Location == a, "This PC participates in normal pane history");
+
+    Check(StartupPolicy.Resolve(new()).Location == FileSystemBrowser.ThisPc, "startup defaults to This PC");
+    Check(StartupPolicy.Resolve(new() { Startup = StartupMode.CustomFolder, StartupFolder = root }).Location == root,
+        "custom startup path resolves without changing Windows");
+    var invalidStartup = StartupPolicy.Resolve(new() { Startup = StartupMode.CustomFolder, StartupFolder = "relative-path" });
+    Check(invalidStartup.Location == FileSystemBrowser.ThisPc && invalidStartup.Warning is not null, "invalid startup configuration falls back with a warning");
+    Check(!StartupPolicy.TryNormalizeFolder("", out _) && !StartupPolicy.TryNormalizeFolder("relative", out _),
+        "startup validation rejects empty and relative paths");
+    Check(StartupPolicy.TryNormalizeFolder(root + Path.DirectorySeparatorChar, out var normalizedStartup) && normalizedStartup == root,
+        "startup folder normalization retains absolute location");
+    using var startupPane = new PaneViewModel((path, _) => path == FileSystemBrowser.ThisPc
+        ? Task.FromResult<IReadOnlyList<FileEntry>>([])
+        : throw new DirectoryNotFoundException("Deleted startup folder"));
+    var startupWarning = await StartupPolicy.OpenAsync(startupPane, new(Path.Combine(root, "deleted-startup")));
+    Check(startupPane.Location == FileSystemBrowser.ThisPc && !startupPane.CanGoBack && startupWarning is not null,
+        "unavailable startup folder opens This PC without failed history entry");
+    using var availableStartup = new PaneViewModel(Read);
+    Check(await StartupPolicy.OpenAsync(availableStartup, new(root)) is null && availableStartup.Location == root,
+        "available startup folder opens normally");
+    using var failedStartup = new PaneViewModel((_, _) => throw new IOException("Unavailable listing"));
+    var failedStartupWarning = await StartupPolicy.OpenAsync(failedStartup, new(root));
+    Check(failedStartup.Location == "" && failedStartupWarning!.Contains("could not be opened"),
+        "failed fallback reports failure instead of claiming This PC opened");
+    var pendingStartup = new TaskCompletionSource<IReadOnlyList<FileEntry>>(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var abandonedStartup = new PaneViewModel((_, _) => pendingStartup.Task);
+    var abandonedOpen = StartupPolicy.OpenAsync(abandonedStartup, new(root), () => false);
+    pendingStartup.SetException(new IOException("Closed startup target"));
+    Check(await abandonedOpen is null && abandonedStartup.Location == "", "closed startup tab does not load fallback or report a late warning");
+
+    var work = new ScreenRect(0, 0, 1920, 1040);
+    var savedWindow = new WindowPlacement(new(300, 120, 1000, 600), work, 1);
+    Check(WindowLayout.Restore(savedWindow, work, 1) == savedWindow.Bounds, "same-monitor window bounds restore exactly");
+    Check(WindowLayout.Restore(savedWindow, new(0, 0, 3840, 2080), 1.5) == new ScreenRect(450, 180, 1500, 900),
+        "DPI change preserves logical window size and offset");
+    var removedMonitor = new WindowPlacement(new(2500, 100, 1000, 600), new(1920, 0, 1920, 1040), 1);
+    Check(WindowLayout.Restore(removedMonitor, work, 1) == new ScreenRect(580, 100, 1000, 600),
+        "removed monitor placement reanchors to available work area");
+    Check(WindowLayout.Restore(savedWindow, new(-1920, 40, 1920, 1000), 1) == new ScreenRect(-1620, 160, 1000, 600),
+        "negative monitor origins and taskbar offsets remain in screen coordinates");
+    Check(WindowLayout.Restore(savedWindow, new(0, 50, 320, 200), 1) == new ScreenRect(0, 50, 320, 200),
+        "small screens fit the entire restored window");
+    var offscreen = new WindowPlacement(new(-5000, -2000, 1000, 600), work, 1);
+    Check(WindowLayout.Restore(offscreen, new(50, 40, 1870, 1000), 1) == new ScreenRect(50, 40, 1000, 600),
+        "off-screen windows clamp inside taskbar-adjusted work area");
+    Check(!WindowLayout.IsUsable(savedWindow with { Scale = 0 }) && !WindowLayout.IsUsable(savedWindow with { Scale = double.NaN }),
+        "invalid saved DPI is rejected");
+    Check(!WindowLayout.IsUsable(savedWindow with { Bounds = new(int.MaxValue - 10, 0, 1000, 600) }),
+        "corrupt coordinates cannot overflow native monitor rectangles");
+    Check(WindowLayout.Restore(null, work, double.NaN) == new ScreenRect(410, 160, 1100, 720),
+        "invalid current DPI falls back to safe centered defaults");
+    var fitsEveryCase = true;
+    foreach (var area in new[] { work, new ScreenRect(-3440, -1400, 3440, 1400), new ScreenRect(40, 30, 320, 200), new ScreenRect(1920, 0, 1080, 1880) })
+    foreach (var dpi in new[] { 0.75, 1, 1.5, 2, 3 })
+    foreach (var previous in new WindowPlacement?[] { null, savedWindow, removedMonitor, offscreen, savedWindow with { Maximized = true } })
+    {
+        var rectangle = WindowLayout.Restore(previous, area, dpi);
+        fitsEveryCase &= rectangle.Width > 0 && rectangle.Height > 0 && rectangle.X >= area.X && rectangle.Y >= area.Y
+            && (long)rectangle.X + rectangle.Width <= (long)area.X + area.Width
+            && (long)rectangle.Y + rectangle.Height <= (long)area.Y + area.Height;
+    }
+    Check(fitsEveryCase, "100 monitor, DPI and saved-state combinations keep entire window visible");
+
+    var preferencesFile = Path.Combine(root, "preferences", "settings.json");
+    var preferencesService = new SettingsService(preferencesFile);
+    var preferences = new AppSettings
+    {
+        Startup = StartupMode.CustomFolder, StartupFolder = root, DualPane = true,
+        Window = savedWindow with { Maximized = true }
+    };
+    preferences.Folders[0].Name = "My desktop";
+    preferences.Folders[0].Visible = false;
+    preferences.Folders.Reverse();
+    preferencesService.Save(preferences);
+    var reopened = new SettingsService(preferencesFile).Load();
+    Check(reopened.Startup == StartupMode.CustomFolder && reopened.StartupFolder == root && reopened.DualPane,
+        "startup and existing pane preferences survive settings round trip");
+    Check(reopened.Window == preferences.Window && reopened.Window!.Maximized && reopened.Window.Bounds == savedWindow.Bounds,
+        "maximized state persists separately from normal restore bounds");
+    Check(reopened.Folders.Select(folder => folder.Name).SequenceEqual(preferences.Folders.Select(folder => folder.Name))
+        && reopened.Folders.Last().Visible == false, "Known Folder labels, order and visibility survive settings upgrade");
+    preferences.RememberWindow = false;
+    preferencesService.Save(preferences);
+    Check(preferences.Window is null && new SettingsService(preferencesFile).Load().Window is null,
+        "disabling window persistence removes saved geometry");
+    var serializedPreferences = File.ReadAllText(preferencesFile);
+    Check(!serializedPreferences.Contains("\"History\"", StringComparison.OrdinalIgnoreCase)
+        && !serializedPreferences.Contains("\"Tabs\"", StringComparison.OrdinalIgnoreCase),
+        "settings persist configuration without browsing history or workspace tabs");
+
+    var legacyFile = Path.Combine(root, "legacy.json");
+    File.WriteAllText(legacyFile, System.Text.Json.JsonSerializer.Serialize(new { DualPane = true, Folders = preferences.Folders }));
+    var legacy = new SettingsService(legacyFile).Load();
+    Check(legacy.DualPane && legacy.Startup == StartupMode.ThisPc && legacy.RememberWindow && legacy.Window is null
+        && legacy.Folders.Last().Name == "My desktop", "legacy preferences gain new defaults without losing existing configuration");
+    var damagedFile = Path.Combine(root, "damaged.json");
+    File.WriteAllText(damagedFile, "{ damaged preferences }");
+    var damagedService = new SettingsService(damagedFile);
+    var recovered = damagedService.Load();
+    Check(damagedService.Warning is not null && recovered.Startup == StartupMode.ThisPc, "damaged settings use defaults with visible warning");
+    damagedService.Save(recovered);
+    var backups = Directory.GetFiles(root, "damaged.json.recovered-*.bak");
+    Check(backups.Length == 1 && File.ReadAllText(backups[0]) == "{ damaged preferences }", "damaged original is retained before replacement");
+    var invalidFile = Path.Combine(root, "invalid-preferences.json");
+    File.WriteAllText(invalidFile, "{\"Startup\":99,\"Folders\":null,\"Window\":{\"Bounds\":null,\"WorkArea\":null,\"Scale\":0}}");
+    var invalidService = new SettingsService(invalidFile);
+    var sanitized = invalidService.Load();
+    Check(sanitized.Startup == StartupMode.ThisPc && sanitized.Folders.Count == 8 && sanitized.Window is null
+        && invalidService.Warning is not null, "invalid settings values and null geometry recover safely");
+
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

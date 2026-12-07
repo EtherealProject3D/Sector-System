@@ -19,6 +19,7 @@ try {
         $exe = Get-ChildItem src/SectorSystem/bin -Recurse -Filter SectorSystem.exe |
             Where-Object FullName -Match 'Debug' | Select-Object -First 1
         if (!$exe) { throw 'Build output executable not found.' }
+        $launchStarted = [DateTime]::UtcNow
         $process = Start-Process -FilePath $exe.FullName -PassThru
         Start-Sleep -Seconds 3
         if ($process.HasExited) { throw "Application exited during startup: $($process.ExitCode)" }
@@ -30,7 +31,25 @@ try {
         Write-Host "Launch smoke passed: process $($process.Id), window handle $($process.MainWindowHandle)."
         if ($CloseAfterSmokeTest) {
             $null = $process.CloseMainWindow()
-            if (!$process.WaitForExit(5000)) { Stop-Process -Id $process.Id }
+            if (!$process.WaitForExit(5000)) {
+                Stop-Process -Id $process.Id
+                throw 'Application did not close cleanly; settings persistence is unverified.'
+            }
+            $settingsPath = Join-Path $env:LOCALAPPDATA 'SectorSystem/settings.json'
+            if (!(Test-Path -LiteralPath $settingsPath)) { throw 'Application did not write settings on close.' }
+            if ((Get-Item -LiteralPath $settingsPath).LastWriteTimeUtc -lt $launchStarted.AddSeconds(-1)) {
+                throw 'Settings were not updated by this application session.'
+            }
+            $saved = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+            if ($saved.RememberWindow) {
+                if ($null -eq $saved.Window -or $saved.Window.Bounds.Width -le 0 -or
+                    $saved.Window.Bounds.Height -le 0 -or $saved.Window.Scale -le 0) {
+                    throw 'Window placement was not persisted on close.'
+                }
+                Write-Host 'Window persistence smoke passed: normal bounds and DPI saved on close.'
+            } else {
+                Write-Host 'Window persistence is disabled in user preferences; geometry check skipped.'
+            }
         } else {
             Write-Host 'Confirm visible window and complete TESTING.md checks.'
         }

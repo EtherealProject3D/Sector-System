@@ -14,3 +14,9 @@
 - Add This PC with drive capacity bars and configured Known Folder shortcuts.
 - Clarify Known Folder location-mode labels and preview paths.
 - Windows CI passed: full WinUI compilation, all 31 core checks and top-level-window launch smoke.
+
+### Startup and window increment
+- Add This PC/custom-folder startup settings for launches and new tabs, with asynchronous fallback for unavailable locations.
+- Remember normal window size/position and maximized state, with DPI scaling, monitor work-area clamping and opt-out.
+- Preserve legacy preferences; back up damaged originals before replacement.
+- Expand startup, settings and monitor geometry checks; CI validation pending.
