@@ -2,7 +2,7 @@
 
 A standalone Windows 11 x64 file manager using C#, WinUI 3, Windows App SDK, XAML and MVVM.
 
-Version target: **0.1.0**. Current implementation is an **unverified WinUI foundation**, not a released application.
+Version target: **0.1.0**. Current implementation is an **compiled and smoke-launched WinUI foundation**, not a released application.
 
 Open `SectorSystem.sln` in Visual Studio 2022, select Debug/x64, or run:
 ```powershell

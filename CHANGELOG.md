@@ -5,4 +5,4 @@
 - Add independent tab/pane state and initial single/dual-pane browsing.
 - Add drive/Known Folder sidebar and Sector-only folder preferences.
 - Establish development coordination and validation workflow.
-- Core behavior checks pass; full application compilation and launch remain blocked by dependency restore.
+- Full application compilation, nine core checks and top-level-window launch smoke pass in Windows CI. Local restore is blocked by DNS; interactive UI review and logo integration remain pending.

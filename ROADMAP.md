@@ -8,7 +8,7 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 | FM-001 | Navigation: address bar, browsing, navigation controls and error behavior | Initial forward/up browsing scaffold |
 | FM-002 | This PC dashboard and drives | Drive sidebar scaffold; dashboard pending |
 | FM-003 | Configurable startup behavior | Pending; initial scaffold opens user profile |
-| FM-004 | Independent tabs and up to two panes | Architecture and initial UI implemented; UI verification pending |
+| FM-004 | Independent tabs and up to two panes | Architecture and initial UI implemented; CI build/launch smoke passed; interactive verification pending |
 | FM-005 | Configurable Known Folders | Resolution and initial settings implemented; extension UI pending |
 | FM-006 | Configurable sidebar | Known Folder ordering/visibility scaffold; broader customization pending |
 | FM-007 | Window size, position and state persistence | Pending |

@@ -14,9 +14,22 @@ Open SectorSystem.sln in Visual Studio 2022 with Debug/x64 as an alternative.
 - Core-check project restore succeeded (no external packages).
 - Core-check build with UseSharedCompilation=false: **passed, 0 warnings, 0 errors**.
 - Core execution: **9 checks passed**: pane listing, right-pane independence, tab independence, failed-location preservation, failed-listing preservation, parent navigation, custom path resolution, original-local resolution, unique default Known Folder IDs.
-- WinUI C#/XAML compilation: **not reached**.
-- Application launch: **not reached; no executable produced**.
-- CI is defined; its outcome must be read separately before claiming a WinUI pass.
+- Local WinUI C#/XAML compilation and launch: **not reached** because of restore failure.
+
+## Windows CI evidence — 2026-12-06
+Commit: cba534d5e2ca3f29a06ca8e3d7285776c6a4e8ef.
+[Successful Windows build and launch run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47768694125).
+
+Initial CI attempt restored packages but plain dotnet build failed with MSB4062 loading Microsoft.Build.Packaging.Pri.Tasks. Verify.ps1 now locates Visual Studio 2022 MSBuild via vswhere.
+
+Final CI run:
+- Full WinUI C#/XAML application build: **passed**, output SectorSystem.dll and app executable.
+- Core checks: **9 passed**.
+- Actual launch: **smoke passed**; process 1904 remained alive and top-level window handle 196788 was detected, then the test closed it.
+- Runner: Windows Server 2022; this is not a Windows 11 visual/theme/scaling review.
+- PowerShell verification script syntax and XML well-formedness also checked locally.
+
+CI process/window detection establishes startup smoke only. The interactive checks below remain required.
 
 ## Required interactive checks
 - Visible window opens without exceptions; light/dark theme, Mica fallback, keyboard focus, scaling and resize behave correctly.
