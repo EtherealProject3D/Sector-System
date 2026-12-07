@@ -5,7 +5,11 @@ Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     dotnet restore src/SectorSystem/SectorSystem.csproj --configfile NuGet.Config -p:Platform=x64
     if ($LASTEXITCODE -ne 0) { throw 'Application restore failed.' }
-    dotnet build src/SectorSystem/SectorSystem.csproj --no-restore -c Debug -p:Platform=x64
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    if (!(Test-Path -LiteralPath $vswhere)) { throw 'Visual Studio Installer/vswhere is required for WinUI MSBuild tasks.' }
+    $msbuild = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.Component.MSBuild -find 'MSBuild/**/Bin/MSBuild.exe' | Select-Object -First 1
+    if (!$msbuild) { throw 'Visual Studio 2022 MSBuild was not found.' }
+    & $msbuild src/SectorSystem/SectorSystem.csproj /t:Build /p:Configuration=Debug /p:Platform=x64 /verbosity:minimal /nologo
     if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
     dotnet restore tests/SectorSystem.CoreChecks --configfile NuGet.Config
     if ($LASTEXITCODE -ne 0) { throw 'Core check restore failed.' }
