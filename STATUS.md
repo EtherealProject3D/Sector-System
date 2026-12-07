@@ -6,6 +6,11 @@ Scope: HOLD — Windows OneDrive cleanup and Known Folder restoration takes prio
 Implementation is suspended at the existing FM-000 foundation.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
+## Windows maintenance checkpoint
+Read-only local diagnostics reviewed. Former OneDrive source: 178,211 files, approximately 67.2 GB, no source reparse/offline/recall flags reported. Existing local destinations contain 3,082 file/file collisions and 94 flagged entries (91 node_modules links and three compatibility links). Screenshots also resolves under OneDrive. The unexplained hidden item is a 63-byte system file and must remain untouched.
+
+Prepared a local PowerShell 5.1 copy/hash/restore script with conflict archive, full mapping-key exports, targeted rollback and post-sign-in verifier. Fixture checks passed. **Migration has not been executed or verified.** Development remains on HOLD. Do not treat the diagnostic review as migration completion. Old application/shortcut/environment references still require targeted review after copying. No deletion is authorized yet.
+
 ## Implemented source
 - Unpackaged x64 WinUI application, native controls and Mica/system theme resources.
 - Independent tabs and two independently modeled browsing panes; single/dual layout per tab.
