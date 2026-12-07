@@ -2,7 +2,8 @@
 
 Updated: 2026-12-06 (America/Los_Angeles).
 Owner: initial Work development environment.
-Scope: FM-000 v0.1.0 application foundation.
+Scope: HOLD — Windows OneDrive cleanup and Known Folder restoration takes priority.
+Implementation is suspended at the existing FM-000 foundation.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
 ## Implemented source
@@ -22,4 +23,8 @@ Local WinUI restore failed with NU1301 (api.nuget.org DNS unavailable). Windows 
 Requested D:\Chat-GPT\Sector System is outside this session's writable scope; Git operations there are denied. Work is in a session workspace copy and published through the GitHub connector. Shell GitHub DNS also fails. Original Logo files remain untouched at the requested directory and are not present remotely. GitHub main currently has no server-enforced branch protection; agent policy preserves it, but administrator configuration remains outstanding.
 
 ## Next
+First complete the user's Windows maintenance task: read-only diagnostics, review, verified copy and collision preservation, registry backup/rollback, targeted Known Folder restoration, fresh-session resolution checks. Do not delete OneDrive leftovers without explicit approval. This is a separate user-authorized Windows maintenance task; it does not change Sector System's standalone/no-OS-modification product requirements.
+
+After maintenance is completed and verified, resume the existing feature/fm-000-foundation branch at D:\Chat-GPT\Sector System, preserve Logo, reconcile Git state, restore/build/launch and complete interactive testing. Do not recreate the foundation.
+
 Keep CI green. On an unrestricted Windows development session fetch the feature branch, preserve/import Logo originals without overwriting, build and visibly launch. Complete the manual matrix before integrating into dev. Finish application icon derivatives and remaining FM-000 acceptance gates. See ROADMAP for later milestones.

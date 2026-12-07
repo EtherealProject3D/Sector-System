@@ -17,3 +17,6 @@ Next actions:
 4. Complete TESTING manual checks, including system themes and redirected Known Folders.
 5. Create application icon derivatives in a separate asset location; record provenance.
 6. Integrate into dev only after validation; keep main unchanged.
+
+## Maintenance HOLD — 2026-12-06
+User requested Sector System implementation HOLD until Windows Known Folders are restored from former OneDrive paths and files are safely migrated. Start with read-only diagnostics and review output before migration. Preserve repositories and uncommitted work, skip unexplained reparse points/placeholders, retain conflict versions, back up registry mappings, and require user approval before deleting leftover OneDrive. No migration has been executed in this environment. Resume existing feature branch after verified maintenance; preserve Logo and main.
