@@ -79,10 +79,7 @@ public sealed partial class BrowserPane
             };
             button.Click += (_, _) =>
             {
-                descending = sort == keys[column] && !descending;
-                sort = keys[column];
-                ViewModel.SortEntries(sort, descending);
-                BuildDetailsHeader();
+                ApplySort(keys[column], sort == keys[column] && !descending);
             };
             Grid.SetColumn(button, i);
             header.Children.Add(button);
@@ -153,5 +150,6 @@ public sealed partial class BrowserPane
         ListViewBase list = ViewModel.IsPhotoView ? IconGrid : ItemsList;
         list.SelectedItem = entry;
         list.ScrollIntoView(entry);
+        FileCommandStatus("Folder created");
     }
 }

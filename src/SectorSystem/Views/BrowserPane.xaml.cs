@@ -33,10 +33,11 @@ public sealed partial class BrowserPane : UserControl
         };
         views.Items.Add(compact);
         ViewButton.Flyout=views;
+        InitializeFileControls();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
         model.PropertyChanged+=ModelChanged;
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
-        Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();};
+        Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();UpdateBreadcrumbs();UpdateFileControls();};
     }
     public void VerifyTemplates() { var previous=ViewModel.View; try { foreach(var mode in Enum.GetValues<ItemView>()) { ViewModel.View=mode;ApplyView(); } } finally { ViewModel.View=previous;ApplyView(); } }
     public bool VerifyCompactRows()
@@ -50,7 +51,16 @@ public sealed partial class BrowserPane : UserControl
     {
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);if(child is T value)yield return value;foreach(var nested in Find<T>(child))yield return nested;}
     }
-    private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e) {if(e.PropertyName==nameof(PaneViewModel.View))ApplyView();}
+    private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PaneViewModel.View)) ApplyView();
+        if (e.PropertyName == nameof(PaneViewModel.Location)) UpdateBreadcrumbs();
+        if (e.PropertyName == nameof(PaneViewModel.Message) && !ViewModel.IsThisPc &&
+            !ViewModel.Message.StartsWith("Loading") && (sort != "Name" || descending))
+            ViewModel.SortEntries(sort, descending);
+        if (e.PropertyName is nameof(PaneViewModel.View) or nameof(PaneViewModel.Location) or nameof(PaneViewModel.Message) or nameof(PaneViewModel.CanRefresh))
+            UpdateFileControls();
+    }
     private void SizeIconPanel()
     {
         if(IconGrid.ItemsPanelRoot is not ItemsWrapGrid panel)return;
@@ -96,12 +106,21 @@ public sealed partial class BrowserPane : UserControl
         catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
         finally{deferral.Complete();}
     }
-    public void FocusAddress(){Address.Focus(FocusState.Programmatic);Address.SelectAll();}
+    public void FocusAddress(){Breadcrumbs.Visibility=Visibility.Collapsed;Address.Visibility=Visibility.Visible;Address.Text=ViewModel.Location;Address.Focus(FocusState.Programmatic);Address.SelectAll();}
     private void DriveGrid_SizeChanged(object sender,SizeChangedEventArgs e)=>SizeDriveCards();
     private void DriveGrid_Loaded(object sender,RoutedEventArgs e)=>SizeDriveCards();
     private void SizeDriveCards(){if(DriveGrid.ActualWidth>32&&DriveGrid.ItemsPanelRoot is ItemsWrapGrid panel){var width=DriveGrid.ActualWidth-16;var target=Math.Floor(width/Math.Max(1,(int)(width/300)));if(panel.ItemWidth!=target)panel.ItemWidth=target;}}
-    private async void Go_Click(object sender,RoutedEventArgs e)=>await ViewModel.NavigateAsync(Address.Text);
-    private async void Address_KeyDown(object sender,KeyRoutedEventArgs e){if(e.Key==Windows.System.VirtualKey.Enter){e.Handled=true;await ViewModel.NavigateAsync(Address.Text);}}
+    private void Go_Click(object sender,RoutedEventArgs e)=>FocusAddress();
+    private async void Address_KeyDown(object sender,KeyRoutedEventArgs e)
+    {
+        if(e.Key is not (VirtualKey.Enter or VirtualKey.Escape)) return;
+        e.Handled=true;
+        var path=Address.Text;
+        bool navigate=e.Key==VirtualKey.Enter;
+        EndAddressEdit();
+        if(navigate) await ViewModel.NavigateAsync(path);
+        ActiveList.Focus(FocusState.Programmatic);
+    }
     private async void Back_Click(object sender,RoutedEventArgs e)=>await ViewModel.BackAsync();
     private async void Forward_Click(object sender,RoutedEventArgs e)=>await ViewModel.ForwardAsync();
     private async void Up_Click(object sender,RoutedEventArgs e)=>await ViewModel.UpAsync();
@@ -131,12 +150,7 @@ public sealed partial class BrowserPane : UserControl
         modal?.Invoke(true);
         try{
             if(ShellContextMenu.Show(owner,entry.FullPath)){
-                var name=new TextBox {Text=entry.Name};var error=new TextBlock {TextWrapping=TextWrapping.Wrap};var content=new StackPanel {Spacing=8};content.Children.Add(name);content.Children.Add(error);
-                var dialog=new ContentDialog {Title="Rename",Content=content,PrimaryButtonText="Rename",CloseButtonText="Cancel",XamlRoot=XamlRoot};
-                DialogAccent.Apply(dialog);
-                DialogAccent.Apply(name);
-                dialog.PrimaryButtonClick+=(_,args)=>{try{ItemOperations.Rename(entry.FullPath,name.Text);}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){args.Cancel=true;error.Text=ex.Message;}};
-                await dialog.ShowAsync();
+                await RenameEntryAsync(entry);
             }
             PreviewService.Clear();await ViewModel.RefreshAsync();
         }catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}

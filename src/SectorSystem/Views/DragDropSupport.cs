@@ -21,9 +21,9 @@ public static class DragDropSupport
         if(paths.Length==0||paths.Any(path=>Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path)) is null)){args.Cancel=true;return;}
         Configure(args.Data,paths);
     }
-    private static void Configure(DataPackage data,string[] paths)
+    internal static void Configure(DataPackage data,string[] paths,DataPackageOperation operation=DataPackageOperation.Copy|DataPackageOperation.Move)
     {
-        data.RequestedOperation=DataPackageOperation.Copy|DataPackageOperation.Move;
+        data.RequestedOperation=operation;
         data.SetDataProvider(StandardDataFormats.StorageItems,async request=>
         {
             var deferral=request.GetDeferral();
@@ -39,9 +39,12 @@ public static class DragDropSupport
     }
     public static async Task<bool> VerifyStorageDataAsync(string file)
     {
-        var package=new DataPackage();Configure(package,new[]{file,Path.GetDirectoryName(file)!});
-        var items=await package.GetView().GetStorageItemsAsync();
-        return items.Count==2&&items[0].Path==file&&items[1].IsOfType(StorageItemTypes.Folder);
+        var package = new DataPackage();
+        Configure(package, new[] {file, Path.GetDirectoryName(file)!}, DataPackageOperation.Move);
+        var view = package.GetView();
+        var items = await view.GetStorageItemsAsync();
+        return view.RequestedOperation == DataPackageOperation.Move &&
+            items.Count == 2 && items[0].Path == file && items[1].IsOfType(StorageItemTypes.Folder);
     }
     public static DataPackageOperation Operation(DragEventArgs args,IEnumerable<string>? sources=null,string? destination=null)
     {
@@ -72,4 +75,3 @@ public static class DragDropSupport
         finally{modal?.Invoke(false);}
     }
 }
-

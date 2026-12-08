@@ -35,17 +35,39 @@ public static class TransferService
     }
     // Call on the owning UI/STA thread. Windows supplies progress/cancel UI and collision renaming.
     public static bool Execute(TransferPlan plan,nint owner=0,bool quiet=false)
+        => Run(plan.Sources, plan.Destination, plan.Move, owner, quiet);
+
+    public static bool Delete(IEnumerable<string> paths, nint owner)
+    {
+        var sources = paths.Select(Path.GetFullPath).Select(Path.TrimEndingDirectorySeparator).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (sources.Length == 0 || sources.Any(path => Path.GetDirectoryName(path) is null))
+            throw new ArgumentException("Select files or folders to delete.");
+        foreach (var source in sources) CheckAncestors(source);
+        return Run(sources, null, false, owner, false);
+    }
+
+    private static bool Run(string[] sources, string? target, bool move, nint owner, bool quiet)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException();
         IFileOperation? operation=null;var pointers=new List<nint>();var com=CoInitializeEx(0,2);
         try
         {
             operation=(IFileOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3AD05575-8857-4850-9277-11B85BDB8E09"),true)!)!;
-            Marshal.ThrowExceptionForHR(operation.SetOperationFlags(0x8u|0x00200000u|(quiet?0x4u|0x400u:0x20000040u)));
+            // Request recycling, retain undo information and let Windows warn before permanent deletion.
+            const uint recycle = 0x00080000, warnPermanent = 0x4000, allowUndo = 0x40, addUndo = 0x20000000;
+            var flags = target is null ? recycle | warnPermanent | allowUndo | addUndo
+                : 0x8u | 0x00200000u | (quiet ? 0x4u | 0x400u : addUndo | allowUndo);
+            Marshal.ThrowExceptionForHR(operation.SetOperationFlags(flags));
             Marshal.ThrowExceptionForHR(operation.SetOwnerWindow(owner));
             nint Item(string path){var id=new Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE");Marshal.ThrowExceptionForHR(SHCreateItemFromParsingName(path,0,ref id,out var item));pointers.Add(item);return item;}
-            var destination=Item(plan.Destination);
-            foreach(var source in plan.Sources){var item=Item(source);Marshal.ThrowExceptionForHR(plan.Move?operation.MoveItem(item,destination,null,0):operation.CopyItem(item,destination,null,0));}
+            var destination = target is null ? 0 : Item(target);
+            foreach (var source in sources)
+            {
+                var item = Item(source);
+                var result = target is null ? operation.DeleteItem(item, 0)
+                    : move ? operation.MoveItem(item, destination, null, 0) : operation.CopyItem(item, destination, null, 0);
+                Marshal.ThrowExceptionForHR(result);
+            }
             Marshal.ThrowExceptionForHR(operation.PerformOperations());Marshal.ThrowExceptionForHR(operation.GetAnyOperationsAborted(out var aborted));return !aborted;
         }
         finally{foreach(var pointer in pointers)Marshal.Release(pointer);if(operation is not null)Marshal.ReleaseComObject(operation);if(com>=0)CoUninitialize();}

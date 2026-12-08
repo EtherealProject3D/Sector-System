@@ -13,14 +13,13 @@
             </local:DetailsGrid>
     </DataTemplate>
   </UserControl.Resources>
-  <Grid Padding="8" RowSpacing="12" Background="{ThemeResource SectorBackgroundBrush}">
+  <Grid Padding="8" RowSpacing="6" Background="{ThemeResource SectorBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <Border BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8">
+    <Border BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,6">
       <Grid ColumnSpacing="6">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -42,16 +41,28 @@
             <SymbolIcon Symbol="Refresh" />
           </Button>
         </StackPanel>
-        <TextBox x:Name="Address" Grid.Column="1" MinWidth="0" Text="{Binding Location, Mode=OneWay}" KeyDown="Address_KeyDown" PlaceholderText="Folder address" AutomationProperties.Name="Folder address" />
-        <Button Grid.Column="2" Width="32" Padding="6" Click="Go_Click" ToolTipService.ToolTip="Open address (Enter)" AutomationProperties.Name="Open address">
-          <SymbolIcon Symbol="Forward" />
+        <Grid Grid.Column="1">
+          <BreadcrumbBar x:Name="Breadcrumbs" ItemClicked="Breadcrumb_Click" VerticalAlignment="Center" AutomationProperties.Name="Folder path"/>
+          <TextBox x:Name="Address" Visibility="Collapsed" LostFocus="Address_LostFocus" MinWidth="0" Text="{Binding Location, Mode=OneWay}" KeyDown="Address_KeyDown" PlaceholderText="Folder address" AutomationProperties.Name="Folder address" />
+        </Grid>
+        <Button Grid.Column="2" Width="32" Padding="6" Click="Go_Click" ToolTipService.ToolTip="Edit address (Ctrl+L)" AutomationProperties.Name="Edit address">
+          <SymbolIcon Symbol="Edit" />
         </Button>
         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
-          <Button Content="New folder" ToolTipService.ToolTip="New folder (Ctrl+Shift+N)" Click="NewFolder_Click" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanRefresh}"/>
           <Button x:Name="ViewButton" Content="View" ToolTipService.ToolTip="Change item view" />
         </StackPanel>
       </Grid>
     </Border>
+    <CommandBar x:Name="FileCommands" Grid.Row="1" Background="Transparent" IsDynamicOverflowEnabled="True"
+                Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}" DefaultLabelPosition="Collapsed">
+      <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder" Click="NewFolder_Click" IsEnabled="{Binding CanRefresh}"/>
+      <AppBarButton x:Name="CutButton" Icon="Cut" Label="Cut" Click="Cut_Click"/>
+      <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" Click="Copy_Click"/>
+      <AppBarButton x:Name="PasteButton" Icon="Paste" Label="Paste" Click="Paste_Click"/>
+      <AppBarButton x:Name="RenameButton" Icon="Rename" Label="Rename" Click="Rename_Click"/>
+      <AppBarButton x:Name="DeleteButton" Icon="Delete" Label="Delete" Click="Delete_Click"/>
+      <AppBarButton Icon="Sort" Label="Sort" Click="Sort_Click"/>
+    </CommandBar>
     <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Row="1" Margin="8,8,0,0" Text="Devices and drives" FontSize="18" FontWeight="SemiBold" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" />
     <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.ItemsPanel>
@@ -119,6 +130,5 @@
         </DataTemplate>
       </ListView.ItemTemplate>
     </ListView>
-    <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Row="3" Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" Opacity="0.75" />
   </Grid>
 </UserControl>

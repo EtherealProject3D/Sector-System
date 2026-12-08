@@ -16,6 +16,36 @@ public sealed partial class MainWindow : Window
     private readonly AppSettings settings;
     private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout, PaneDivider Divider)> paneViews = [];
     private bool dialogOpen;
+    private readonly DispatcherTimer statusTimer = new() { Interval = TimeSpan.FromSeconds(6) };
+
+    private void SetStatus(string message)
+    {
+        Status.Text = message;
+        statusTimer.Stop();
+        statusTimer.Start();
+    }
+
+    private void UpdateSelectionStatus()
+    {
+        var tab = SelectedTab;
+        if (tab == null || !paneViews.TryGetValue(tab, out var pair))
+        {
+            SelectionStatus.Text = "";
+            return;
+        }
+        bool right = ReferenceEquals(tab.ActivePane, tab.Right);
+        SelectionStatus.Text = (tab.DualPane ? (right ? "Right  ·  " : "Left  ·  ") : "") + (right ? pair.Right : pair.Left).Summary;
+    }
+
+    private void ClipboardChanged(object? sender, object e)
+    {
+        Root.DispatcherQueue.TryEnqueue(() =>
+        {
+            if (SelectedTab is not {} tab || !paneViews.TryGetValue(tab, out var pair)) return;
+            pair.Left.UpdateFileControls();
+            pair.Right.UpdateFileControls();
+        });
+    }
     private readonly WindowStateService windowState;
     private bool closingSettingsSaved;
     private List<LocationItem> sidebarLocations = [];
@@ -44,6 +74,8 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        statusTimer.Tick += (_, _) => { statusTimer.Stop(); Status.Text = ""; };
+        Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged += ClipboardChanged;
         Tabs.Loaded+=(_,_)=>{foreach(var presenter in Descendants(Tabs).OfType<ContentPresenter>().Where(p=>p.Name=="TabContentPresenter")){presenter.HorizontalContentAlignment=HorizontalAlignment.Stretch;presenter.VerticalContentAlignment=VerticalAlignment.Stretch;}};
         Root.KeyboardAcceleratorPlacementMode=KeyboardAcceleratorPlacementMode.Hidden;
         SystemBackdrop = new MicaBackdrop();
@@ -74,7 +106,7 @@ public sealed partial class MainWindow : Window
                 (ReferenceEquals(model.ActivePane, model.Right) ? views.Right : views.Left).FocusAddress();
             return Task.CompletedTask;
         });
-        Closed += (_, _) => { SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); } paneViews.Clear(); };
+        Closed += (_, _) => { Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged; statusTimer.Stop(); SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); } paneViews.Clear(); };
         RefreshSidebar();
         AddTab();
     }
@@ -118,6 +150,7 @@ public sealed partial class MainWindow : Window
             await Task.Delay(100);
             fixture.UpdateLayout();
             await pane.VerifyDetailsLayoutAsync();
+            if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             var accent=AppearanceDialog.Parse("#117788");
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
             await VerifyDialogAccentAsync(accent);
@@ -272,7 +305,7 @@ public sealed partial class MainWindow : Window
         var content=new StackPanel {Spacing=12};content.Children.Add(choice);content.Children.Add(new TextBlock {Text="Choose a view inside a folder to remember it for that folder. Existing folder preferences take priority over this default.",TextWrapping=TextWrapping.Wrap,MaxWidth=420});content.Children.Add(error);
         var dialog=new ContentDialog {Title="Folder views",Content=content,PrimaryButtonText="Save",CloseButtonText="Cancel",XamlRoot=Root.XamlRoot};
         DialogAccent.Apply(dialog);
-        dialog.PrimaryButtonClick+=(_,args)=>{try{settingsService.SaveDefaultFolderView(settings,(ItemView)choice.SelectedIndex);foreach(var pane in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(pane=>!pane.IsThisPc&&pane.Location.Length>0))pane.View=settings.ViewFor(pane.Location);Status.Text="Default folder view saved.";}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){args.Cancel=true;error.Text=ex.Message;}};
+        dialog.PrimaryButtonClick+=(_,args)=>{try{settingsService.SaveDefaultFolderView(settings,(ItemView)choice.SelectedIndex);foreach(var pane in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(pane=>!pane.IsThisPc&&pane.Location.Length>0))pane.View=settings.ViewFor(pane.Location);SetStatus("Default folder view saved.");}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){args.Cancel=true;error.Text=ex.Message;}};
         dialogOpen=true;try{await dialog.ShowAsync();}finally{dialogOpen=false;}
     }
     private void RefreshSidebar()
@@ -308,7 +341,7 @@ public sealed partial class MainWindow : Window
     private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar(); }
     private void TabStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    { if (e.PropertyName == nameof(TabViewModel.ActivePane) && ReferenceEquals(sender, SelectedTab)) SyncSidebar(); }
+    { if (e.PropertyName is nameof(TabViewModel.ActivePane) or nameof(TabViewModel.DualPane) && ReferenceEquals(sender, SelectedTab)) { SyncSidebar(); UpdateSelectionStatus(); } }
     private void UnwatchTab(TabViewModel model)
     {
         model.Left.PropertyChanged -= PaneLocationChanged; model.Right.PropertyChanged -= PaneLocationChanged;
@@ -347,7 +380,7 @@ public sealed partial class MainWindow : Window
         void RememberView(PaneViewModel pane,ItemView view)
         {
             if(pane.IsThisPc||pane.Location.Length==0)return;
-            try{settingsService.SaveFolderView(settings,pane.Location,view);foreach(var other in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(other=>string.Equals(other.Location,pane.Location,StringComparison.OrdinalIgnoreCase)))other.View=view;Status.Text="Folder view saved.";}
+            try{settingsService.SaveFolderView(settings,pane.Location,view);foreach(var other in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(other=>string.Equals(other.Location,pane.Location,StringComparison.OrdinalIgnoreCase)))other.View=view;SetStatus("Folder view saved.");}
             catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){pane.View=settings.ViewFor(pane.Location);Status.Text="Folder view could not be saved: "+ex.Message;}
         }
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
@@ -357,12 +390,20 @@ public sealed partial class MainWindow : Window
         {
             browser.ConfigureOptions(settings);
             browser.OptionsChanged += ApplyBrowserOptions;
+            browser.SummaryChanged += UpdateSelectionStatus;
+            browser.OperationMessage += SetStatus;
         }
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);
         var rightLayout=new Grid {Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed,MinWidth=0};
-        rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(196)});
+        var sidebarColumn = new ColumnDefinition { Width = new GridLength(196) };
+        rightLayout.ColumnDefinitions.Add(sidebarColumn);
+        rightLayout.SizeChanged += (_, args) =>
+        {
+            double width = args.NewSize.Width < 410 ? 56 : 196;
+            if (sidebarColumn.Width.Value != width) sidebarColumn.Width = new GridLength(width);
+        };
         rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         var sidebar=new ListView {Tag=model.Right,IsItemClickEnabled=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,ItemTemplate=Sidebar.ItemTemplate,AllowDrop=true,Background=(Brush)Application.Current.Resources["SectorSidebarBrush"]};
         sidebar.GroupStyle.Add(new GroupStyle {HidesIfEmpty=true,HeaderTemplate=Sidebar.GroupStyle[0].HeaderTemplate});
@@ -395,6 +436,8 @@ public sealed partial class MainWindow : Window
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (SelectedTab is { } model) DualPaneToggle.IsChecked = model.DualPane;
+        ClipboardChanged(null, EventArgs.Empty);
+        UpdateSelectionStatus();
         SyncSidebar();
     }
     private void DualPane_Click(object sender, RoutedEventArgs e)
@@ -442,7 +485,7 @@ public sealed partial class MainWindow : Window
 
     private void Save()
     {
-        try { windowState.CaptureSafely(); settingsService.Save(settings); Status.Text = "Settings saved."; }
+        try { windowState.CaptureSafely(); settingsService.Save(settings); SetStatus("Settings saved."); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status.Text = "Settings could not be saved: " + ex.Message; }
     }
     private void SaveOnClose()
@@ -502,7 +545,7 @@ public sealed partial class MainWindow : Window
         Command("Open",()=>{if(SelectedTab is {} tab){var pane=(sender as FrameworkElement)?.Tag as PaneViewModel ?? tab.Left;tab.Activate(pane);_=pane.NavigateAsync(item.IconPath);}});
         if(item.Folder is {} folder)
         {
-            void Edit(Action<SidebarEditor,KnownFolder> edit){var draft=new SidebarEditor(settings.Folders);var selected=draft.Items.First(f=>f.Id==folder.Id);edit(draft,selected);windowState.CaptureSafely();draft.Commit(settings,settingsService.Save);RefreshSidebar();Status.Text="Sidebar options saved.";}
+            void Edit(Action<SidebarEditor,KnownFolder> edit){var draft=new SidebarEditor(settings.Folders);var selected=draft.Items.First(f=>f.Id==folder.Id);edit(draft,selected);windowState.CaptureSafely();draft.Commit(settings,settingsService.Save);RefreshSidebar();SetStatus("Sidebar options saved.");}
             Command("Folder options...",()=>_=EditSidebarFolder(folder.Id));
             menu.Items.Add(new MenuFlyoutSeparator());
             Command("Change Windows icon...",()=>{var icon=WindowsIconPicker.Choose(WinRT.Interop.WindowNative.GetWindowHandle(this),folder.IconPath);if(icon is not null)Edit((_,selected)=>selected.IconPath=icon);});
@@ -548,6 +591,6 @@ public sealed partial class MainWindow : Window
         finally { dialogOpen = false; }
         if (result != ContentDialogResult.Primary) return;
         RefreshSidebar();
-        Status.Text = "Sidebar folders saved.";
+        SetStatus("Sidebar folders saved.");
     }
 }
