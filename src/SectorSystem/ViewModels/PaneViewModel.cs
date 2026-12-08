@@ -14,6 +14,7 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     private bool disposed;
     private long request;
     private CancellationTokenSource? pending;
+    public Func<string,ItemView>? FolderView { get; set; }
 
     public PaneViewModel(Func<string, CancellationToken, Task<IReadOnlyList<FileEntry>>>? read = null)
         => this.read = read ?? ((path, token) => FileSystemBrowser.ReadAsync(path, token));
@@ -99,6 +100,7 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
             }
             Entries.Clear();
             foreach (var entry in entries) Entries.Add(entry);
+            if(!refresh&&!fullPath.Equals(Location,StringComparison.OrdinalIgnoreCase)&&fullPath!=FileSystemBrowser.ThisPc&&FolderView is not null)View=FolderView(fullPath);
             Location = fullPath;
             Notify(nameof(DisplayName));
             Message = entries.Count == 0 ? "This folder is empty." : $"{entries.Count} items";

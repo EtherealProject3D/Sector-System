@@ -10,6 +10,14 @@ public sealed class AppSettings
     public bool RememberWindow { get; set; } = true;
     public WindowPlacement? Window { get; set; }
     public AppearanceSettings Appearance { get; set; } = new();
+    public ItemView DefaultFolderView { get; set; } = ItemView.MediumIcons;
+    public Dictionary<string,ItemView> FolderViews { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public ItemView ViewFor(string path)=>FolderViews.TryGetValue(FolderViewKey(path),out var view)?view:DefaultFolderView;
+    public static string FolderViewKey(string path)
+    {
+        if(string.IsNullOrWhiteSpace(path)||!Path.IsPathFullyQualified(path))throw new ArgumentException("A folder view requires a full folder path.");
+        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+    }
 }
 public sealed class SettingsService
 {
@@ -27,6 +35,15 @@ public sealed class SettingsService
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path))
                 ?? throw new JsonException("Settings document is null.");
             var repaired = false;
+            if(!Enum.IsDefined(settings.DefaultFolderView)){settings.DefaultFolderView=ItemView.MediumIcons;repaired=true;}
+            var views=new Dictionary<string,ItemView>(StringComparer.OrdinalIgnoreCase);
+            foreach(var entry in settings.FolderViews??new())
+            {
+                try{if(!Enum.IsDefined(entry.Value))throw new ArgumentException();views[AppSettings.FolderViewKey(entry.Key)]=entry.Value;}
+                catch(Exception ex)when(ex is ArgumentException or NotSupportedException or IOException){repaired=true;}
+            }
+            if(settings.FolderViews is null)repaired=true;
+            settings.FolderViews=views;
             try { settings.Appearance = (settings.Appearance ?? throw new ArgumentException()).Normalize(); }
             catch (ArgumentException) { settings.Appearance = new(); repaired = true; }
             if (!Enum.IsDefined(settings.Startup)) { settings.Startup = StartupMode.ThisPc; repaired = true; }
@@ -78,6 +95,19 @@ public sealed class SettingsService
         settings.Appearance = replacement;
         try { Save(settings); }
         catch { settings.Appearance = previous; throw; }
+    }
+    public void SaveFolderView(AppSettings settings,string folder,ItemView view)
+    {
+        if(!Enum.IsDefined(view))throw new ArgumentException("Choose a supported folder view.");
+        var key=AppSettings.FolderViewKey(folder);var had=settings.FolderViews.TryGetValue(key,out var old);
+        settings.FolderViews[key]=view;
+        try{Save(settings);}catch{if(had)settings.FolderViews[key]=old;else settings.FolderViews.Remove(key);throw;}
+    }
+    public void SaveDefaultFolderView(AppSettings settings,ItemView view)
+    {
+        if(!Enum.IsDefined(view))throw new ArgumentException("Choose a supported default view.");
+        var old=settings.DefaultFolderView;settings.DefaultFolderView=view;
+        try{Save(settings);}catch{settings.DefaultFolderView=old;throw;}
     }
     public void Save(AppSettings settings)
     {

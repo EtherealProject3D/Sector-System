@@ -100,7 +100,7 @@ public sealed partial class MainWindow : Window
                     DualPaneToggle.IsChecked=i%2==0;DualPane_Click(DualPaneToggle,new RoutedEventArgs());
                     await Task.Delay(60);Root.UpdateLayout();
                     var pair=paneViews[tab];
-                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar height or divider resize/snap verification failed.");
+                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||rightSidebars[tab.Right].ActualHeight<Root.RowDefinitions[0].ActualHeight-100||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar must fill the window viewport; divider resize/snap must remain usable.");
                 }
             }
             finally{DualPaneToggle.IsChecked=originalDual;DualPane_Click(DualPaneToggle,new RoutedEventArgs());}
@@ -211,6 +211,15 @@ public sealed partial class MainWindow : Window
         try { await dialog.ShowAsync(); }
         finally { dialogOpen = false; }
     }
+    private async void FolderViews_Click(object sender,RoutedEventArgs e)
+    {
+        var choice=new ComboBox {Header="Default view for folders without a saved preference",SelectedIndex=(int)settings.DefaultFolderView,ItemsSource=new[]{"Extra large icons","Large icons","Medium icons","Small icons","List","Details","Tiles","Content"}};
+        var error=new TextBlock {TextWrapping=TextWrapping.Wrap};
+        var content=new StackPanel {Spacing=12};content.Children.Add(choice);content.Children.Add(new TextBlock {Text="Choose a view inside a folder to remember it for that folder. Existing folder preferences take priority over this default.",TextWrapping=TextWrapping.Wrap,MaxWidth=420});content.Children.Add(error);
+        var dialog=new ContentDialog {Title="Folder views",Content=content,PrimaryButtonText="Save",CloseButtonText="Cancel",XamlRoot=Root.XamlRoot};
+        dialog.PrimaryButtonClick+=(_,args)=>{try{settingsService.SaveDefaultFolderView(settings,(ItemView)choice.SelectedIndex);foreach(var pane in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(pane=>!pane.IsThisPc&&pane.Location.Length>0))pane.View=settings.ViewFor(pane.Location);Status.Text="Default folder view saved.";}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){args.Cancel=true;error.Text=ex.Message;}};
+        dialogOpen=true;try{await dialog.ShowAsync();}finally{dialogOpen=false;}
+    }
     private void RefreshSidebar()
     {
         var locations = new List<LocationItem> { new(FileSystemBrowser.ThisPc, FileSystemBrowser.ThisPc) };
@@ -255,7 +264,8 @@ public sealed partial class MainWindow : Window
         var model = new TabViewModel()
             { DualPane = settings.DualPane };
         model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = settings.Appearance.PhotoThumbnails;
-        model.Left.View = model.Right.View = settings.Appearance.View;
+        model.Left.View = model.Right.View = settings.DefaultFolderView;
+        model.Left.FolderView=model.Right.FolderView=settings.ViewFor;
         var item = new TabViewItem { Tag = model };
         model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
         model.PropertyChanged += TabStateChanged;
@@ -279,10 +289,15 @@ public sealed partial class MainWindow : Window
         grid.ColumnDefinitions.Add(new() { Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0) });
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(0) });
         var divider=new PaneDivider(grid);Grid.SetColumn(divider,1);
-        void RememberView(ItemView view) { settings.Appearance.View = view; Save(); }
+        void RememberView(PaneViewModel pane,ItemView view)
+        {
+            if(pane.IsThisPc||pane.Location.Length==0)return;
+            try{settingsService.SaveFolderView(settings,pane.Location,view);foreach(var other in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(other=>string.Equals(other.Location,pane.Location,StringComparison.OrdinalIgnoreCase)))other.View=view;Status.Text="Folder view saved.";}
+            catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){pane.View=settings.ViewFor(pane.Location);Status.Text="Folder view could not be saved: "+ex.Message;}
+        }
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        var left = new BrowserPane(model.Left, owner, RememberView, active => dialogOpen = active);
-        var right = new BrowserPane(model.Right, owner, RememberView, active => dialogOpen = active);
+        var left = new BrowserPane(model.Left, owner, view=>RememberView(model.Left,view), active => dialogOpen = active);
+        var right = new BrowserPane(model.Right, owner, view=>RememberView(model.Right,view), active => dialogOpen = active);
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);

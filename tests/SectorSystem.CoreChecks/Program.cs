@@ -463,6 +463,31 @@ try
         var move=await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,true));
         Check(move&&!File.Exists(transferFile)&&Directory.GetFiles(transferDest).Count(path=>File.ReadAllText(path)=="incoming version")==2,"native drag move preserves incoming data and keeps conflicting destination");
     }
+    var viewPath=Path.Combine(root,"folder-views.json");var viewService=new SettingsService(viewPath);var viewSettings=new AppSettings();
+    Check(viewSettings.ViewFor(root)==ItemView.MediumIcons,"unconfigured folders default to Medium icons");
+    var images=Path.Combine(root,"images");var files=Path.Combine(root,"files");
+    viewService.SaveFolderView(viewSettings,images,ItemView.LargeIcons);viewService.SaveFolderView(viewSettings,files,ItemView.Details);
+    var reopenedViews=viewService.Load();
+    Check(reopenedViews.ViewFor(images)==ItemView.LargeIcons&&reopenedViews.ViewFor(files)==ItemView.Details,"different folder preferences survive restart");
+    Check(reopenedViews.ViewFor(images.ToUpperInvariant()+Path.DirectorySeparatorChar)==ItemView.LargeIcons,"folder preference lookup ignores case and trailing separators");
+    viewService.SaveDefaultFolderView(reopenedViews,ItemView.List);reopenedViews=viewService.Load();
+    Check(reopenedViews.ViewFor(root)==ItemView.List&&reopenedViews.ViewFor(images)==ItemView.LargeIcons,"saved default changes only folders without overrides");
+    using(var viewPane=new PaneViewModel((path,_)=>path.EndsWith("missing")?Task.FromException<IReadOnlyList<FileEntry>>(new IOException()):Task.FromResult<IReadOnlyList<FileEntry>>(Array.Empty<FileEntry>())){FolderView=reopenedViews.ViewFor})
+    {
+        await viewPane.NavigateAsync(images);Check(viewPane.View==ItemView.LargeIcons,"successful navigation applies folder image view");
+        await viewPane.NavigateAsync(files);Check(viewPane.View==ItemView.Details,"navigation switches to destination file view");
+        await viewPane.BackAsync();Check(viewPane.View==ItemView.LargeIcons,"Back restores saved view with folder");
+        await viewPane.NavigateAsync(Path.Combine(root,"missing"));Check(viewPane.Location==images&&viewPane.View==ItemView.LargeIcons,"failed navigation preserves previous folder and view");
+        await viewPane.NavigateAsync(root);Check(viewPane.View==ItemView.List,"unconfigured navigation uses selected default");
+    }
+    var invalidViews=Path.Combine(root,"invalid-views.json");File.WriteAllText(invalidViews,"{\"DefaultFolderView\":999,\"FolderViews\":{\"relative\":1}}");
+    var recoveredViews=new SettingsService(invalidViews).Load();Check(recoveredViews.DefaultFolderView==ItemView.MediumIcons&&recoveredViews.FolderViews.Count==0,"invalid folder preferences recover to Medium default");
+    var blockedViewService=new SettingsService(root);var previousView=reopenedViews.ViewFor(images);var previousDefault=reopenedViews.DefaultFolderView;
+    try{blockedViewService.SaveFolderView(reopenedViews,images,ItemView.Tiles);}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){}
+    try{blockedViewService.SaveDefaultFolderView(reopenedViews,ItemView.Content);}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){}
+    Check(reopenedViews.ViewFor(images)==previousView&&reopenedViews.DefaultFolderView==previousDefault,"failed folder/default preference saves roll back live settings");
+    File.WriteAllText(invalidViews,"{\"Appearance\":{\"View\":5}}");recoveredViews=new SettingsService(invalidViews).Load();
+    Check(recoveredViews.DefaultFolderView==ItemView.MediumIcons,"legacy last-used global view does not override new Medium default");
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

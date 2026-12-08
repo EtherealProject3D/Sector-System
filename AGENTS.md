@@ -15,4 +15,6 @@ Windows 11 x64; C#, WinUI 3, XAML, MVVM and Windows Shell/Win32/COM services. St
 Each tab owns independent left/right pane state; hiding a pane must preserve its state. Known Folders support Follow Windows, Original Local and Custom paths without changing Windows. Visibility, label and order are independent settings. Preserve original Logo assets byte for byte. Derived assets must use separate names and documented provenance.
 
 ## Completion evidence
+Per-folder item-view preferences are explicitly user-approved persistent settings: store only paths where the user chooses a view, never automatic visits, navigation history or tab sessions. New unconfigured folders default to Medium icons unless the user changes the default in Settings > Folder views. Preserve these preferences when saving unrelated settings.
+
 Record commands, actual results and remaining manual checks in TESTING and STATUS. A source review, process spawn or successful restore alone is not a successful application build/launch. Keep FM-000 open until WinUI compilation and visible interactive launch pass. Exclude bin/obj, package caches, local settings and logs from commits.
