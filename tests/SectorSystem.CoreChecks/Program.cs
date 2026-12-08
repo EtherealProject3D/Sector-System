@@ -433,6 +433,36 @@ try
     Check(ImageErrors.IsRecoverable(new OperationCanceledException()), "canceled image work is recoverable");
     Check(ImageErrors.IsRecoverable(new System.Runtime.InteropServices.COMException("closed",unchecked((int)0x80000013))), "WinRT RO_E_CLOSED is contained by the image pipeline");
     Check(!ImageErrors.IsRecoverable(new OutOfMemoryException()) && !ImageErrors.IsRecoverable(new AccessViolationException()), "image recovery does not suppress fatal memory or native corruption errors");
+    var transferSource=Path.Combine(root,"transfer-source");var transferDest=Path.Combine(root,"transfer-destination");
+    Directory.CreateDirectory(transferSource);Directory.CreateDirectory(transferDest);
+    var transferFile=Path.Combine(transferSource,"code.txt");File.WriteAllText(transferFile,"uncommitted source");
+    Check(TransferService.DefaultMove(new[]{transferFile},transferDest),"drag defaults to move within one volume");
+    Check(!TransferService.DefaultMove(new[]{@"C:\example.txt"},@"D:\target"),"drag defaults to copy across volumes");
+    var sameFolderBlocked=false;try{TransferService.Prepare(new[]{transferFile},transferSource,true);}catch(ArgumentException){sameFolderBlocked=true;}
+    Check(sameFolderBlocked&&File.Exists(transferFile),"move to the current parent is rejected without changing source");
+    var selfBlocked=false;try{TransferService.Prepare(new[]{transferSource},transferSource,false);}catch(ArgumentException){selfBlocked=true;}
+    Check(selfBlocked,"dropping a folder inside itself is rejected before filesystem changes");
+    var overlapBlocked=false;try{TransferService.Prepare(new[]{transferSource,transferFile},transferDest,false);}catch(ArgumentException){overlapBlocked=true;}
+    Check(overlapBlocked,"overlapping source selections are rejected before transfer");
+    if(OperatingSystem.IsWindows())
+    {
+        Task<bool> ExecuteSta(TransferPlan plan)
+        {
+            var completion=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread=new Thread(()=>{try{completion.SetResult(TransferService.Execute(plan,quiet:true));}catch(Exception ex){completion.SetException(ex);}}){IsBackground=true};
+            thread.SetApartmentState(ApartmentState.STA);thread.Start();return completion.Task;
+        }
+        var copied=await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,false));
+        Check(copied&&File.ReadAllText(Path.Combine(transferDest,"code.txt"))=="uncommitted source"&&File.Exists(transferFile),"native drag copy preserves source and destination bytes");
+        File.WriteAllText(transferFile,"incoming version");
+        await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,false));
+        Check(File.ReadAllText(Path.Combine(transferDest,"code.txt"))=="uncommitted source"&&Directory.GetFiles(transferDest).Any(path=>File.ReadAllText(path)=="incoming version"),"native collision handling retains both file versions");
+        var repository=Path.Combine(transferSource,"repository");Directory.CreateDirectory(Path.Combine(repository,".git"));File.WriteAllText(Path.Combine(repository,".git","config"),"owned git fixture");
+        await ExecuteSta(TransferService.Prepare(new[]{repository},transferDest,false));
+        Check(File.ReadAllText(Path.Combine(transferDest,"repository",".git","config"))=="owned git fixture", "native folder copy preserves Git metadata");
+        var move=await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,true));
+        Check(move&&!File.Exists(transferFile)&&Directory.GetFiles(transferDest).Count(path=>File.ReadAllText(path)=="incoming version")==2,"native drag move preserves incoming data and keeps conflicting destination");
+    }
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

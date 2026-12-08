@@ -69,7 +69,22 @@ public sealed partial class MainWindow : Window
         RefreshSidebar();
         AddTab();
     }
-    public bool VerifyViewTemplates() { foreach(var pair in paneViews.Values) { pair.Left.VerifyTemplates(); pair.Right.VerifyTemplates(); } _ = new AppearanceDialog(settings.Appearance, _ => { }); return true; }
+    public bool VerifyViewTemplates() { foreach(var pair in paneViews.Values) { pair.Left.VerifyTemplates(); pair.Right.VerifyTemplates(); } _ = new AppearanceDialog(settings.Appearance, _ => { }); var id=settings.Folders.Last().Id; var sidebar=new SidebarFoldersDialog(settings.Folders,_=>{},WinRT.Interop.WindowNative.GetWindowHandle(this),id);return sidebar.SelectedShortcutId==id; }
+    public bool VerifyNavigationSymbols()
+    {
+        var symbols=Descendants(Root).OfType<SymbolIcon>().Select(icon=>icon.Symbol).ToHashSet();
+        return new[]{Symbol.Back,Symbol.Forward,Symbol.Up,Symbol.Refresh}.All(symbols.Contains);
+    }
+    public bool VerifyDriveBars(out string heights)
+    {
+        var indicators=Descendants(Root).OfType<FrameworkElement>().Where(item=>item.Name=="DeterminateProgressBarIndicator").ToArray();
+        heights=string.Join(",",indicators.Select(item=>item.ActualHeight));
+        return indicators.Length>0&&indicators.All(item=>item.ActualHeight>=8);
+    }
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);yield return child;foreach(var nested in Descendants(child))yield return nested;}
+    }
     public async Task<bool> VerifyNavigationStressAsync()
     {
         var fixture = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SectorSystem-UiStress-" + Guid.NewGuid().ToString("N"));
@@ -220,6 +235,7 @@ public sealed partial class MainWindow : Window
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var left = new BrowserPane(model.Left, owner, RememberView, active => dialogOpen = active);
         var right = new BrowserPane(model.Right, owner, RememberView, active => dialogOpen = active) { Visibility = model.DualPane ? Visibility.Visible : Visibility.Collapsed };
+        left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);
         Grid.SetColumn(right, 1);
@@ -309,13 +325,62 @@ public sealed partial class MainWindow : Window
         try { await dialog.ShowAsync(); }
         finally { dialogOpen = false; }
     }
-    private async void Folders_Click(object sender, RoutedEventArgs e)
+    private LocationItem? SidebarLocation(object? source)
+    {
+        for(var node=source as DependencyObject;node is not null;node=VisualTreeHelper.GetParent(node))
+            if(node is FrameworkElement {DataContext:LocationItem item})return item;
+        return null;
+    }
+    private void Sidebar_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        var item=SidebarLocation(args.OriginalSource);
+        if(item is null&&!args.TryGetPosition(sender,out _))item=Sidebar.SelectedItem as LocationItem;
+        if(item is null)return;
+        args.Handled=true;var menu=new MenuFlyout();
+        void Command(string text,Action action){var button=new MenuFlyoutItem {Text=text};button.Click+=(_,_)=>{try{action();}catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){Status.Text=ex.Message;}};menu.Items.Add(button);}
+        Command("Open",()=>{if(SelectedTab is {} tab)_=tab.ActivePane.NavigateAsync(item.IconPath);});
+        if(item.Folder is {} folder)
+        {
+            void Edit(Action<SidebarEditor,KnownFolder> edit){var draft=new SidebarEditor(settings.Folders);var selected=draft.Items.First(f=>f.Id==folder.Id);edit(draft,selected);windowState.CaptureSafely();draft.Commit(settings,settingsService.Save);RefreshSidebar();Status.Text="Sidebar options saved.";}
+            Command("Folder options...",()=>_=EditSidebarFolder(folder.Id));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Command("Change Windows icon...",()=>{var icon=WindowsIconPicker.Choose(WinRT.Interop.WindowNative.GetWindowHandle(this),folder.IconPath);if(icon is not null)Edit((_,selected)=>selected.IconPath=icon);});
+            Command("Reset icon",()=>Edit((_,selected)=>selected.IconPath=""));
+            Command("Move up",()=>Edit((draft,selected)=>draft.Move(selected,-1)));
+            Command("Move down",()=>Edit((draft,selected)=>draft.Move(selected,1)));
+            Command("Hide from sidebar",()=>Edit((_,selected)=>selected.Visible=false));
+            if(folder.IsCustomShortcut)Command("Remove shortcut",()=>Edit((draft,selected)=>draft.RemoveCustom(selected)));
+            else Command("Follow Windows location",()=>Edit((draft,selected)=>draft.FollowWindows(selected)));
+        }
+        else
+        {
+            if(item.Path!=FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{var editor=new SidebarEditor(settings.Folders);editor.AddCustom(item.Name,item.Path!);editor.Commit(settings,settingsService.Save);RefreshSidebar();});
+            Command("Sidebar folders...",()=>_=EditSidebarFolder(null));
+        }
+        menu.ShowAt(Sidebar);
+    }
+    private void Sidebar_DragOver(object sender, DragEventArgs args)=>DragDropSupport.Over(args,SidebarLocation(args.OriginalSource)?.IconPath);
+    private async void Sidebar_Drop(object sender, DragEventArgs args)
+    {
+        args.Handled=true;var deferral=args.GetDeferral();
+        try{var destination=SidebarLocation(args.OriginalSource)?.IconPath;if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args,destination,WinRT.Interop.WindowNative.GetWindowHandle(this),active=>dialogOpen=active))RefreshOpenPanes();}
+        catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){Status.Text="Transfer could not finish: "+ex.Message;}
+        finally{deferral.Complete();}
+    }
+    private async void RefreshOpenPanes()
+    {
+        PreviewService.Clear();
+        var panes=paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(pane=>pane.CanRefresh).ToArray();
+        await Task.WhenAll(panes.Select(pane=>pane.RefreshAsync()));
+    }
+    private async void Folders_Click(object sender, RoutedEventArgs e) => await EditSidebarFolder(null);
+    private async Task EditSidebarFolder(Guid? selected)
     {
         var dialog = new SidebarFoldersDialog(settings.Folders, editor =>
         {
             windowState.CaptureSafely();
             editor.Commit(settings, settingsService.Save);
-        }, WinRT.Interop.WindowNative.GetWindowHandle(this)) { XamlRoot = Root.XamlRoot };
+        }, WinRT.Interop.WindowNative.GetWindowHandle(this), selected) { XamlRoot = Root.XamlRoot };
         ContentDialogResult result;
         dialogOpen = true;
         try { result = await dialog.ShowAsync(); }

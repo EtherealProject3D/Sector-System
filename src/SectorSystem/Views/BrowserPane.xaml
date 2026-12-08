@@ -19,27 +19,27 @@
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoBack}" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
-            <FontIcon Glyph="?" FontSize="16" />
+            <SymbolIcon Symbol="Back" />
           </Button>
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoForward}" Click="Forward_Click" ToolTipService.ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
-            <FontIcon Glyph="?" FontSize="16" />
+            <SymbolIcon Symbol="Forward" />
           </Button>
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoUp}" Click="Up_Click" ToolTipService.ToolTip="Parent folder (Alt+Up)" AutomationProperties.Name="Parent folder">
-            <FontIcon Glyph="?" FontSize="16" />
+            <SymbolIcon Symbol="Up" />
           </Button>
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanRefresh}" Click="Refresh_Click" ToolTipService.ToolTip="Refresh (F5)" AutomationProperties.Name="Refresh">
-            <FontIcon Glyph="?" FontSize="16" />
+            <SymbolIcon Symbol="Refresh" />
           </Button>
         </StackPanel>
         <TextBox x:Name="Address" Grid.Column="1" MinWidth="0" Text="{Binding Location, Mode=OneWay}" KeyDown="Address_KeyDown" PlaceholderText="Folder address" AutomationProperties.Name="Folder address" />
         <Button Grid.Column="2" Width="32" Padding="6" Click="Go_Click" ToolTipService.ToolTip="Open address (Enter)" AutomationProperties.Name="Open address">
-          <FontIcon Glyph="?" FontSize="16" />
+          <SymbolIcon Symbol="Forward" />
         </Button>
         <Button x:Name="ViewButton" Grid.Column="3" Content="View" ToolTipService.ToolTip="Change item view" />
       </Grid>
     </Border>
     <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Row="1" Margin="8,8,0,0" Text="Devices and drives" FontSize="18" FontWeight="SemiBold" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" />
-    <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested">
+    <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.ItemsPanel>
         <ItemsPanelTemplate>
           <ItemsWrapGrid Orientation="Horizontal" ItemWidth="300" ItemHeight="104" />
@@ -62,14 +62,19 @@
             <local:ShellIcon Path="{Binding FullPath}" IsDirectory="True" FallbackGlyph="{Binding IconGlyph}" Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" />
             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
               <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-              <ProgressBar Foreground="{ThemeResource SectorAccentBrush}" Minimum="0" Maximum="100" Value="{Binding UsedPercent}" AutomationProperties.Name="Drive space used" />
+              <ProgressBar Foreground="{ThemeResource SectorAccentBrush}" Minimum="0" Maximum="100" Value="{Binding UsedPercent}" AutomationProperties.Name="Drive space used" MinHeight="10" Height="10">
+                <ProgressBar.Resources>
+                  <x:Double x:Key="ProgressBarTrackHeight">10</x:Double>
+                  <x:Double x:Key="ProgressBarIndicatorHeight">10</x:Double>
+                </ProgressBar.Resources>
+              </ProgressBar>
               <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" FontSize="12" Opacity="0.75" />
             </StackPanel>
           </Grid>
         </DataTemplate>
       </GridView.ItemTemplate>
     </GridView>
-    <GridView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsPhotoView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Single" AutomationProperties.Name="Folder icons and photo thumbnails" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" x:Name="IconGrid" Loaded="IconGrid_Loaded">
+    <GridView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsPhotoView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Extended" AutomationProperties.Name="Folder icons and photo thumbnails" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" x:Name="IconGrid" Loaded="IconGrid_Loaded" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.ItemsPanel>
         <ItemsPanelTemplate>
           <ItemsWrapGrid Orientation="Horizontal" ItemWidth="144" ItemHeight="152" />
@@ -84,7 +89,7 @@
         </DataTemplate>
       </GridView.ItemTemplate>
     </GridView>
-    <ListView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsDetailsView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Single" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Folder contents" x:Name="ItemsList" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto">
+    <ListView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsDetailsView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Extended" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Folder contents" x:Name="ItemsList" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <ListView.ItemTemplate>
         <DataTemplate>
           <Grid Padding="6,3" ColumnSpacing="10">

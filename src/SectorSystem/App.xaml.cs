@@ -21,10 +21,14 @@ public partial class App : Application
             var photo = await Services.PreviewService.GetAsync(asset, true);
             var blue = await Services.ShellIconService.GetAsync(AppContext.BaseDirectory, true, true);
             var navigationStress = await main.VerifyNavigationStressAsync();
+            await Task.Delay(150);
+            var driveBars=main.VerifyDriveBars(out var heights);
+            var dragData=await Views.DragDropSupport.VerifyStorageDataAsync(asset);
             var json = System.Text.Json.JsonSerializer.Serialize(new
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
-                BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress
+                BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress,
+                NavigationSymbols=main.VerifyNavigationSymbols(), DriveBars=driveBars, BarHeights=heights, DragData=dragData
             });
             File.WriteAllText(report + ".tmp", json);
             File.Move(report + ".tmp", report, true);

@@ -62,6 +62,17 @@ public sealed partial class BrowserPane : UserControl
     }
     private static DataTemplate Template(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
+    public event Action? FilesTransferred;
+    private void Items_DragCompleted(object sender,DragItemsCompletedEventArgs args){if(args.DropResult!=Windows.ApplicationModel.DataTransfer.DataPackageOperation.None){if(FilesTransferred is not null)FilesTransferred.Invoke();else _=ViewModel.RefreshAsync();}}
+    private void Items_DragStarting(object sender,DragItemsStartingEventArgs args)=>DragDropSupport.Starting(sender,args);
+    private void Items_DragOver(object sender,DragEventArgs args)=>DragDropSupport.Over(args,DragDropSupport.Folder(args.OriginalSource)??(ViewModel.IsThisPc?null:ViewModel.Location));
+    private async void Items_Drop(object sender,DragEventArgs args)
+    {
+        args.Handled=true;var deferral=args.GetDeferral();
+        try{var destination=DragDropSupport.Folder(args.OriginalSource)??ViewModel.Location;if(destination==FileSystemBrowser.ThisPc)return;await DragDropSupport.Drop(args,destination,owner,modal);if(FilesTransferred is not null)FilesTransferred.Invoke();else await ViewModel.RefreshAsync();}
+        catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
+        finally{deferral.Complete();}
+    }
     public void FocusAddress(){Address.Focus(FocusState.Programmatic);Address.SelectAll();}
     private void DriveGrid_SizeChanged(object sender,SizeChangedEventArgs e)=>SizeDriveCards();
     private void DriveGrid_Loaded(object sender,RoutedEventArgs e)=>SizeDriveCards();

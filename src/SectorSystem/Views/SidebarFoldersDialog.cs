@@ -6,7 +6,8 @@ namespace SectorSystem.Views;
 
 public sealed class SidebarFoldersDialog : ContentDialog
 {
-    public SidebarFoldersDialog(IEnumerable<KnownFolder> current, Action<SidebarEditor> commit, nint windowHandle)
+    public Guid? SelectedShortcutId { get; private set; }
+    public SidebarFoldersDialog(IEnumerable<KnownFolder> current, Action<SidebarEditor> commit, nint windowHandle, Guid? selectedId = null)
     {
         Title = "Sidebar folders"; PrimaryButtonText = "Save"; CloseButtonText = "Cancel";
         var editor = new SidebarEditor(current);
@@ -41,6 +42,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
         {
             loading = true;
             var item = Selected();
+            SelectedShortcutId = item?.Id;
             name.IsEnabled = visible.IsEnabled = item is not null;
             icon.IsEnabled = browseIcon.IsEnabled = windowsIcons.IsEnabled = resetIcon.IsEnabled = item is not null;
             icon.Text = item?.IconPath ?? "";
@@ -124,7 +126,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
         foreach (var control in new UIElement[] { picker, actions, type, name, visible, ordering, icon, iconActions, mode, path, preview, reset, note, error })
             panel.Children.Add(control);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        picker.SelectedIndex = editor.Items.Count > 0 ? 0 : -1;
+        picker.SelectedItem = editor.Items.FirstOrDefault(item => item.Id == selectedId) ?? editor.Items.FirstOrDefault();
         Load();
         PrimaryButtonClick += (_, args) =>
         {
