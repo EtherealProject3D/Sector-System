@@ -286,3 +286,14 @@ Use the existing Windows build and launch verification as a regression baseline.
 - **Browser chrome:** test caption buttons and drag regions while tabs remain clickable. Confirm overflow and address editing in both panes, long breadcrumbs, Ctrl+L/Enter/Escape, keyboard routing and active-pane indication at narrow, maximized and ultrawide sizes.
 - **Details and visibility:** verify right-aligned sizes and sort markers, resize/fit, reordered and hidden columns after restart, and old width migration. Test normal, hidden-only, system-only and hidden-plus-system entries, legacy junction listings, and direct access to configured hidden folders.
 - **Existing desktop checks:** use disposable files for Explorer cut/copy/paste, drag/drop, Delete confirmation and recycling. Confirm navigation and dual-pane lifecycle stability before integration.
+
+
+## SP-017 — Dedicated Settings
+
+The gear and Ctrl+comma open one native resizable Settings window. The browser stays available. Settings has independent DPI-aware placement and keeps the native caption and resize controls. General, Appearance, Sidebar folders, Folder views and Pane layouts expose existing preferences and category defaults. File operations, Keyboard shortcuts, Privacy and About are reference pages.
+
+Apply saves the draft and starts a new rollback baseline. OK saves and closes. Cancel or closing the window discards unapplied edits and restores the last applied appearance. Browser view choices, sizing and other unrelated changes made while Settings is open survive Apply. Sidebar context edits made while Settings is open join its draft. The two-column editor keeps visibility, icons, location modes, resolved paths, native drag reordering and keyboard-accessible Move up/Move down buttons.
+
+For desktop acceptance, move and maximize both windows separately, close and reopen Settings, then restart Sector. Confirm Snap and FancyZones with native caption controls at 150%. Preview a theme and color, Apply, make a second preview and Cancel. Test title-bar close, both icon pickers, shortcut drag and keyboard reorder, and edits made in the browser while Settings is open.
+
+Windows CI built and launched fe0b431ae109a7ef003af577dab273fea538522a. All 156 core checks passed. The Settings launch test verified reuse of one window, the selected shortcut, browser refresh while Settings is open, valid separate placement, and preview rollback on close. Core checks cover draft isolation, save failure, commit, preservation of concurrent browser preferences, and the last-applied baseline. Physical input, native Snap/FancyZones, restart placement and the 150% layout remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48126821992)

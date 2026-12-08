@@ -78,7 +78,7 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 
 | ID | Scope | Starting point |
 |---|---|---|
-| SP-017 | Separate resizable, non-modal Settings window, Ctrl+comma, category navigation, Apply/OK/Cancel, live appearance preview with rollback, per-category defaults, separate placement, two-column shortcut editor with drag and keyboard reorder | **Design approved. First increment.** Reuse the existing draft editor, icon pickers, location modes and settings migration. |
+| SP-017 | Separate resizable, non-modal Settings window, Ctrl+comma, category navigation, Apply/OK/Cancel, live appearance preview with rollback, per-category defaults, separate placement, two-column shortcut editor with drag and keyboard reorder | **Implemented on the feature branch.** Reuses the existing draft editor, icon pickers, location modes and settings migration. See TESTING.md for verification. |
 | SP-001 | Integrate tabs into the title bar, reduce duplicate branding, distinguish active tabs and preserve dragging, Snap and caption buttons | Native title bar and TabView already work. Verify custom drag regions and keyboard focus on Windows before removing existing chrome. |
 | SP-007 | Left-align New, Cut/Copy/Paste, Rename/Delete, Sort/View and overflow with separators | Commands already exist per pane. Move View into the command bar and preserve selection-aware enablement and overflow. |
 | SP-021 | Define the address field boundary, click blank space to edit, handle long paths, preserve ancestor crumbs and Ctrl+L/Enter/Escape | Breadcrumbs already work. Remove the pencil after equivalent pointer and keyboard access is verified. |

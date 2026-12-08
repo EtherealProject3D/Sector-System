@@ -203,3 +203,12 @@ The planning chat’s three passes are consolidated in ROADMAP.md. Development i
 After SP-017, handle title-bar integration (SP-001) as its own window-behavior increment, then group command bar, address field and active-pane changes (SP-007/021/003). Follow with Details columns (SP-004) and hidden/system visibility (SP-022). SP-022 can add real controls to the new Settings window when its filtering lands. Distinguish a hidden item from a protected operating system item and cover their flag combinations. Keep direct navigation to explicit hidden shortcuts. Reuse current column/pane state, history and Shell paths while refactoring.
 
 Keep the no-history rule: per-folder view preferences and explicitly selected settings are allowed. Named layouts are a later proposal and need a decision about saved locations before implementation. Leave Windows Explorer, system folder mappings and OneDrive maintenance outside this work.
+
+
+## SP-017 — Dedicated Settings
+
+The gear and Ctrl+comma open one native resizable Settings window. The browser stays available. Settings has independent DPI-aware placement and keeps the native caption and resize controls. General, Appearance, Sidebar folders, Folder views and Pane layouts expose existing preferences and category defaults. File operations, Keyboard shortcuts, Privacy and About are reference pages.
+
+Apply saves the draft and starts a new rollback baseline. OK saves and closes. Cancel or closing the window discards unapplied edits and restores the last applied appearance. Browser view choices, sizing and other unrelated changes made while Settings is open survive Apply. Sidebar context edits made while Settings is open join its draft. The two-column editor keeps visibility, icons, location modes, resolved paths, native drag reordering and keyboard-accessible Move up/Move down buttons.
+
+Windows CI built and launched fe0b431ae109a7ef003af577dab273fea538522a. All 156 core checks passed. The Settings launch test verified reuse of one window, the selected shortcut, browser refresh while Settings is open, valid separate placement, and preview rollback on close. Core checks cover draft isolation, save failure, commit, preservation of concurrent browser preferences, and the last-applied baseline. Physical input, native Snap/FancyZones, restart placement and the 150% layout remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48126821992)
