@@ -9,7 +9,7 @@
 <TabView VerticalAlignment="Stretch" HorizontalAlignment="Stretch" x:Name="Tabs" Grid.Column="1" Margin="0,4,8,0" IsAddTabButtonVisible="True" AddTabButtonClick="Tabs_AddTabButtonClick" TabCloseRequested="Tabs_Close" SelectionChanged="Tabs_SelectionChanged">
 <TabView.TabStripFooter><StackPanel Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center">
 <ToggleButton x:Name="DualPaneToggle" Click="DualPane_Click" Padding="8" ToolTipService.ToolTip="Toggle dual pane" AutomationProperties.Name="Dual pane"><SymbolIcon Symbol="TwoPage"/></ToggleButton>
-<Button Padding="8" ToolTipService.ToolTip="Settings" AutomationProperties.Name="Settings"><SymbolIcon Symbol="Setting"/><Button.Flyout><MenuFlyout><MenuFlyoutItem Text="Appearance" Click="Appearance_Click"/><MenuFlyoutItem Text="Folder views" Click="FolderViews_Click"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="Startup and window" Click="Preferences_Click"/><MenuFlyoutItem Text="Sidebar folders" Click="Folders_Click"/></MenuFlyout></Button.Flyout></Button>
+<Button Padding="8" ToolTipService.ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings" Click="Settings_Click"><SymbolIcon Symbol="Setting"/></Button>
 </StackPanel></TabView.TabStripFooter>
 </TabView>
 </Grid>

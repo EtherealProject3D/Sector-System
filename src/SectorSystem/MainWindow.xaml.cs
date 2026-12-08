@@ -16,6 +16,91 @@ public sealed partial class MainWindow : Window
     private readonly AppSettings settings;
     private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout, PaneDivider Divider)> paneViews = [];
     private bool dialogOpen;
+    private SettingsWindow? settingsWindow;
+    private AppearanceSettings? appearancePreview;
+    private bool browserClosing;
+
+    private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
+
+    private SettingsWindow OpenSettings(int category = 0, Guid? shortcut = null)
+    {
+        if (settingsWindow == null)
+        {
+            var window = new SettingsWindow(settings, CommitSettingsDraft, appearance =>
+            {
+                appearancePreview = appearance;
+                ApplyAppearance();
+            }, SaveSettingsPlacement, SetStatus);
+            settingsWindow = window;
+            window.Closed += (_, _) =>
+            {
+                settingsWindow = null;
+                appearancePreview = null;
+                if (!browserClosing) ApplyAppearance();
+            };
+        }
+        settingsWindow.ShowCategory(category, shortcut);
+        return settingsWindow;
+    }
+
+    private void CommitSettingsDraft(SettingsDraft draft)
+    {
+        windowState.CaptureSafely();
+        var previousFolders = settings.Folders;
+        var previousView = settings.DefaultFolderView;
+        bool previousCompact = settings.CompactSpacing;
+        draft.Apply(settings, settingsService.Save);
+        appearancePreview = null;
+        ApplyAppearance();
+        if (!ReferenceEquals(previousFolders, settings.Folders)) RefreshSidebar();
+        if (previousCompact != settings.CompactSpacing) RefreshBrowserOptions();
+        if (previousView != settings.DefaultFolderView)
+        {
+            foreach (var tab in paneViews.Keys)
+            foreach (var pane in new[] { tab.Left, tab.Right })
+                if (!pane.IsThisPc && pane.Location.Length > 0) pane.View = settings.ViewFor(pane.Location);
+        }
+        SetStatus("Settings applied.");
+    }
+
+    private void SaveSettingsPlacement()
+    {
+        try { settingsService.Save(settings); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (!browserClosing) SetStatus("Settings placement could not be saved: " + ex.Message);
+        }
+    }
+
+    public async Task<bool> VerifySettingsWindowAsync()
+    {
+        var id = settings.Folders.First().Id;
+        var window = OpenSettings(2, id);
+        try
+        {
+            await Task.Delay(120);
+            if (!ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id)) return false;
+            var draft = settings.Appearance.Clone();
+            var originalAccent = ((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color;
+            draft.Accent = originalAccent == AppearanceSettingsPage.Parse("#337755") ? "#224477" : "#337755";
+            window.PreviewForVerification(draft);
+            if (((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color != AppearanceSettingsPage.Parse(draft.Accent))
+                return false;
+
+            var browser = SelectedTab?.ActivePane;
+            if (browser == null || !browser.CanRefresh) return false;
+            var location = browser.Location;
+            await browser.RefreshAsync();
+            if (browser.Location != location) return false;
+
+            window.CloseFromBrowser();
+            return settingsWindow == null && WindowLayout.IsUsable(settings.SettingsWindowPlacement)
+                && ((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color == originalAccent;
+        }
+        finally { settingsWindow?.CloseFromBrowser(); }
+    }
+
+
     private readonly DispatcherTimer statusTimer = new() { Interval = TimeSpan.FromSeconds(6) };
 
     private void SetStatus(string message)
@@ -88,6 +173,12 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException)
         { Status.Text = "Application icon could not be loaded: " + ex.Message; }
         windowState = new(this, settings, SaveOnClose, message => Status.Text = message);
+        AddShortcut((VirtualKey)0xBC, VirtualKeyModifiers.Control, () =>
+        {
+            if (settingsWindow is null) OpenSettings();
+            else settingsWindow.Activate();
+            return Task.CompletedTask;
+        });
         AddShortcut(VirtualKey.T, VirtualKeyModifiers.Control, () => { AddTab(); return Task.CompletedTask; });
         AddShortcut(VirtualKey.N, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift, () =>
         {
@@ -106,11 +197,15 @@ public sealed partial class MainWindow : Window
                 (ReferenceEquals(model.ActivePane, model.Right) ? views.Right : views.Left).FocusAddress();
             return Task.CompletedTask;
         });
-        Closed += (_, _) => { Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged; statusTimer.Stop(); SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); } paneViews.Clear(); };
+        Closed += (_, _) => { browserClosing = true; settingsWindow?.CloseFromBrowser(); Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged; statusTimer.Stop(); SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); } paneViews.Clear(); };
         RefreshSidebar();
         AddTab();
     }
-    public bool VerifyViewTemplates() { foreach(var pair in paneViews.Values) { pair.Left.VerifyTemplates(); pair.Right.VerifyTemplates(); } _ = new AppearanceDialog(settings.Appearance, _ => { }); var id=settings.Folders.Last().Id; var sidebar=new SidebarFoldersDialog(settings.Folders,_=>{},WinRT.Interop.WindowNative.GetWindowHandle(this),id);return sidebar.SelectedShortcutId==id; }
+    public bool VerifyViewTemplates()
+    {
+        foreach (var pair in paneViews.Values) { pair.Left.VerifyTemplates(); pair.Right.VerifyTemplates(); }
+        return true;
+    }
     public bool VerifyNavigationSymbols()
     {
         var symbols=Descendants(Root).OfType<SymbolIcon>().Select(icon=>icon.Symbol).ToHashSet();
@@ -151,7 +246,7 @@ public sealed partial class MainWindow : Window
             fixture.UpdateLayout();
             await pane.VerifyDetailsLayoutAsync();
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
-            var accent=AppearanceDialog.Parse("#117788");
+            var accent=AppearanceSettingsPage.Parse("#117788");
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
             await VerifyDialogAccentAsync(accent);
             var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
@@ -266,47 +361,27 @@ public sealed partial class MainWindow : Window
     private static extern int DwmSetWindowAttribute(nint window, uint attribute, ref int value, int size);
     private void ApplyAppearance()
     {
-        Root.RequestedTheme = settings.Appearance.Theme switch { ThemeMode.Light => ElementTheme.Light, ThemeMode.Dark => ElementTheme.Dark, _ => ElementTheme.Default };
+        var appearance = appearancePreview ?? settings.Appearance;
+        settingsWindow?.SetTheme(appearance.Theme);
+        Root.RequestedTheme = appearance.Theme switch { ThemeMode.Light => ElementTheme.Light, ThemeMode.Dark => ElementTheme.Dark, _ => ElementTheme.Default };
         ApplyThemeColors();
-        ShellIcon.Configure(settings.Appearance);
-        foreach (var tab in paneViews.Keys) tab.Left.PhotoThumbnails = tab.Right.PhotoThumbnails = settings.Appearance.PhotoThumbnails;
+        ShellIcon.Configure(appearance);
+        foreach (var tab in paneViews.Keys) tab.Left.PhotoThumbnails = tab.Right.PhotoThumbnails = appearance.PhotoThumbnails;
     }
     private void ApplyThemeColors()
     {
-        var appearance = settings.Appearance;
+        var appearance = appearancePreview ?? settings.Appearance;
         var dark = Root.ActualTheme == ElementTheme.Dark;
-        void Brush(string key, string color) => ((SolidColorBrush)Application.Current.Resources[key]).Color = AppearanceDialog.Parse(color);
+        void Brush(string key, string color) => ((SolidColorBrush)Application.Current.Resources[key]).Color = AppearanceSettingsPage.Parse(color);
         Brush("SectorBackgroundBrush", appearance.Background == "" ? dark ? "#202020" : "#FAFAFA" : appearance.Background);
         Brush("SectorSidebarBrush", appearance.Sidebar == "" ? dark ? "#191919" : "#F0F0F0" : appearance.Sidebar);
         Brush("SectorBorderBrush", dark ? "#454545" : "#CCCCCC");
         Brush("SectorTextBrush", appearance.Text == "" ? dark ? "#F3F3F3" : "#202020" : appearance.Text);
         var accent = (SolidColorBrush)Application.Current.Resources["SectorAccentBrush"];
-        accent.Color = appearance.Accent == "" ? new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent) : AppearanceDialog.Parse(appearance.Accent);
+        accent.Color = appearance.Accent == "" ? new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent) : AppearanceSettingsPage.Parse(appearance.Accent);
         var onAccent=(SolidColorBrush)Application.Current.Resources["SectorOnAccentBrush"];
         var color=accent.Color;
         onAccent.Color=(color.R*299+color.G*587+color.B*114)>150000?Microsoft.UI.Colors.Black:Microsoft.UI.Colors.White;
-    }
-    private async void Appearance_Click(object sender, RoutedEventArgs e)
-    {
-        var dialog = new AppearanceDialog(settings.Appearance, appearance =>
-        {
-            windowState.CaptureSafely();
-            settingsService.SaveAppearance(settings, appearance);
-            ApplyAppearance();
-        }) { XamlRoot = Root.XamlRoot };
-        dialogOpen = true;
-        try { await dialog.ShowAsync(); }
-        finally { dialogOpen = false; }
-    }
-    private async void FolderViews_Click(object sender,RoutedEventArgs e)
-    {
-        var choice=new ComboBox {Header="Default view for folders without a saved preference",ItemsSource=new[]{"Extra large icons","Large icons","Medium icons","Small icons","List","Details","Tiles","Content"},SelectedIndex=(int)settings.DefaultFolderView};
-        var error=new TextBlock {TextWrapping=TextWrapping.Wrap};
-        var content=new StackPanel {Spacing=12};content.Children.Add(choice);content.Children.Add(new TextBlock {Text="Choose a view inside a folder to remember it for that folder. Existing folder preferences take priority over this default.",TextWrapping=TextWrapping.Wrap,MaxWidth=420});content.Children.Add(error);
-        var dialog=new ContentDialog {Title="Folder views",Content=content,PrimaryButtonText="Save",CloseButtonText="Cancel",XamlRoot=Root.XamlRoot};
-        DialogAccent.Apply(dialog);
-        dialog.PrimaryButtonClick+=(_,args)=>{try{settingsService.SaveDefaultFolderView(settings,(ItemView)choice.SelectedIndex);foreach(var pane in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(pane=>!pane.IsThisPc&&pane.Location.Length>0))pane.View=settings.ViewFor(pane.Location);SetStatus("Default folder view saved.");}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){args.Cancel=true;error.Text=ex.Message;}};
-        dialogOpen=true;try{await dialog.ShowAsync();}finally{dialogOpen=false;}
     }
     private void RefreshSidebar()
     {
@@ -351,7 +426,7 @@ public sealed partial class MainWindow : Window
     {
         var model = new TabViewModel()
             { DualPane = settings.DualPane };
-        model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = settings.Appearance.PhotoThumbnails;
+        model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = (appearancePreview ?? settings.Appearance).PhotoThumbnails;
         model.Left.View = model.Right.View = settings.DefaultFolderView;
         model.Left.FolderView=model.Right.FolderView=settings.ViewFor;
         var item = new TabViewItem { Tag = model };
@@ -463,6 +538,12 @@ public sealed partial class MainWindow : Window
     }
     private void ApplyBrowserOptions()
     {
+        RefreshBrowserOptions();
+        Save();
+    }
+
+    private void RefreshBrowserOptions()
+    {
         foreach (var pair in paneViews.Values)
         {
             pair.Left.RefreshOptions();
@@ -470,7 +551,6 @@ public sealed partial class MainWindow : Window
         }
         ApplySidebarSpacing(Sidebar);
         foreach (var sidebar in rightSidebars.Values) ApplySidebarSpacing(sidebar);
-        Save();
     }
 
     private void ApplySidebarSpacing(ListView sidebar)
@@ -494,41 +574,6 @@ public sealed partial class MainWindow : Window
         try { settingsService.Save(settings); closingSettingsSaved = true; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status.Text = "Settings could not be saved: " + ex.Message; }
     }
-    private async void Preferences_Click(object sender, RoutedEventArgs e)
-    {
-        var mode = new ComboBox
-        {
-            Header = "Open new tabs and start Sector at",
-            ItemsSource = new[] { "This PC", "Custom folder" }, SelectedIndex = (int)settings.Startup
-        };
-        var path = new TextBox { Header = "Custom startup folder", Text = settings.StartupFolder,
-            IsEnabled = settings.Startup == StartupMode.CustomFolder, PlaceholderText = @"C:\Projects" };
-        var remember = new CheckBox { Content = "Remember window size, position and maximized state", IsChecked = settings.RememberWindow };
-        var explanation = new TextBlock { Text = "Changes apply to new tabs and the next launch. If a custom folder is unavailable, This PC opens instead.",
-            TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
-        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
-        mode.SelectionChanged += (_, _) => path.IsEnabled = mode.SelectedIndex == (int)StartupMode.CustomFolder;
-        var panel = new StackPanel { Spacing = 12 };
-        foreach (var control in new UIElement[] { mode, path, explanation, remember, error }) panel.Children.Add(control);
-        var dialog = new ContentDialog { Title = "Startup and window",
-            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = "Save", CloseButtonText = "Cancel", XamlRoot = Root.XamlRoot };
-        DialogAccent.Apply(dialog);
-        dialog.PrimaryButtonClick += (_, args) =>
-        {
-            var normalized = settings.StartupFolder;
-            if (mode.SelectedIndex < 0 || (mode.SelectedIndex == (int)StartupMode.CustomFolder
-                && !StartupPolicy.TryNormalizeFolder(path.Text, out normalized)))
-            { error.Text = "Enter a full folder path, such as C:\\Projects."; args.Cancel = true; return; }
-            settings.Startup = (StartupMode)mode.SelectedIndex;
-            settings.StartupFolder = mode.SelectedIndex == (int)StartupMode.CustomFolder ? normalized : path.Text;
-            settings.RememberWindow = remember.IsChecked == true;
-            Save();
-        };
-        dialogOpen = true;
-        try { await dialog.ShowAsync(); }
-        finally { dialogOpen = false; }
-    }
     private LocationItem? SidebarLocation(object? source)
     {
         for(var node=source as DependencyObject;node is not null;node=VisualTreeHelper.GetParent(node))
@@ -545,8 +590,23 @@ public sealed partial class MainWindow : Window
         Command("Open",()=>{if(SelectedTab is {} tab){var pane=(sender as FrameworkElement)?.Tag as PaneViewModel ?? tab.Left;tab.Activate(pane);_=pane.NavigateAsync(item.IconPath);}});
         if(item.Folder is {} folder)
         {
-            void Edit(Action<SidebarEditor,KnownFolder> edit){var draft=new SidebarEditor(settings.Folders);var selected=draft.Items.First(f=>f.Id==folder.Id);edit(draft,selected);windowState.CaptureSafely();draft.Commit(settings,settingsService.Save);RefreshSidebar();SetStatus("Sidebar options saved.");}
-            Command("Folder options...",()=>_=EditSidebarFolder(folder.Id));
+            void Edit(Action<SidebarEditor,KnownFolder> edit)
+            {
+                void EditSelected(SidebarEditor editor)
+                {
+                    var selected = editor.Items.FirstOrDefault(f => f.Id == folder.Id);
+                    if (selected == null) throw new ArgumentException("This shortcut is not in the current Settings draft.");
+                    edit(editor, selected);
+                }
+                if (settingsWindow is {} window) { window.EditShortcut(EditSelected, folder.Id); return; }
+                var editor = new SidebarEditor(settings.Folders);
+                EditSelected(editor);
+                windowState.CaptureSafely();
+                editor.Commit(settings, settingsService.Save);
+                RefreshSidebar();
+                SetStatus("Sidebar options saved.");
+            }
+            Command("Folder options...",()=>OpenSettings(2,folder.Id));
             menu.Items.Add(new MenuFlyoutSeparator());
             Command("Change Windows icon...",()=>{var icon=WindowsIconPicker.Choose(WinRT.Interop.WindowNative.GetWindowHandle(this),folder.IconPath);if(icon is not null)Edit((_,selected)=>selected.IconPath=icon);});
             Command("Reset icon",()=>Edit((_,selected)=>selected.IconPath=""));
@@ -558,8 +618,9 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            if(item.Path!=FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{var editor=new SidebarEditor(settings.Folders);editor.AddCustom(item.Name,item.Path!);editor.Commit(settings,settingsService.Save);RefreshSidebar();});
-            Command("Sidebar folders...",()=>_=EditSidebarFolder(null));
+            if(item.Path!=FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{if (settingsWindow is {} window) window.EditShortcut(editor => editor.AddCustom(item.Name, item.Path!));
+                else { var editor = new SidebarEditor(settings.Folders); editor.AddCustom(item.Name, item.Path!); editor.Commit(settings, settingsService.Save); RefreshSidebar(); }});
+            Command("Sidebar folders...",()=>OpenSettings(2));
         }
         BrowserPane.ShowContextMenu(menu,(FrameworkElement)sender,args);
     }
@@ -576,21 +637,5 @@ public sealed partial class MainWindow : Window
         PreviewService.Clear();
         var panes=paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(pane=>pane.CanRefresh).ToArray();
         await Task.WhenAll(panes.Select(pane=>pane.RefreshAsync()));
-    }
-    private async void Folders_Click(object sender, RoutedEventArgs e) => await EditSidebarFolder(null);
-    private async Task EditSidebarFolder(Guid? selected)
-    {
-        var dialog = new SidebarFoldersDialog(settings.Folders, editor =>
-        {
-            windowState.CaptureSafely();
-            editor.Commit(settings, settingsService.Save);
-        }, WinRT.Interop.WindowNative.GetWindowHandle(this), selected) { XamlRoot = Root.XamlRoot };
-        ContentDialogResult result;
-        dialogOpen = true;
-        try { result = await dialog.ShowAsync(); }
-        finally { dialogOpen = false; }
-        if (result != ContentDialogResult.Primary) return;
-        RefreshSidebar();
-        SetStatus("Sidebar folders saved.");
     }
 }

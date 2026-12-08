@@ -502,6 +502,36 @@ try
     viewService.Save(reopenedViews);
     var layoutSettings = viewService.Load();
     Check(layoutSettings.CompactSpacing && layoutSettings.DetailsWidths.SequenceEqual(reopenedViews.DetailsWidths), "Details widths and compact spacing survive restart");
+    var liveSettings = new AppSettings();
+    var settingsDraft = new SettingsDraft(liveSettings);
+    settingsDraft.Values.Appearance.Accent = "#225588";
+    settingsDraft.Sidebar.Items[0].Name = "Draft shortcut";
+    Check(liveSettings.Appearance.Accent == "" && liveSettings.Folders[0].Name != "Draft shortcut",
+        "unapplied appearance and sidebar changes stay in the settings draft");
+
+    liveSettings.FolderViews[AppSettings.FolderViewKey(root)] = ItemView.Details;
+    liveSettings.CompactSpacing = true;
+    liveSettings.DetailsWidths[0] = 420;
+    var separatePlacement = new WindowPlacement(new ScreenRect(30, 40, 1000, 700), new ScreenRect(0, 0, 1920, 1080), 1, true);
+    liveSettings.SettingsWindowPlacement = separatePlacement;
+    try { settingsDraft.Apply(liveSettings, _ => throw new IOException("Write failed")); }
+    catch (IOException) { }
+    Check(liveSettings.Appearance.Accent == "" && liveSettings.Folders[0].Name != "Draft shortcut",
+        "failed Settings apply leaves committed preferences intact");
+
+    settingsDraft.Apply(liveSettings, viewService.Save);
+    var appliedSettings = viewService.Load();
+    Check(appliedSettings.Appearance.Accent == "#225588" && appliedSettings.Folders[0].Name == "Draft shortcut",
+        "Settings apply persists owned preferences together");
+    Check(appliedSettings.CompactSpacing && appliedSettings.DetailsWidths[0] == 420 &&
+        appliedSettings.ViewFor(root) == ItemView.Details && appliedSettings.SettingsWindowPlacement == separatePlacement,
+        "Settings apply preserves browser edits and independent Settings placement");
+
+    var afterApply = new SettingsDraft(liveSettings);
+    afterApply.Values.Appearance.Accent = "#116633";
+    afterApply.ResetSidebar();
+    Check(liveSettings.Appearance.Accent == "#225588" && liveSettings.Folders[0].Name == "Draft shortcut",
+        "cancel after Apply preserves the last committed appearance and sidebar");
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

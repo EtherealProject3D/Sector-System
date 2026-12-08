@@ -1,0 +1,302 @@
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using SectorSystem.Models;
+using SectorSystem.Services;
+using Windows.System;
+
+namespace SectorSystem.Views;
+
+internal sealed class SettingsWindow : Window
+{
+    private static readonly string[] Categories =
+    [
+        "General", "Appearance", "Sidebar folders", "Folder views", "Pane layouts",
+        "File operations", "Keyboard shortcuts", "Privacy", "About Sector"
+    ];
+
+    private readonly AppSettings settings;
+    private readonly Action<SettingsDraft> commit;
+    private readonly Action<AppearanceSettings> preview;
+    private readonly WindowStateService windowState;
+    private readonly Grid root = new() { Padding = new Thickness(16), ColumnSpacing = 16, RowSpacing = 12 };
+    private readonly ListView navigation = new() { ItemsSource = Categories };
+    private readonly ContentControl page = new()
+    {
+        HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        VerticalContentAlignment = VerticalAlignment.Stretch
+    };
+    private readonly Border header = new();
+    private readonly TextBlock message = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
+    private readonly nint handle;
+    private SidebarSettingsPage? sidebarPage;
+    private SettingsDraft draft;
+    private Guid? selectedShortcut;
+
+    public SettingsWindow(AppSettings settings, Action<SettingsDraft> commit, Action<AppearanceSettings> preview,
+        Action savePlacement, Action<string> warn)
+    {
+        this.settings = settings;
+        this.commit = commit;
+        this.preview = preview;
+        draft = new SettingsDraft(settings);
+        Title = "Settings · Sector System";
+        handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        Content = root;
+        root.Background = (Brush)Application.Current.Resources["SectorBackgroundBrush"];
+        DialogAccent.Apply(root);
+        root.ActualThemeChanged += (_, _) => ApplyCaptionTheme();
+        SetTheme(settings.Appearance.Theme);
+        ApplyCaptionTheme();
+        try { AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "SectorSystem.ico")); }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { warn("Settings icon could not be loaded: " + ex.Message); }
+
+        var categoryWidth = new ColumnDefinition { Width = new GridLength(172) };
+        root.ColumnDefinitions.Add(categoryWidth);
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.SizeChanged += (_, args) => categoryWidth.Width = new GridLength(args.NewSize.Width < 740 ? 134 : 172);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(navigation, "Settings categories");
+        navigation.Background = (Brush)Application.Current.Resources["SectorSidebarBrush"];
+        Grid.SetRowSpan(navigation, 2);
+        root.Children.Add(navigation);
+        Grid.SetColumn(header, 1);
+        root.Children.Add(header);
+        Grid.SetColumn(page, 1);
+        Grid.SetRow(page, 1);
+        root.Children.Add(page);
+
+        var footer = new Grid { ColumnSpacing = 10 };
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        footer.Children.Add(message);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(message, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        foreach (var (label, action) in new (string, Action)[]
+            { ("Apply", () => Save(false)), ("OK", () => Save(true)), ("Cancel", Close) })
+        {
+            var button = new Button { Content = label, MinWidth = 64 };
+            button.Click += (_, _) => action();
+            actions.Children.Add(button);
+        }
+        Grid.SetColumn(actions, 1);
+        footer.Children.Add(actions);
+        Grid.SetRow(footer, 2);
+        Grid.SetColumnSpan(footer, 2);
+        root.Children.Add(footer);
+
+        navigation.SelectionChanged += (_, _) => RenderPage();
+        navigation.SelectedIndex = 0;
+        windowState = new WindowStateService(this, () => settings.SettingsWindowPlacement,
+            placement => settings.SettingsWindowPlacement = placement, () => true, () => { }, warn);
+        Closed += (_, _) =>
+        {
+            windowState.Dispose();
+            savePlacement();
+        };
+    }
+
+    public void ShowCategory(int index, Guid? shortcut = null)
+    {
+        selectedShortcut = shortcut ?? selectedShortcut;
+        if (navigation.SelectedIndex != index) navigation.SelectedIndex = index;
+        else if (shortcut is Guid id) sidebarPage?.SelectShortcut(id);
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+            presenter.Restore();
+        Activate();
+    }
+
+    public void EditShortcut(Action<SidebarEditor> edit, Guid? id = null)
+    {
+        edit(draft.Sidebar);
+        if (id is not null) selectedShortcut = id;
+        if (navigation.SelectedIndex == 2) RenderPage();
+        ShowCategory(2, selectedShortcut);
+        message.Text = "Shortcut changes are ready to apply.";
+    }
+
+    public void SetTheme(ThemeMode theme) => root.RequestedTheme = theme switch
+    {
+        ThemeMode.Dark => ElementTheme.Dark,
+        ThemeMode.Light => ElementTheme.Light,
+        _ => ElementTheme.Default
+    };
+
+    private void ApplyCaptionTheme()
+    {
+        int dark = root.ActualTheme == ElementTheme.Dark ? 1 : 0;
+        DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint window, uint attribute, ref int value, int size);
+
+    internal void CloseFromBrowser()
+    {
+        windowState.CaptureSafely();
+        Close();
+    }
+
+    private void Save(bool close)
+    {
+        selectedShortcut = sidebarPage?.SelectedShortcutId ?? selectedShortcut;
+        try { commit(draft); }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            message.Text = ex.Message;
+            return;
+        }
+
+        if (close) { CloseFromBrowser(); return; }
+        draft = new SettingsDraft(settings);
+        RenderPage(false);
+        message.Text = "Settings applied.";
+    }
+
+    private void RenderPage(bool keepSelection = true)
+    {
+        int index = navigation.SelectedIndex;
+        if (index < 0) return;
+        if (keepSelection) selectedShortcut = sidebarPage?.SelectedShortcutId ?? selectedShortcut;
+        sidebarPage = null;
+        var title = new TextBlock { Text = Categories[index], FontSize = 24, VerticalAlignment = VerticalAlignment.Center };
+        var titleRow = new Grid { ColumnSpacing = 8 };
+        titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        titleRow.Children.Add(title);
+        if (index <= 4)
+        {
+            var reset = new Button { Content = "Restore defaults" };
+            reset.Click += (_, _) => ResetCategory(index);
+            Grid.SetColumn(reset, 1);
+            titleRow.Children.Add(reset);
+        }
+        header.Child = titleRow;
+
+        if (index == 2)
+        {
+            sidebarPage = new SidebarSettingsPage(draft.Sidebar, handle, selectedShortcut);
+            page.Content = sidebarPage;
+            return;
+        }
+
+        UIElement body = index switch
+        {
+            0 => GeneralPage(),
+            1 => new AppearanceSettingsPage(draft.Values.Appearance, preview),
+            3 => FolderViewsPage(),
+            4 => PaneLayoutsPage(),
+            5 => Info("File actions apply to the current pane. Sector keeps both items on a name collision. Windows shows delete or recycle prompts."),
+            6 => Info("Ctrl+,     Settings", "Ctrl+L     Edit address", "Ctrl+T / Ctrl+W     Open or close tab",
+                "Alt+Left / Alt+Right     Back or forward", "Alt+Up     Parent folder",
+                "F5     Refresh", "Ctrl+Shift+N     New folder"),
+            7 => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history."),
+            _ => Info("Sector System", "A Windows file browser with tabs, independent panes, and folder shortcuts.")
+        };
+        page.Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    }
+
+    private UIElement GeneralPage()
+    {
+        var values = draft.Values;
+        var mode = new ComboBox
+        {
+            Header = "Open new tabs and start Sector at",
+            ItemsSource = new[] { "This PC", "Custom folder" }, SelectedIndex = (int)values.Startup
+        };
+        var path = new TextBox
+        {
+            Header = "Custom startup folder", Text = values.StartupFolder,
+            IsEnabled = values.Startup == StartupMode.CustomFolder, PlaceholderText = @"C:\Projects"
+        };
+        DialogAccent.Apply(path);
+        mode.SelectionChanged += (_, _) =>
+        {
+            values.Startup = (StartupMode)mode.SelectedIndex;
+            path.IsEnabled = values.Startup == StartupMode.CustomFolder;
+        };
+        path.TextChanged += (_, _) => values.StartupFolder = path.Text;
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(mode);
+        panel.Children.Add(path);
+        panel.Children.Add(Check("Remember browser window placement", values.RememberWindow, value => values.RememberWindow = value));
+        return panel;
+    }
+
+    private UIElement FolderViewsPage()
+    {
+        var values = draft.Values;
+        var choice = new ComboBox
+        {
+            Header = "Default folder view",
+            ItemsSource = new[] { "Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content" },
+            SelectedIndex = (int)values.DefaultFolderView
+        };
+        choice.SelectionChanged += (_, _) => values.DefaultFolderView = (ItemView)choice.SelectedIndex;
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(choice);
+        panel.Children.Add(Check("Compact spacing", values.CompactSpacing, value => values.CompactSpacing = value));
+        return panel;
+    }
+
+    private UIElement PaneLayoutsPage() =>
+        Check("Open new tabs with two panes", draft.Values.DualPane, value => draft.Values.DualPane = value);
+
+    private static CheckBox Check(string label, bool value, Action<bool> changed)
+    {
+        var check = new CheckBox { Content = label, IsChecked = value };
+        check.Checked += (_, _) => changed(true);
+        check.Unchecked += (_, _) => changed(false);
+        return check;
+    }
+
+    private static StackPanel Info(params string[] paragraphs)
+    {
+        var panel = new StackPanel { Spacing = 10 };
+        foreach (var paragraph in paragraphs)
+            panel.Children.Add(new TextBlock { Text = paragraph, TextWrapping = TextWrapping.Wrap });
+        return panel;
+    }
+
+    private void ResetCategory(int index)
+    {
+        var values = draft.Values;
+        var defaults = new AppSettings();
+        switch (index)
+        {
+            case 0:
+                values.Startup = defaults.Startup;
+                values.StartupFolder = defaults.StartupFolder;
+                values.RememberWindow = defaults.RememberWindow;
+                break;
+            case 1:
+                values.Appearance = defaults.Appearance;
+                preview(values.Appearance);
+                break;
+            case 2:
+                draft.ResetSidebar();
+                break;
+            case 3:
+                values.DefaultFolderView = defaults.DefaultFolderView;
+                values.CompactSpacing = defaults.CompactSpacing;
+                break;
+            case 4:
+                values.DualPane = defaults.DualPane;
+                break;
+        }
+        RenderPage();
+        message.Text = "Defaults are ready to apply.";
+    }
+
+    internal bool VerifySidebar(Guid id) => sidebarPage?.SelectedShortcutId == id;
+
+    internal void PreviewForVerification(AppearanceSettings appearance)
+    {
+        draft.Values.Appearance = appearance;
+        preview(appearance);
+    }
+}

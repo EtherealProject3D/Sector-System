@@ -11,6 +11,8 @@ public sealed class AppSettings
     public string StartupFolder { get; set; } = "";
     public bool RememberWindow { get; set; } = true;
     public WindowPlacement? Window { get; set; }
+    public WindowPlacement? SettingsWindowPlacement { get; set; }
+    internal AppSettings ShallowCopy() => (AppSettings)MemberwiseClone();
     public AppearanceSettings Appearance { get; set; } = new();
     public ItemView DefaultFolderView { get; set; } = ItemView.MediumIcons;
     public Dictionary<string,ItemView> FolderViews { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -80,6 +82,8 @@ public sealed class SettingsService
             settings.Folders = folders;
             settings.StartupFolder ??= "";
             if (settings.Window is not null && !WindowLayout.IsUsable(settings.Window)) { settings.Window = null; repaired = true; }
+            if (settings.SettingsWindowPlacement is not null && !WindowLayout.IsUsable(settings.SettingsWindowPlacement))
+            { settings.SettingsWindowPlacement = null; repaired = true; }
             if (!settings.RememberWindow) settings.Window = null;
             if (repaired)
             {
@@ -138,4 +142,73 @@ public sealed class SettingsService
             if (File.Exists(temporary)) File.Delete(temporary);
         }
     }
+}
+
+// A Settings window owns these preferences only. Saving a draft must not roll back
+// live browser changes such as per-folder views, tab state or window geometry.
+public sealed class SettingsDraft
+{
+    private readonly AppSettings baseline;
+    public AppSettings Values { get; }
+    public SidebarEditor Sidebar { get; private set; }
+
+    public SettingsDraft(AppSettings current)
+    {
+        baseline = current.ShallowCopy();
+        baseline.Appearance = current.Appearance.Clone();
+        baseline.Folders = current.Folders.Select(folder => folder.Clone()).ToList();
+        Values = new AppSettings
+        {
+            Startup = current.Startup,
+            StartupFolder = current.StartupFolder,
+            RememberWindow = current.RememberWindow,
+            DualPane = current.DualPane,
+            CompactSpacing = current.CompactSpacing,
+            DefaultFolderView = current.DefaultFolderView,
+            Appearance = current.Appearance.Clone()
+        };
+        Sidebar = new SidebarEditor(baseline.Folders);
+    }
+
+    public void ResetSidebar() => Sidebar = new SidebarEditor(KnownFolderService.Defaults());
+
+    public void Apply(AppSettings current, Action<AppSettings> save)
+    {
+        var candidate = current.ShallowCopy();
+        if (Values.Startup != baseline.Startup || Values.StartupFolder != baseline.StartupFolder)
+        {
+            if (!Enum.IsDefined(Values.Startup)) throw new ArgumentException("Choose a startup location.");
+            var folder = Values.StartupFolder;
+            if (Values.Startup == StartupMode.CustomFolder &&
+                !StartupPolicy.TryNormalizeFolder(folder, out folder))
+                throw new ArgumentException("Enter a full path for the custom startup folder.");
+            candidate.Startup = Values.Startup;
+            candidate.StartupFolder = folder;
+        }
+
+        if (Values.RememberWindow != baseline.RememberWindow) candidate.RememberWindow = Values.RememberWindow;
+        if (Values.DualPane != baseline.DualPane) candidate.DualPane = Values.DualPane;
+        if (Values.CompactSpacing != baseline.CompactSpacing) candidate.CompactSpacing = Values.CompactSpacing;
+        if (Values.DefaultFolderView != baseline.DefaultFolderView)
+        {
+            if (!Enum.IsDefined(Values.DefaultFolderView)) throw new ArgumentException("Choose a supported folder view.");
+            candidate.DefaultFolderView = Values.DefaultFolderView;
+        }
+        if (!Same(Values.Appearance, baseline.Appearance)) candidate.Appearance = Values.Appearance.Normalize();
+        if (!Same<IEnumerable<KnownFolder>>(Sidebar.Items, baseline.Folders)) candidate.Folders = Sidebar.Export();
+
+        save(candidate);
+        current.Startup = candidate.Startup;
+        current.StartupFolder = candidate.StartupFolder;
+        current.RememberWindow = candidate.RememberWindow;
+        current.Window = candidate.Window;
+        current.DualPane = candidate.DualPane;
+        current.CompactSpacing = candidate.CompactSpacing;
+        current.DefaultFolderView = candidate.DefaultFolderView;
+        current.Appearance = candidate.Appearance;
+        current.Folders = candidate.Folders;
+    }
+
+    private static bool Same<T>(T left, T right) =>
+        JsonSerializer.Serialize(left) == JsonSerializer.Serialize(right);
 }

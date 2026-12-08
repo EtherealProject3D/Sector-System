@@ -1,21 +1,44 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 using SectorSystem.Models;
 using SectorSystem.Services;
 namespace SectorSystem.Views;
 
-public sealed class SidebarFoldersDialog : ContentDialog
+internal sealed class SidebarSettingsPage : Grid
 {
-    public Guid? SelectedShortcutId { get; private set; }
-    public SidebarFoldersDialog(IEnumerable<KnownFolder> current, Action<SidebarEditor> commit, nint windowHandle, Guid? selectedId = null)
+    private readonly ListView picker;
+    public Guid? SelectedShortcutId => (picker.SelectedItem as KnownFolder)?.Id;
+    public void SelectShortcut(Guid id)
     {
-        DialogAccent.Apply(this);
-        Title = "Sidebar folders"; PrimaryButtonText = "Save"; CloseButtonText = "Cancel";
-        var editor = new SidebarEditor(current);
+        if (picker.Items.OfType<KnownFolder>().FirstOrDefault(item => item.Id == id) is { } item)
+            picker.SelectedItem = item;
+    }
+
+    public SidebarSettingsPage(SidebarEditor editor, nint windowHandle, Guid? selectedId = null)
+    {
         var resolver = new KnownFolderService();
-        var picker = new ComboBox { Header = "Folder shortcuts", ItemsSource = editor.Items, DisplayMemberPath = nameof(KnownFolder.Name) };
+        picker = new ListView
+        {
+            ItemsSource = editor.Items, SelectionMode = ListViewSelectionMode.Single,
+            CanReorderItems = true, CanDragItems = true, AllowDrop = true,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(picker, "Folder shortcuts");
+        picker.ItemTemplate = (DataTemplate)XamlReader.Load("""
+            <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                          xmlns:views="using:SectorSystem.Views">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <views:ShellIcon Width="24" Height="24" Path="{Binding ResolvedIconPath}" CustomIcon="{Binding IconPath}"/>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                    <CheckBox Grid.Column="2" IsChecked="{Binding Visible, Mode=TwoWay}" MinWidth="30"
+                              Padding="0" AutomationProperties.Name="{Binding VisibilityLabel}"/>
+                </Grid>
+            </DataTemplate>
+            """);
+        var iconPreview = new ShellIcon { Width = 48, Height = 48, HorizontalAlignment = HorizontalAlignment.Left };
         var name = new TextBox { Header = "Sidebar name" };
-        var visible = new CheckBox { Content = "Show in sidebar" };
         var icon = new TextBox { Header = "Custom icon (optional)", PlaceholderText = @"C:\Icons\Documents.png" };
         var browseIcon = new Button { Content = "Custom image..." };
         var windowsIcons = new Button { Content = "Windows icons..." };
@@ -34,7 +57,10 @@ public sealed class SidebarFoldersDialog : ContentDialog
         KnownFolder? Selected() => picker.SelectedItem as KnownFolder;
         void Preview()
         {
-            if (Selected() is not { } item) { preview.Text = ""; return; }
+            if (Selected() is not { } item) { preview.Text = ""; iconPreview.Visibility = Visibility.Collapsed; return; }
+            iconPreview.Visibility = Visibility.Visible;
+            iconPreview.Path = item.ResolvedIconPath;
+            iconPreview.CustomIcon = item.IconPath;
             try { preview.Text = "Folder path: " + resolver.Resolve(item); }
             catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             { preview.Text = ex.Message; }
@@ -43,8 +69,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
         {
             loading = true;
             var item = Selected();
-            SelectedShortcutId = item?.Id;
-            name.IsEnabled = visible.IsEnabled = item is not null;
+            name.IsEnabled = item is not null;
             icon.IsEnabled = browseIcon.IsEnabled = windowsIcons.IsEnabled = resetIcon.IsEnabled = item is not null;
             icon.Text = item?.IconPath ?? "";
             mode.IsEnabled = reset.IsEnabled = item is { IsCustomShortcut: false };
@@ -52,7 +77,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
             path.IsEnabled = item is not null && (item.IsCustomShortcut || item.Mode == FolderLocationMode.Custom);
             up.IsEnabled = item is not null && editor.Items.IndexOf(item) > 0;
             down.IsEnabled = item is not null && editor.Items.IndexOf(item) < editor.Items.Count - 1;
-            name.Text = item?.Name ?? ""; visible.IsChecked = item?.Visible ?? false;
+            name.Text = item?.Name ?? "";
             mode.SelectedIndex = item is null ? -1 : (int)item.Mode;
             path.Text = item?.CustomPath ?? "";
             type.Text = item is null ? "Add a folder shortcut to begin." : item.IsCustomShortcut ? "Custom folder shortcut" : "Windows Known Folder";
@@ -63,7 +88,6 @@ public sealed class SidebarFoldersDialog : ContentDialog
         {
             if (loading || Selected() is not { } item) return;
             item.Name = name.Text;
-            item.Visible = visible.IsChecked == true;
             if (mode.SelectedIndex >= 0) item.Mode = item.IsCustomShortcut ? FolderLocationMode.Custom : (FolderLocationMode)mode.SelectedIndex;
             item.CustomPath = path.Text;
             item.IconPath = icon.Text;
@@ -73,7 +97,6 @@ public sealed class SidebarFoldersDialog : ContentDialog
         }
         picker.SelectionChanged += (_, _) => Load();
         name.TextChanged += (_, _) => Edit();
-        visible.Checked += (_, _) => Edit(); visible.Unchecked += (_, _) => Edit();
         mode.SelectionChanged += (_, _) => Edit(); path.TextChanged += (_, _) => Edit();
         icon.TextChanged += (_, _) => Edit();
         resetIcon.Click += (_, _) => icon.Text = "";
@@ -115,25 +138,37 @@ public sealed class SidebarFoldersDialog : ContentDialog
         up.Click += (_, _) => { if (Selected() is { } item) { editor.Move(item, -1); picker.SelectedItem = item; Load(); } };
         down.Click += (_, _) => { if (Selected() is { } item) { editor.Move(item, 1); picker.SelectedItem = item; Load(); } };
         reset.Click += (_, _) => { if (Selected() is { } item) { editor.FollowWindows(item); Load(); } };
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        actions.Children.Add(add); actions.Children.Add(remove);
-        var ordering = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        ordering.Children.Add(up); ordering.Children.Add(down);
-        var note = new TextBlock { Text = "Removing a custom shortcut keeps its files. Hide Windows Known Folders with the visibility option. Missing or disconnected locations may stay saved.",
-            TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
+        var listActions = new StackPanel { Spacing = 6 };
+        listActions.Children.Add(add);
+        listActions.Children.Add(remove);
+        var ordering = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        ordering.Children.Add(up);
+        ordering.Children.Add(down);
+        listActions.Children.Add(ordering);
+
+        var listColumn = new Grid { RowSpacing = 8 };
+        listColumn.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        listColumn.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        listColumn.Children.Add(picker);
+        SetRow(listActions, 1);
+        listColumn.Children.Add(listActions);
+
         var panel = new StackPanel { Spacing = 10 };
-        var iconActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        iconActions.Children.Add(windowsIcons); iconActions.Children.Add(browseIcon); iconActions.Children.Add(resetIcon);
-        foreach (var control in new UIElement[] { picker, actions, type, name, visible, ordering, icon, iconActions, mode, path, preview, reset, note, error })
+        var iconActions = new StackPanel { Spacing = 6 };
+        iconActions.Children.Add(windowsIcons);
+        iconActions.Children.Add(browseIcon);
+        iconActions.Children.Add(resetIcon);
+        foreach (var control in new UIElement[] { type, name, iconPreview, icon, iconActions, mode, path, preview, reset, error })
             panel.Children.Add(control);
-        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var properties = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        ColumnSpacing = 18;
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+        Children.Add(listColumn);
+        SetColumn(properties, 1);
+        Children.Add(properties);
+        picker.DragItemsCompleted += (_, _) => Load();
         picker.SelectedItem = editor.Items.FirstOrDefault(item => item.Id == selectedId) ?? editor.Items.FirstOrDefault();
         Load();
-        PrimaryButtonClick += (_, args) =>
-        {
-            try { commit(editor); }
-            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
-            { args.Cancel = true; error.Text = ex.Message; }
-        };
     }
 }

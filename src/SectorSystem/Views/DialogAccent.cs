@@ -6,11 +6,11 @@ namespace SectorSystem.Views;
 
 internal static class DialogAccent
 {
-    public static void Apply(ContentDialog dialog)
+    public static void Apply(FrameworkElement scope)
     {
         var accent = (SolidColorBrush)Application.Current.Resources["SectorAccentBrush"];
         var foreground = (SolidColorBrush)Application.Current.Resources["SectorOnAccentBrush"];
-        var resources = dialog.Resources;
+        var resources = scope.Resources;
         resources["TextControlBorderBrushFocused"] = accent;
         resources["TextControlElevationBorderFocusedBrush"] = accent;
         resources["TextControlSelectionHighlightColor"] = accent;

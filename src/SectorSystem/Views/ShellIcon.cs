@@ -16,7 +16,12 @@ public sealed class ShellIcon : UserControl
     private static AppearanceSettings appearance = new();
     private static event Action? AppearanceChanged;
     public static void Configure(AppearanceSettings value)
-    { appearance = value.Clone(); PreviewService.Clear(); AppearanceChanged?.Invoke(); }
+    {
+        if (appearance.BlueFolders == value.BlueFolders && appearance.PhotoThumbnails == value.PhotoThumbnails) return;
+        appearance = value.Clone();
+        PreviewService.Clear();
+        AppearanceChanged?.Invoke();
+    }
     public static readonly DependencyProperty CustomIconProperty = DependencyProperty.Register(nameof(CustomIcon), typeof(string),
         typeof(ShellIcon), new PropertyMetadata("", Changed));
     public static readonly DependencyProperty PreviewPhotosProperty = DependencyProperty.Register(nameof(PreviewPhotos), typeof(bool),

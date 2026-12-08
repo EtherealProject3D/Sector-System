@@ -11,7 +11,9 @@ public sealed class WindowStateService : IDisposable
 {
     private readonly AppWindow appWindow;
     private readonly nint hwnd;
-    private readonly AppSettings settings;
+    private readonly Func<WindowPlacement?> read;
+    private readonly Action<WindowPlacement?> write;
+    private readonly Func<bool> remember;
     private readonly Action save;
     private readonly Action<string> warning;
     private WindowPlacement? normal;
@@ -19,10 +21,16 @@ public sealed class WindowStateService : IDisposable
     private bool disposed;
 
     public WindowStateService(Window window, AppSettings settings, Action save, Action<string> warning)
+        : this(window, () => settings.Window, value => settings.Window = value,
+            () => settings.RememberWindow, save, warning) { }
+
+    public WindowStateService(Window window, Func<WindowPlacement?> read, Action<WindowPlacement?> write,
+        Func<bool> remember, Action save, Action<string> warning)
     {
         appWindow = window.AppWindow;
         hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
-        this.settings = settings; this.save = save; this.warning = warning;
+        this.read = read; this.write = write; this.remember = remember;
+        this.save = save; this.warning = warning;
         Restore();
         appWindow.Changed += Window_Changed;
         appWindow.Closing += Window_Closing;
@@ -34,7 +42,8 @@ public sealed class WindowStateService : IDisposable
     {
         try
         {
-            var saved = settings.RememberWindow && WindowLayout.IsUsable(settings.Window) ? settings.Window : null;
+            var saved = remember() ? read() : null;
+            if (!WindowLayout.IsUsable(saved)) saved = null;
             var work = WorkArea(saved?.Bounds);
             adjusting = true;
             // Move the hidden window onto its target monitor before querying its per-window DPI.
@@ -45,7 +54,7 @@ public sealed class WindowStateService : IDisposable
             normal = new(bounds, work, scale);
             if (saved?.Maximized == true && appWindow.Presenter is OverlappedPresenter presenter)
             { presenter.Maximize(); normal = normal with { Maximized = true }; }
-            settings.Window = settings.RememberWindow ? normal : null;
+            write(remember() ? normal : null);
         }
         catch (Exception ex) when (Expected(ex)) { warning("Window placement could not be restored: " + ex.Message); }
         finally { adjusting = false; }
@@ -82,7 +91,7 @@ public sealed class WindowStateService : IDisposable
             normal = new(WindowLayout.Restore(normal, work, scale), work, scale, true);
         }
         // Minimize does not replace restore bounds or the last normal/maximized choice.
-        settings.Window = settings.RememberWindow ? normal : null;
+        write(remember() ? normal : null);
     }
     public void CaptureSafely()
     {
