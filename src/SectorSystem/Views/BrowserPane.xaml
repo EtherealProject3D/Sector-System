@@ -50,27 +50,27 @@
       </Grid>
     </Border>
     <CommandBar x:Name="FileCommands" Grid.Row="1" HorizontalAlignment="Left" Background="Transparent"
-                IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Collapsed"
+                IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
                 AutomationProperties.Name="Folder commands">
-      <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder" LabelPosition="Right"
+      <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder"
                     Click="NewFolder_Click" IsEnabled="{Binding CanRefresh}"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
       <AppBarSeparator DynamicOverflowOrder="3" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
-      <AppBarButton x:Name="CutButton" Icon="Cut" Label="Cut" Click="Cut_Click" DynamicOverflowOrder="3"
+      <AppBarButton x:Name="CutButton" Icon="Cut" Label="Cut" LabelPosition="Collapsed" Click="Cut_Click" DynamicOverflowOrder="3"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
-      <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" Click="Copy_Click" DynamicOverflowOrder="3"
+      <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" LabelPosition="Collapsed" Click="Copy_Click" DynamicOverflowOrder="3"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
-      <AppBarButton x:Name="PasteButton" Icon="Paste" Label="Paste" Click="Paste_Click" DynamicOverflowOrder="3"
+      <AppBarButton x:Name="PasteButton" Icon="Paste" Label="Paste" LabelPosition="Collapsed" Click="Paste_Click" DynamicOverflowOrder="3"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
       <AppBarSeparator DynamicOverflowOrder="2" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
-      <AppBarButton x:Name="RenameButton" Icon="Rename" Label="Rename" Click="Rename_Click" DynamicOverflowOrder="2"
+      <AppBarButton x:Name="RenameButton" Icon="Rename" Label="Rename" LabelPosition="Collapsed" Click="Rename_Click" DynamicOverflowOrder="2"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
-      <AppBarButton x:Name="DeleteButton" Icon="Delete" Label="Delete" Click="Delete_Click" DynamicOverflowOrder="2"
+      <AppBarButton x:Name="DeleteButton" Icon="Delete" Label="Delete" LabelPosition="Collapsed" Click="Delete_Click" DynamicOverflowOrder="2"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
       <AppBarSeparator DynamicOverflowOrder="1" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
-      <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" LabelPosition="Right" DynamicOverflowOrder="1"
+      <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" DynamicOverflowOrder="1"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
-      <AppBarButton x:Name="ViewButton" Icon="View" Label="View" LabelPosition="Right" DynamicOverflowOrder="1"/>
+      <AppBarButton x:Name="ViewButton" Icon="View" Label="View" DynamicOverflowOrder="1"/>
     </CommandBar>
     <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.Header>
