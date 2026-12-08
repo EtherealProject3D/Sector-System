@@ -10,7 +10,7 @@ namespace SectorSystem.Views;
 public sealed partial class BrowserPane
 {
     private List<string> breadcrumbPaths = [];
-    private static DataPackage? cutPackage;
+    private static string? cutFormat;
     private bool creatingOrTransferring;
     private ListViewBase ActiveList => ViewModel.IsThisPc ? DriveGrid : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
@@ -109,8 +109,10 @@ public sealed partial class BrowserPane
             var package = new DataPackage();
             DragDropSupport.Configure(package, selection.Select(item => item.FullPath).ToArray(),
                 move ? DataPackageOperation.Move : DataPackageOperation.Copy);
+            var format = move ? "SectorSystem.Cut." + Guid.NewGuid().ToString("N") : null;
+            if (format != null) package.SetData(format, "cut");
             Clipboard.SetContent(package);
-            cutPackage = move ? package : null;
+            cutFormat = format;
             FileCommandStatus(move ? "Cut to clipboard" : "Copied to clipboard");
             UpdateFileControls();
         }
@@ -129,10 +131,10 @@ public sealed partial class BrowserPane
             bool move = data.RequestedOperation == DataPackageOperation.Move;
             var plan = await Task.Run(() => TransferService.Prepare(paths, destination, move));
             bool completed = TransferService.Execute(plan, owner);
-            if (completed && move && cutPackage != null && Clipboard.IsCurrentContent(cutPackage))
+            if (completed && move && cutFormat is { } format && data.Contains(format))
             {
-                Clipboard.Clear();
-                cutPackage = null;
+                if (Clipboard.GetContent().Contains(format)) Clipboard.Clear();
+                cutFormat = null;
             }
             return completed ? (move ? "Move complete" : "Copy complete") : "Paste stopped";
         });

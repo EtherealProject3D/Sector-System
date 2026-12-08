@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+using Windows.System;
 namespace SectorSystem.Views;
 public sealed partial class BrowserPane : UserControl
 {
@@ -55,9 +56,6 @@ public sealed partial class BrowserPane : UserControl
     {
         if (e.PropertyName == nameof(PaneViewModel.View)) ApplyView();
         if (e.PropertyName == nameof(PaneViewModel.Location)) UpdateBreadcrumbs();
-        if (e.PropertyName == nameof(PaneViewModel.Message) && !ViewModel.IsThisPc &&
-            !ViewModel.Message.StartsWith("Loading") && (sort != "Name" || descending))
-            ViewModel.SortEntries(sort, descending);
         if (e.PropertyName is nameof(PaneViewModel.View) or nameof(PaneViewModel.Location) or nameof(PaneViewModel.Message) or nameof(PaneViewModel.CanRefresh))
             UpdateFileControls();
     }

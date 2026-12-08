@@ -40,17 +40,28 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     }
     public bool IsPhotoView => IsFileSystem && ViewMetrics.IsGrid(View);
     public bool IsDetailsView => IsFileSystem && !ViewMetrics.IsGrid(View);
+    private string sortKey = "Name";
+    private bool sortDescending;
+
     public void SortEntries(string key, bool descending)
     {
-        var groups = Entries.OrderByDescending(entry => entry.IsDirectory);
-        var sorted = key switch
+        sortKey = key;
+        sortDescending = descending;
+        var ordered = OrderEntries(Entries).ToArray();
+        Entries.Clear();
+        foreach (var entry in ordered) Entries.Add(entry);
+    }
+
+    private IEnumerable<FileEntry> OrderEntries(IEnumerable<FileEntry> entries)
+    {
+        var groups = entries.OrderByDescending(entry => entry.IsDirectory);
+        return sortKey switch
         {
-            "Modified" => descending ? groups.ThenByDescending(e => e.Modified) : groups.ThenBy(e => e.Modified),
-            "Kind" => descending ? groups.ThenByDescending(e => e.Kind, StringComparer.CurrentCultureIgnoreCase) : groups.ThenBy(e => e.Kind, StringComparer.CurrentCultureIgnoreCase),
-            "Bytes" => descending ? groups.ThenByDescending(e => e.Bytes) : groups.ThenBy(e => e.Bytes),
-            _ => descending ? groups.ThenByDescending(e => e.Name, StringComparer.CurrentCultureIgnoreCase) : groups.ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+            "Modified" => sortDescending ? groups.ThenByDescending(e => e.Modified) : groups.ThenBy(e => e.Modified),
+            "Kind" => sortDescending ? groups.ThenByDescending(e => e.Kind, StringComparer.CurrentCultureIgnoreCase) : groups.ThenBy(e => e.Kind, StringComparer.CurrentCultureIgnoreCase),
+            "Bytes" => sortDescending ? groups.ThenByDescending(e => e.Bytes) : groups.ThenBy(e => e.Bytes),
+            _ => sortDescending ? groups.ThenByDescending(e => e.Name, StringComparer.CurrentCultureIgnoreCase) : groups.ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
         };
-        var ordered = sorted.ToArray(); Entries.Clear(); foreach (var entry in ordered) Entries.Add(entry);
     }
     public string Message { get => message; private set => Set(ref message, value); }
     public bool IsBusy
@@ -99,7 +110,7 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
                 historyIndex = history.Count - 1;
             }
             Entries.Clear();
-            foreach (var entry in entries) Entries.Add(entry);
+            foreach (var entry in fullPath == FileSystemBrowser.ThisPc || (sortKey == "Name" && !sortDescending) ? entries : OrderEntries(entries)) Entries.Add(entry);
             if(!refresh&&!fullPath.Equals(Location,StringComparison.OrdinalIgnoreCase)&&fullPath!=FileSystemBrowser.ThisPc&&FolderView is not null)View=FolderView(fullPath);
             Location = fullPath;
             Notify(nameof(DisplayName));
