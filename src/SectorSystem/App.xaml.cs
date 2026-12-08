@@ -28,7 +28,7 @@ public partial class App : Application
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
                 BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress,
-                NavigationSymbols=main.VerifyNavigationSymbols(), DriveBars=driveBars, BarHeights=heights, DragData=dragData
+                NavigationSymbols=main.VerifyNavigationSymbols(), DriveBars=driveBars, BarHeights=heights, DragData=dragData, UiPolish=await main.VerifyUiPolishAsync()
             });
             File.WriteAllText(report + ".tmp", json);
             File.Move(report + ".tmp", report, true);

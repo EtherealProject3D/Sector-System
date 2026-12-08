@@ -31,6 +31,17 @@ public sealed partial class BrowserPane : UserControl
         Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();};
     }
     public void VerifyTemplates() { var previous=ViewModel.View; try { foreach(var mode in Enum.GetValues<ItemView>()) { ViewModel.View=mode;ApplyView(); } } finally { ViewModel.View=previous;ApplyView(); } }
+    public bool VerifyCompactRows()
+    {
+        IconGrid.UpdateLayout();
+        if(IconGrid.ContainerFromIndex(0) is not GridViewItem row)return false;
+        var presenter=Find<ContentPresenter>(row).FirstOrDefault();
+        return row.ActualHeight>=32 && presenter is not null && presenter.DesiredSize.Height<=row.ActualHeight+0.5;
+    }
+    private static IEnumerable<T> Find<T>(DependencyObject root) where T:DependencyObject
+    {
+        for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);if(child is T value)yield return value;foreach(var nested in Find<T>(child))yield return nested;}
+    }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e) {if(e.PropertyName==nameof(PaneViewModel.View))ApplyView();}
     private void SizeIconPanel()
     {
@@ -38,7 +49,7 @@ public sealed partial class BrowserPane : UserControl
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;
         var orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;
         double width=compact?240:mode==ItemView.Tiles?288:size+40;
-        double height=compact?30:mode==ItemView.Tiles?88:size+64;
+        double height=compact?40:mode==ItemView.Tiles?88:size+64;
         if(panel.Orientation!=orientation)panel.Orientation=orientation;
         if(panel.ItemWidth!=width)panel.ItemWidth=width;
         if(panel.ItemHeight!=height)panel.ItemHeight=height;
@@ -51,7 +62,8 @@ public sealed partial class BrowserPane : UserControl
         string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}'/>";
         string body=compact?$"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>":tiles?$"<StackPanel Orientation='Horizontal' Spacing='10' Width='260'>{icon}<StackPanel Width='190'>{name}/><TextBlock Text='{{Binding Kind}}' Opacity='0.7'/><TextBlock Text='{{Binding SizeText}}' Opacity='0.7'/></StackPanel></StackPanel>":$"<StackPanel Width='{size+24}' Padding='6' Spacing='6'>{icon}{name} TextWrapping='Wrap' MaxLines='2' TextAlignment='Center'/></StackPanel>";
         IconGrid.ItemTemplate=Template(body);
-        if(IconGrid.ItemsPanelRoot is ItemsWrapGrid panel){panel.Orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;panel.ItemWidth=compact?240:tiles?288:size+40;panel.ItemHeight=compact?30:tiles?88:size+64;}
+        IconGrid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
+        if(IconGrid.ItemsPanelRoot is ItemsWrapGrid panel){panel.Orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;panel.ItemWidth=compact?240:tiles?288:size+40;panel.ItemHeight=compact?40:tiles?88:size+64;}
         ScrollViewer.SetHorizontalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
@@ -92,7 +104,7 @@ public sealed partial class BrowserPane : UserControl
     {
         e.Handled=true;var entry=Entry(e.OriginalSource);
         if(entry is null && !e.TryGetPosition(sender,out _) && sender is ListViewBase {SelectedItem:FileEntry selected})entry=selected;
-        if(entry is null){views.ShowAt((FrameworkElement)sender);return;}
+        if(entry is null){ShowContextMenu(views,(FrameworkElement)sender,e);return;}
         if(sender is ListViewBase list)list.SelectedItem=entry;
         modal?.Invoke(true);
         try{
@@ -105,6 +117,11 @@ public sealed partial class BrowserPane : UserControl
             PreviewService.Clear();await ViewModel.RefreshAsync();
         }catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
         finally {modal?.Invoke(false);}
+    }
+    internal static void ShowContextMenu(MenuFlyout menu,FrameworkElement target,ContextRequestedEventArgs args)
+    {
+        if(args.TryGetPosition(target,out var position))menu.ShowAt(target,new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions {Position=position});
+        else menu.ShowAt(target);
     }
     private async Task Error(string message) {modal?.Invoke(true);try {await new ContentDialog {Title="Sector System",Content=message,CloseButtonText="Close",XamlRoot=XamlRoot}.ShowAsync();}finally {modal?.Invoke(false);} }
 }

@@ -5,5 +5,26 @@
   <SolidColorBrush x:Key="SectorSidebarBrush" Color="#191919"/>
   <SolidColorBrush x:Key="SectorTextBrush" Color="#F3F3F3"/>
   <SolidColorBrush x:Key="SectorAccentBrush" Color="#4488DD"/>
+  <SolidColorBrush x:Key="SectorOnAccentBrush" Color="White"/>
+  <StaticResource x:Key="AccentFillColorDefaultBrush" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="AccentFillColorSecondaryBrush" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="AccentFillColorTertiaryBrush" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="SystemControlHighlightAccentBrush" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="ListViewItemSelectionIndicatorBrush" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" ResourceKey="SectorAccentBrush"/>
+  <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="SectorOnAccentBrush"/>
+  <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="SectorOnAccentBrush"/>
+  <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="SectorOnAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="SectorOnAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="SectorOnAccentBrush"/>
+  <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="SectorOnAccentBrush"/>
   </ResourceDictionary></Application.Resources>
 </Application>

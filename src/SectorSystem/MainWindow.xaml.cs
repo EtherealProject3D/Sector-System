@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
     private readonly WindowStateService windowState;
     private bool closingSettingsSaved;
     private List<LocationItem> sidebarLocations = [];
+    private readonly Dictionary<PaneViewModel,ListView> rightSidebars = [];
     private sealed record LocationGroup(string Name, List<LocationItem> Items);
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
     private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null)
@@ -43,6 +44,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Root.KeyboardAcceleratorPlacementMode=KeyboardAcceleratorPlacementMode.Hidden;
         SystemBackdrop = new MicaBackdrop();
         Root.ActualThemeChanged += (_, _) => { UpdateNativeTheme(); if (settings is not null) ApplyThemeColors(); };
         UpdateNativeTheme();
@@ -74,6 +76,31 @@ public sealed partial class MainWindow : Window
     {
         var symbols=Descendants(Root).OfType<SymbolIcon>().Select(icon=>icon.Symbol).ToHashSet();
         return new[]{Symbol.Back,Symbol.Forward,Symbol.Up,Symbol.Refresh}.All(symbols.Contains);
+    }
+    public async Task<bool> VerifyUiPolishAsync()
+    {
+        var original=settings.Appearance.Accent;
+        using var model=new PaneViewModel();
+        var pane=new BrowserPane(model);
+        var check=new CheckBox {Content="Accent fixture",IsChecked=true};
+        var toggle=new Microsoft.UI.Xaml.Controls.Primitives.ToggleButton {Content="Accent fixture",IsChecked=true};
+        var fixture=new Grid {Width=640,Height=240,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top};
+        fixture.RowDefinitions.Add(new(){Height=GridLength.Auto});fixture.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
+        var controls=new StackPanel {Orientation=Orientation.Horizontal};controls.Children.Add(check);controls.Children.Add(toggle);
+        fixture.Children.Add(controls);Grid.SetRow(pane,1);fixture.Children.Add(pane);
+        Root.Children.Add(fixture);
+        try
+        {
+            settings.Appearance.Accent="#117788";ApplyThemeColors();
+            await model.NavigateAsync(AppContext.BaseDirectory);
+            bool compact=true;
+            foreach(var view in new[]{ItemView.SmallIcons,ItemView.List}){model.View=view;await Task.Delay(100);fixture.UpdateLayout();compact &= pane.VerifyCompactRows();}
+            var accent=AppearanceDialog.Parse("#117788");
+            bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
+            return compact&&HasAccent(check)&&HasAccent(toggle)&&Root.KeyboardAcceleratorPlacementMode==KeyboardAcceleratorPlacementMode.Hidden
+                &&rightSidebars.Count==paneViews.Count&&rightSidebars.All(pair=>ReferenceEquals(pair.Value.Tag,pair.Key)&&pair.Value.ItemsSource is not null&&Grid.GetColumn(pair.Value)==0);
+        }
+        finally{Root.Children.Remove(fixture);settings.Appearance.Accent=original;ApplyThemeColors();}
     }
     public bool VerifyDriveBars(out string heights)
     {
@@ -153,7 +180,9 @@ public sealed partial class MainWindow : Window
         Brush("SectorTextBrush", appearance.Text == "" ? dark ? "#F3F3F3" : "#202020" : appearance.Text);
         var accent = (SolidColorBrush)Application.Current.Resources["SectorAccentBrush"];
         accent.Color = appearance.Accent == "" ? new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent) : AppearanceDialog.Parse(appearance.Accent);
-        foreach (var key in new[] { "ListViewItemSelectionIndicatorBrush", "AccentFillColorDefaultBrush", "SystemControlHighlightAccentBrush" }) Root.Resources[key] = accent;
+        var onAccent=(SolidColorBrush)Application.Current.Resources["SectorOnAccentBrush"];
+        var color=accent.Color;
+        onAccent.Color=(color.R*299+color.G*587+color.B*114)>150000?Microsoft.UI.Colors.Black:Microsoft.UI.Colors.White;
     }
     private async void Appearance_Click(object sender, RoutedEventArgs e)
     {
@@ -176,13 +205,13 @@ public sealed partial class MainWindow : Window
         var groups = new[] { new LocationGroup("Browse", locations.Take(1).ToList()),
             new LocationGroup("Quick access", locations.Where(item => item.Folder is not null).ToList()),
             new LocationGroup("Drives", locations.Where(item => item.Folder is null && item.Path != FileSystemBrowser.ThisPc).ToList()) };
-        Sidebar.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true, ItemsPath = new PropertyPath("Items") }.View;
+        foreach(var sidebar in rightSidebars.Values.Prepend(Sidebar))
+            sidebar.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true, ItemsPath = new PropertyPath("Items") }.View;
         SyncSidebar();
     }
     private void SyncSidebar()
     {
-        var path = SelectedTab?.ActivePane.Location;
-        Sidebar.SelectedItem = sidebarLocations.FirstOrDefault(item =>
+        void Select(ListView sidebar,string? path) => sidebar.SelectedItem = sidebarLocations.FirstOrDefault(item =>
         {
             try
             {
@@ -194,9 +223,11 @@ public sealed partial class MainWindow : Window
             catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
             { return false; }
         });
+        Select(Sidebar,SelectedTab?.Left.Location);
+        foreach(var pair in rightSidebars)Select(pair.Value,pair.Key.Location);
     }
     private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    { if (e.PropertyName == nameof(PaneViewModel.Location) && ReferenceEquals(sender, SelectedTab?.ActivePane)) SyncSidebar(); }
+    { if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar(); }
     private void TabStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(TabViewModel.ActivePane) && ReferenceEquals(sender, SelectedTab)) SyncSidebar(); }
     private void UnwatchTab(TabViewModel model)
@@ -238,9 +269,19 @@ public sealed partial class MainWindow : Window
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);
-        Grid.SetColumn(right, 1);
-        grid.Children.Add(left); grid.Children.Add(right);
+        var rightLayout=new Grid {Visibility=right.Visibility};
+        rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(164)});
+        rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+        var sidebar=new ListView {Tag=model.Right,IsItemClickEnabled=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,ItemTemplate=Sidebar.ItemTemplate,AllowDrop=true,Background=(Brush)Application.Current.Resources["SectorSidebarBrush"]};
+        sidebar.GroupStyle.Add(new GroupStyle {HidesIfEmpty=true,HeaderTemplate=Sidebar.GroupStyle[0].HeaderTemplate});
+        sidebar.ItemClick+=Sidebar_Click;sidebar.ContextRequested+=Sidebar_ContextRequested;sidebar.DragOver+=Sidebar_DragOver;sidebar.Drop+=Sidebar_Drop;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(sidebar,"Right pane Quick access");
+        rightSidebars.Add(model.Right,sidebar);
+        Grid.SetColumn(right,1);rightLayout.Children.Add(sidebar);rightLayout.Children.Add(right);
+        Grid.SetColumn(rightLayout, 1);
+        grid.Children.Add(left); grid.Children.Add(rightLayout);
         paneViews.Add(model, (grid, left, right));
+        RefreshSidebar();
         return grid;
     }
     private void NewTab_Click(object sender, RoutedEventArgs e) => AddTab();
@@ -251,7 +292,7 @@ public sealed partial class MainWindow : Window
         var index = Tabs.TabItems.IndexOf(item);
         if (index < 0) return;
         var selected = ReferenceEquals(item, Tabs.SelectedItem);
-        if (item.Tag is TabViewModel model) { UnwatchTab(model); paneViews.Remove(model); model.Dispose(); }
+        if (item.Tag is TabViewModel model) { UnwatchTab(model); rightSidebars.Remove(model.Right); paneViews.Remove(model); model.Dispose(); }
         Tabs.TabItems.Remove(item);
         if (Tabs.TabItems.Count == 0) AddTab();
         else if (selected) Tabs.SelectedIndex = Math.Min(index, Tabs.TabItems.Count - 1);
@@ -269,13 +310,16 @@ public sealed partial class MainWindow : Window
         settings.DualPane = model.DualPane;
         views.Layout.ColumnDefinitions[1].Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         views.Right.Visibility = model.DualPane ? Visibility.Visible : Visibility.Collapsed;
+        ((Grid)views.Right.Parent).Visibility=views.Right.Visibility;
         if (!model.DualPane && hadRightFocus) views.Left.FocusAddress();
         Save();
     }
     private async void Sidebar_Click(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is not LocationItem location || SelectedTab is not { } model) return;
-        try { await model.ActivePane.NavigateAsync(location.Folder is null ? location.Path! : knownFolders.Resolve(location.Folder)); }
+        var pane=(sender as FrameworkElement)?.Tag as PaneViewModel ?? model.Left;
+        model.Activate(pane);
+        try { await pane.NavigateAsync(location.Folder is null ? location.Path! : knownFolders.Resolve(location.Folder)); }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         { Status.Text = $"Cannot open '{location.Name}': {ex.Message} Edit its location in Sidebar folders."; }
         finally { SyncSidebar(); }
@@ -334,11 +378,11 @@ public sealed partial class MainWindow : Window
     private void Sidebar_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
         var item=SidebarLocation(args.OriginalSource);
-        if(item is null&&!args.TryGetPosition(sender,out _))item=Sidebar.SelectedItem as LocationItem;
+        if(item is null&&!args.TryGetPosition(sender,out _))item=(sender as ListView)?.SelectedItem as LocationItem;
         if(item is null)return;
         args.Handled=true;var menu=new MenuFlyout();
         void Command(string text,Action action){var button=new MenuFlyoutItem {Text=text};button.Click+=(_,_)=>{try{action();}catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){Status.Text=ex.Message;}};menu.Items.Add(button);}
-        Command("Open",()=>{if(SelectedTab is {} tab)_=tab.ActivePane.NavigateAsync(item.IconPath);});
+        Command("Open",()=>{if(SelectedTab is {} tab){var pane=(sender as FrameworkElement)?.Tag as PaneViewModel ?? tab.Left;tab.Activate(pane);_=pane.NavigateAsync(item.IconPath);}});
         if(item.Folder is {} folder)
         {
             void Edit(Action<SidebarEditor,KnownFolder> edit){var draft=new SidebarEditor(settings.Folders);var selected=draft.Items.First(f=>f.Id==folder.Id);edit(draft,selected);windowState.CaptureSafely();draft.Commit(settings,settingsService.Save);RefreshSidebar();Status.Text="Sidebar options saved.";}
@@ -357,7 +401,7 @@ public sealed partial class MainWindow : Window
             if(item.Path!=FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{var editor=new SidebarEditor(settings.Folders);editor.AddCustom(item.Name,item.Path!);editor.Commit(settings,settingsService.Save);RefreshSidebar();});
             Command("Sidebar folders...",()=>_=EditSidebarFolder(null));
         }
-        menu.ShowAt(Sidebar);
+        BrowserPane.ShowContextMenu(menu,(FrameworkElement)sender,args);
     }
     private void Sidebar_DragOver(object sender, DragEventArgs args)=>DragDropSupport.Over(args,SidebarLocation(args.OriginalSource)?.IconPath);
     private async void Sidebar_Drop(object sender, DragEventArgs args)
