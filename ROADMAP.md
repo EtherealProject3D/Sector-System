@@ -43,3 +43,8 @@ The user wants Explorer familiarity with Sector's optional theme/blue-folder dif
 
 
 UI acceptance follow-up: custom control accents, compact-row clipping, independent right sidebar and pointer-position menus implemented; Windows full build/launch, 132 checks and rendered UI smoke passed; local user acceptance remains required.
+
+
+Pane layout follow-up: full-height sidebars and draggable per-tab split with center snap/keyboard reset implemented; compile/render and physical drag acceptance tracked in TESTING.
+
+Windows compilation, launch, 132 core checks and expanded full-height/sidebar/snap resize smoke passed; physical pointer acceptance remains pending.

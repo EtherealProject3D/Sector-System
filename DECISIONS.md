@@ -59,3 +59,6 @@ No original paths are moved or rewritten by the application. Original Local is a
 - D-037: Apply Sector accent to native checked/hover/pressed toggle and checkbox resources at application scope so popup dialogs share the palette. Keep disabled states native and choose contrasting on-accent text/glyphs.
 - D-038: Dual panes each expose a sidebar. Configuration remains shared; selections and navigation targets are independent. Hiding the right side preserves its controls/history.
 - D-039: Pointer-triggered XAML context menus use event coordinates relative to their target; keyboard requests retain anchored placement. Hide accelerator tooltips on the root while preserving keyboard commands.
+
+
+- D-040: Use a per-tab draggable divider with a 12-DIP center snap, double-click/Home reset and keyboard resize. Center includes the outer left sidebar so complete browsing panes balance visually. Keep ratio in memory across toggles/resizes; do not introduce saved workspace/history. Stretch content to full height and match sidebar widths.
