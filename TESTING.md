@@ -297,3 +297,8 @@ Apply saves the draft and starts a new rollback baseline. OK saves and closes. C
 For desktop acceptance, move and maximize both windows separately, close and reopen Settings, then restart Sector. Confirm Snap and FancyZones with native caption controls at 150%. Preview a theme and color, Apply, make a second preview and Cancel. Test title-bar close, both icon pickers, shortcut drag and keyboard reorder, and edits made in the browser while Settings is open.
 
 Windows CI built and launched fe0b431ae109a7ef003af577dab273fea538522a. All 156 core checks passed. The Settings launch test verified reuse of one window, the selected shortcut, browser refresh while Settings is open, valid separate placement, and preview rollback on close. Core checks cover draft isolation, save failure, commit, preservation of concurrent browser preferences, and the last-applied baseline. Physical input, native Snap/FancyZones, restart placement and the 150% layout remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48126821992)
+
+
+### SP-017 local feedback — 2026-12-08
+
+The user confirmed the dedicated Settings window worked in local use after the SP-017 build. This records general acceptance. Individual Snap, FancyZones and DPI scenarios were not separately reported.
