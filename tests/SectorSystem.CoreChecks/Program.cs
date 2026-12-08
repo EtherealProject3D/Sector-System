@@ -488,6 +488,20 @@ try
     Check(reopenedViews.ViewFor(images)==previousView&&reopenedViews.DefaultFolderView==previousDefault,"failed folder/default preference saves roll back live settings");
     File.WriteAllText(invalidViews,"{\"Appearance\":{\"View\":5}}");recoveredViews=new SettingsService(invalidViews).Load();
     Check(recoveredViews.DefaultFolderView==ItemView.MediumIcons,"legacy last-used global view does not override new Medium default");
+    var createdFolder = ItemOperations.CreateFolder(root, "Folder creation fixture");
+    Check(Directory.Exists(createdFolder), "New folder creates a child inside the selected directory");
+    try { ItemOperations.CreateFolder(root, "Folder creation fixture"); throw new Exception("Unexpected collision success"); }
+    catch (IOException) { Check(Directory.Exists(createdFolder), "New folder reports collisions without replacing an existing directory"); }
+    foreach (string invalid in new[] {"../escape", "NUL.txt", "trailing.", ""})
+    {
+        try { ItemOperations.CreateFolder(root, invalid); throw new Exception("Unexpected invalid name success"); }
+        catch (ArgumentException) { Check(true, "New folder rejects invalid child name"); }
+    }
+    reopenedViews.CompactSpacing = true;
+    reopenedViews.DetailsWidths = [450, 190, 170, 95];
+    viewService.Save(reopenedViews);
+    var layoutSettings = viewService.Load();
+    Check(layoutSettings.CompactSpacing && layoutSettings.DetailsWidths.SequenceEqual(reopenedViews.DetailsWidths), "Details widths and compact spacing survive restart");
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

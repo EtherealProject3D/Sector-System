@@ -35,7 +35,10 @@
         <Button Grid.Column="2" Width="32" Padding="6" Click="Go_Click" ToolTipService.ToolTip="Open address (Enter)" AutomationProperties.Name="Open address">
           <SymbolIcon Symbol="Forward" />
         </Button>
-        <Button x:Name="ViewButton" Grid.Column="3" Content="View" ToolTipService.ToolTip="Change item view" />
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+          <Button Content="New folder" ToolTipService.ToolTip="New folder (Ctrl+Shift+N)" Click="NewFolder_Click" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}" IsEnabled="{Binding CanRefresh}"/>
+          <Button x:Name="ViewButton" Content="View" ToolTipService.ToolTip="Change item view" />
+        </StackPanel>
       </Grid>
     </Border>
     <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Row="1" Margin="8,8,0,0" Text="Devices and drives" FontSize="18" FontWeight="SemiBold" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" />

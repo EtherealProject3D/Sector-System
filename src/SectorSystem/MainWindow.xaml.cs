@@ -57,6 +57,12 @@ public sealed partial class MainWindow : Window
         { Status.Text = "Application icon could not be loaded: " + ex.Message; }
         windowState = new(this, settings, SaveOnClose, message => Status.Text = message);
         AddShortcut(VirtualKey.T, VirtualKeyModifiers.Control, () => { AddTab(); return Task.CompletedTask; });
+        AddShortcut(VirtualKey.N, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift, () =>
+        {
+            if (SelectedTab is not {} tab) return Task.CompletedTask;
+            var pair = paneViews[tab];
+            return (ReferenceEquals(tab.ActivePane, tab.Right) ? pair.Right : pair.Left).NewFolderAsync();
+        });
         AddShortcut(VirtualKey.W, VirtualKeyModifiers.Control, () => { if (Tabs.SelectedItem is TabViewItem tab) CloseTab(tab); return Task.CompletedTask; });
         AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.BackAsync() ?? Task.CompletedTask);
         AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.ForwardAsync() ?? Task.CompletedTask);
@@ -108,6 +114,10 @@ public sealed partial class MainWindow : Window
             await model.NavigateAsync(AppContext.BaseDirectory);
             bool compact=true;
             foreach(var view in new[]{ItemView.SmallIcons,ItemView.List}){model.View=view;await Task.Delay(100);fixture.UpdateLayout();compact &= pane.VerifyCompactRows();}
+            model.View = ItemView.Details;
+            await Task.Delay(100);
+            fixture.UpdateLayout();
+            if (!pane.VerifyDetailsLayout()) throw new InvalidOperationException("Details rows and header did not resize together.");
             var accent=AppearanceDialog.Parse("#117788");
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
             var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
@@ -298,6 +308,11 @@ public sealed partial class MainWindow : Window
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var left = new BrowserPane(model.Left, owner, view=>RememberView(model.Left,view), active => dialogOpen = active);
         var right = new BrowserPane(model.Right, owner, view=>RememberView(model.Right,view), active => dialogOpen = active);
+        foreach (var browser in new[] {left, right})
+        {
+            browser.ConfigureOptions(settings);
+            browser.OptionsChanged += ApplyBrowserOptions;
+        }
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);
@@ -308,6 +323,8 @@ public sealed partial class MainWindow : Window
         sidebar.GroupStyle.Add(new GroupStyle {HidesIfEmpty=true,HeaderTemplate=Sidebar.GroupStyle[0].HeaderTemplate});
         sidebar.ItemClick+=Sidebar_Click;sidebar.ContextRequested+=Sidebar_ContextRequested;sidebar.DragOver+=Sidebar_DragOver;sidebar.Drop+=Sidebar_Drop;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(sidebar,"Right pane Quick access");
+        ApplySidebarSpacing(Sidebar);
+        ApplySidebarSpacing(sidebar);
         rightSidebars.Add(model.Right,sidebar);
         Grid.SetColumn(right,1);rightLayout.Children.Add(sidebar);rightLayout.Children.Add(right);
         Grid.SetColumn(rightLayout, 2);
@@ -356,6 +373,28 @@ public sealed partial class MainWindow : Window
         { Status.Text = $"Cannot open '{location.Name}': {ex.Message} Edit its location in Sidebar folders."; }
         finally { SyncSidebar(); }
     }
+    private void ApplyBrowserOptions()
+    {
+        foreach (var pair in paneViews.Values)
+        {
+            pair.Left.RefreshOptions();
+            pair.Right.RefreshOptions();
+        }
+        ApplySidebarSpacing(Sidebar);
+        foreach (var sidebar in rightSidebars.Values) ApplySidebarSpacing(sidebar);
+        Save();
+    }
+
+    private void ApplySidebarSpacing(ListView sidebar)
+    {
+        sidebar.ItemContainerStyle = new Style(typeof(ListViewItem)) { Setters =
+        {
+            new Setter(FrameworkElement.MinHeightProperty, settings.CompactSpacing ? 28d : 40d),
+            new Setter(Control.PaddingProperty, new Thickness(4,0,4,0)),
+            new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch)
+        }};
+    }
+
     private void Save()
     {
         try { windowState.CaptureSafely(); settingsService.Save(settings); Status.Text = "Settings saved."; }

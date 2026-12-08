@@ -3,6 +3,8 @@ using SectorSystem.Models;
 namespace SectorSystem.Services;
 public sealed class AppSettings
 {
+    public double[] DetailsWidths { get; set; } = [360, 170, 160, 100];
+    public bool CompactSpacing { get; set; }
     public bool DualPane { get; set; }
     public List<KnownFolder> Folders { get; set; } = KnownFolderService.Defaults();
     public StartupMode Startup { get; set; } = StartupMode.ThisPc;
@@ -35,6 +37,11 @@ public sealed class SettingsService
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path))
                 ?? throw new JsonException("Settings document is null.");
             var repaired = false;
+            if (settings.DetailsWidths is not { Length: 4 } || settings.DetailsWidths.Any(w => !double.IsFinite(w) || w < 64 || w > 2048))
+            {
+                settings.DetailsWidths = new AppSettings().DetailsWidths;
+                repaired = true;
+            }
             if(!Enum.IsDefined(settings.DefaultFolderView)){settings.DefaultFolderView=ItemView.MediumIcons;repaired=true;}
             var views=new Dictionary<string,ItemView>(StringComparer.OrdinalIgnoreCase);
             foreach(var entry in settings.FolderViews??new())
