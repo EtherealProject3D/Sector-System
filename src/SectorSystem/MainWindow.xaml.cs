@@ -100,7 +100,7 @@ public sealed partial class MainWindow : Window
                     DualPaneToggle.IsChecked=i%2==0;DualPane_Click(DualPaneToggle,new RoutedEventArgs());
                     await Task.Delay(60);Root.UpdateLayout();
                     var pair=paneViews[tab];
-                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||rightSidebars[tab.Right].ActualHeight<Root.RowDefinitions[0].ActualHeight-100||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar must fill the window viewport; divider resize/snap must remain usable.");
+                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||Math.Abs(Tabs.ActualHeight+4-Root.RowDefinitions[0].ActualHeight)>2||rightSidebars[tab.Right].ActualHeight<Root.RowDefinitions[0].ActualHeight-100||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar must fill the window viewport; divider resize/snap must remain usable.");
                 }
             }
             finally{DualPaneToggle.IsChecked=originalDual;DualPane_Click(DualPaneToggle,new RoutedEventArgs());}
@@ -144,8 +144,8 @@ public sealed partial class MainWindow : Window
             }
             for(var i=0;i<40;i++)
             {
-                pane.View = i%3==0 ? ItemView.Details : ItemView.LargeIcons;
                 await pane.NavigateAsync(i%2==0 ? a : b);
+                pane.View = i%3==0 ? ItemView.Details : ItemView.LargeIcons;
                 await Task.Delay(30);
             }
             await Task.Delay(600);
@@ -213,7 +213,7 @@ public sealed partial class MainWindow : Window
     }
     private async void FolderViews_Click(object sender,RoutedEventArgs e)
     {
-        var choice=new ComboBox {Header="Default view for folders without a saved preference",SelectedIndex=(int)settings.DefaultFolderView,ItemsSource=new[]{"Extra large icons","Large icons","Medium icons","Small icons","List","Details","Tiles","Content"}};
+        var choice=new ComboBox {Header="Default view for folders without a saved preference",ItemsSource=new[]{"Extra large icons","Large icons","Medium icons","Small icons","List","Details","Tiles","Content"},SelectedIndex=(int)settings.DefaultFolderView};
         var error=new TextBlock {TextWrapping=TextWrapping.Wrap};
         var content=new StackPanel {Spacing=12};content.Children.Add(choice);content.Children.Add(new TextBlock {Text="Choose a view inside a folder to remember it for that folder. Existing folder preferences take priority over this default.",TextWrapping=TextWrapping.Wrap,MaxWidth=420});content.Children.Add(error);
         var dialog=new ContentDialog {Title="Folder views",Content=content,PrimaryButtonText="Save",CloseButtonText="Cancel",XamlRoot=Root.XamlRoot};
