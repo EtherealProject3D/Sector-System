@@ -66,3 +66,5 @@ No original paths are moved or rewritten by the application. Original Local is a
 
 - D-041: Explicitly chosen per-folder item layouts persist by normalized full path and override a separately configurable default. Default starts at Medium icons; the prior implicit last-used global view is superseded. Only chosen view preferences add folder paths to settings; ordinary navigation/history/tabs remain unpersisted. Apply preferences only on successful destination changes and preserve them across unrelated saves.
 - D-042: Override the pinned native TabView's top alignment at the control itself. Layout checks must compare pane/sidebar height to the actual window viewport, rather than only to nested parents.
+
+- File actions apply to the pane that owns the command bar. Paste uses the existing transfer engine and preserves both files on a name collision. Delete uses Windows recycling and explicit confirmation. Breadcrumbs reuse normal navigation history. Sidebar narrowing and command overflow preserve browsing space.

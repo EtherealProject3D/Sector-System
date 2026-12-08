@@ -64,3 +64,5 @@ Next interface candidates from screenshot review include clipboard and file comm
 3. Show navigable breadcrumbs with a click-to-edit full path and Ctrl+L.
 4. Consolidate item counts, selection details and brief operation feedback in one status area.
 5. Align sidebar group separators and review padding, keyboard focus and narrow dual-pane layouts at 150% scale.
+
+The command bar, clickable breadcrumbs, combined status area and responsive sidebar pass are implemented on the foundation branch. Desktop acceptance remains open for clipboard interoperability, file confirmations and narrow layouts at 150% scale.
