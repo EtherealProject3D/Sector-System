@@ -20,6 +20,9 @@ The project embeds the ICO in the executable and copies both derivatives beside 
 ## Visible-bounds derivatives — 2026-12-07
 The generator now trims transparent source margins using alpha >8 with a two-pixel margin: crop rectangle X=99, Y=324, Width=1849, Height=1400. It preserves aspect ratio and centers the cropped artwork in transparent icon frames. The original PNG and pcraft remain byte-for-byte unchanged.
 
-SectorFolder.png is an additional 256px blue ordinary-folder derivative (57,774 bytes), SHA-256 AA59EE46137CA1EACBB48DF8BF998592A304E4C1F4CFE40D2718D420D3967FB7. Current SectorLogo.png is 5,930 bytes; SectorSystem.ico is 92,953 bytes. All three are reproducible with scripts/Generate-BrandAssets.ps1.
+SectorFolder.png is an additional 512px blue ordinary-folder derivative (222,965 bytes), SHA-256 993D1E461F6E8B9623449A61AB757E2C94AD1AC9BE4BB383741DFDD0AC4BD78F. Current SectorLogo.png is 5,930 bytes; SectorSystem.ico is 92,953 bytes. All three are reproducible with scripts/Generate-BrandAssets.ps1.
 
 Blue substitution affects only ordinary generic folders in Sector; native special/provider artwork and explicit custom icons take precedence. User icon overrides are referenced locally by settings and are not uploaded. Photo thumbnails are generated transiently from user-local files and are not repository assets.
+
+## High-resolution view revision
+SectorFolder.png is now a 512px derivative from the same approved, cropped original. SHA-256: 993D1E461F6E8B9623449A61AB757E2C94AD1AC9BE4BB383741DFDD0AC4BD78F. The ICO/header generation and original source hashes remain unchanged. Windows icons are requested via IShellItemImageFactory at the physical size required by the view; resource-library selections use native icon extraction. Provider/source resolution still limits legacy artwork. Windows resource libraries are referenced in local settings, never redistributed.

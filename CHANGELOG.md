@@ -55,3 +55,14 @@
 - Add photo-preview grid with local Shell thumbnail generation, decode fallback, bounded loading/cache and stale-result guards; retain compact list option and fallback icons.
 - Expand core checks to 107 and add real PNG/photo/blue-folder runtime smoke checks.
 - Windows CI passed full WinUI compilation, 107 checks, launch/persistence and actual PNG/photo/blue-folder rendering probes.
+
+
+### Explorer-style views and interactions
+- Replace color text fields with clickable swatches and attached color-picker/default controls.
+- Add native Windows Change Icon selection alongside custom images, retaining library/index settings.
+- Request high-resolution Windows/provider icons at view/DPI size; increase the blue-folder derivative to 512px.
+- Add Extra large/Large/Medium/Small icons, List, Details, Tiles and Content; keep per-pane state and persist the default view.
+- Add Windows file-type/date/size metadata, Details sort headers and background view menu.
+- Add classic Windows Shell item menus, double-click/Enter default-app opening and guarded no-overwrite rename.
+- Expand to 119 core checks and runtime validation of all eight templates; no automated native menu command invocation.
+- Windows CI passed full WinUI compilation, 119 checks, all view templates, image/launch and persistence smoke.

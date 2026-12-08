@@ -81,3 +81,14 @@ Local 107 checks pass, zero warnings/errors. Actual WinUI build/launch, PNG/phot
 
 
 Windows CI passed for source 82b0bdf9d89730ecd04829e509c028552c8f018f: full WinUI compilation, all 107 core checks, launch smoke, actual custom PNG/photo preview/Sector blue-folder rendering, clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47992325154). These checks do not establish visual, picker or physical monitor acceptance.
+
+
+## 2026-12-07 — Explorer-style interactions
+User requested swatch-only color editing, high-resolution shortcut icons, eight Windows view choices, right-click item menus and a Windows icon catalog plus custom source. Source 123485a5e951f579e67d615b6a121f2666758a55 implements these on feature/fm-000-foundation. Windows icon selection uses the standard Change Icon dialog with imageres.dll and native Browse for other libraries; custom image selection remains separate. Resources persist as a validated path/index reference.
+
+Shell icons are requested at view/DPI size through IShellItemImageFactory, with fallback; blue-folder artwork is 512px. Views are per-pane; the preference stores only the default mode, never browsing history. Details provides metadata/sort headers. Single-click selects; double-click/Enter opens through Windows/default apps. Native classic Shell item menus forward owner-draw/submenu messages; rename is a no-overwrite, same-parent prompt. Application tab commands are suppressed around menus/dialogs.
+
+Local 119 checks pass, zero warnings/errors, including native icon/menu-creation and rename safety checks. TESTING.md records final CI and template-probe results. Interactive menu invocation, swatch/picker behavior and layout still need user review. Native menus are classic Show more options, not the Windows 11 compact UI; full multi-selection/column manipulation/undo parity is unfinished. Keep main unchanged, original Logo preserved and OneDrive cleanup unapproved. Update the local D: checkout with the existing Resume-Local.ps1 helper after closing Sector.
+
+
+Windows CI passed for source 123485a5e951f579e67d615b6a121f2666758a55: full WinUI compilation, all 119 core checks, launch smoke, custom PNG/photo/blue-folder rendering, all eight view templates and swatch-dialog construction, clean close and fresh window placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47996771976). Native menu/picker interaction and visual parity remain pending; no native command was invoked by automated tests.

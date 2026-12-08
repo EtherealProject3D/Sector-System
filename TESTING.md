@@ -152,3 +152,20 @@ Desktop automation remains unavailable; compile/launch and service probes do not
 
 
 Windows CI passed for source 82b0bdf9d89730ecd04829e509c028552c8f018f: full WinUI compilation, all 107 core checks, launch smoke, actual custom PNG/photo preview/Sector blue-folder rendering, clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47992325154). These checks do not establish visual, picker or physical monitor acceptance.
+
+
+## Explorer-style interaction revision — 2026-12-07
+Source 123485a5e951f579e67d615b6a121f2666758a55. Current core build passed locally with zero warnings/errors and 119 checks. New checks cover the eight view choices and relative sizes, pane/tab independence, default view persistence, Windows library reference normalization, actual file metadata, Shell image-factory results larger than 32px, resource-icon rasterization, native context-menu construction (no command invocation) and rename preservation/conflict/path confinement.
+
+The launch verification now also instantiates all eight view templates and the swatch Appearance dialog; the runtime probe must report ViewTemplates=true in addition to real PNG/photo/blue-folder results. Source artwork remains unchanged; the derived blue-folder PNG is now 512px for high-DPI/extra-large views.
+
+Manual review still required:
+- Each color row is a swatch: click, choose a color, reset that role, Cancel and Save/restart. Appearance Save must preserve the chosen default view.
+- Sidebar folders > Windows icons opens the standard Windows Change Icon dialog, showing the current library's icons; Browse selects other Windows libraries or ICO files. Custom image remains separate. Cancel keeps the draft icon; Save/restart retains a resource index or custom image. Reset restores the default.
+- Compare .lnk/.exe/file-association icons at 150% and extra-large view with Explorer; high-resolution sources should be used where the provider supplies them. Legacy artwork may still have limited resolution.
+- Check Extra large/Large/Medium/Small icons, top-to-bottom List, Details, Tiles and Content per pane; views must remain independent through dual-pane/tab changes, and the selected default should apply to new panes/relaunch. Check Details columns, size/date/type, sorting and horizontal scrolling at narrow widths.
+- Double-click or Enter opens a folder/file/shortcut; a single click selects. Right-click and Shift+F10 open a real classic Windows Shell item menu. Background right-click offers view choices. Exercise native actions and rename on disposable test items; verify rename Cancel, invalid input and existing-name conflict handling. No native command was invoked by automated tests.
+- Native item menus are the classic Show more options surface, not Windows 11's compact menu. Multi-selection command aggregation, reorderable/resizable Details columns and application-wide undo for Sector's rename prompt are not yet parity claims. View names/layout support does not establish full Explorer feature parity.
+
+
+Windows CI passed for source 123485a5e951f579e67d615b6a121f2666758a55: full WinUI compilation, all 119 core checks, launch smoke, custom PNG/photo/blue-folder rendering, all eight view templates and swatch-dialog construction, clean close and fresh window placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47996771976). Native menu/picker interaction and visual parity remain pending; no native command was invoked by automated tests.

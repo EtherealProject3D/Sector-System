@@ -16,6 +16,8 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 | FM-008 | Appearance, custom shortcut icons and blue generic folders | Implemented; persistent palette/mode/icon options and cropped derivatives; visual acceptance pending |
 | FM-009 | Local photo thumbnails and icon-grid view | Implemented; asynchronous previews and fallback, optional compact list; local image/provider acceptance pending |
 
+| FM-010 | Explorer-style item views, native item menus and opening | Eight views, Details metadata/sort, classic Shell menus, guarded rename and double-click/Enter opening implemented; native/visual acceptance pending |
+
 ## v0.1.0 target
 Native window/icon/system themes, drives, sidebar, address bar, basic browsing, independent tabs, single/dual panes and settings persistence. Initial distribution unpackaged. Version number in the project is a development target, not release evidence.
 
@@ -33,3 +35,6 @@ User confirmed basic folder browsing, independent tabs and single/dual-pane beha
 
 ## Explorer-familiar revision — 2026-12-07
 FM-002 now means drives-only This PC with responsive capacity cards; Known Folder/custom shortcuts are sidebar-only by explicit user correction. Native Windows Shell icons and compact tab/navigation chrome are implemented on the feature branch. Updated interactive review remains pending; historical dashboard-folder acceptance statements are superseded.
+
+## Explorer parity boundaries
+The user wants Explorer familiarity with Sector's optional theme/blue-folder differences. Current work adds familiar view choices and actual classic Shell item menus; it does not establish Windows 11 compact-menu, multi-selection command, column manipulation or full undo parity. Track remaining interactions explicitly instead of describing the app as an exact Explorer clone.

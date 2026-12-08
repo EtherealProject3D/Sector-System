@@ -22,7 +22,7 @@
 | D-017 | Custom shortcut removal changes configuration only; Windows Known Folders stay in the catalog and can be hidden. Follow Windows resets only location mode/path, preserving name/order/visibility | Approved customization scope and independent settings constraint |
 | D-018 | Syntactically valid absolute paths can remain saved while unavailable; resolve Windows folder metadata without directory verification and report access failures when opening | Missing/disconnected-location support |
 
-No original paths are moved or rewritten by the application. Original Local is a computed profile-relative path and does not assert that the directory exists. Missing or inaccessible folders produce navigation errors. No file mutation operations are included in this foundation.
+No original paths are moved or rewritten by the application. Original Local is a computed profile-relative path and does not assert that the directory exists. Missing or inaccessible folders produce navigation errors. No file mutation operations were included in the initial foundation. The later explicit Explorer-interaction request adds user-selected native Shell commands and guarded rename; see D-031.
 
 
 ## 2026-12-07 — screenshot-driven UI direction
@@ -38,3 +38,11 @@ No original paths are moved or rewritten by the application. Original Local is a
 - D-025: Crop transparent padding only in derived brand assets, preserving source aspect ratio and original Logo bytes.
 - D-026: Offer persistent System/Light/Dark and accent/window/sidebar/text colors, with reset, detached drafts, validation and save-failure rollback. Do not modify Windows colors.
 - D-027: Add an optional photo icon-grid view with asynchronous local previews, bounded transient caching, stale-result guards and icon fallback. Do not hydrate offline/recall-only cloud placeholders. File-content opening/editing remains a later milestone.
+
+
+## 2026-12-07 — Explorer familiarity direction
+- D-028: Replace raw color-entry rows/separate role picker with one color swatch per role and an attached picker; retain draft isolation, reset and save validation.
+- D-029: Request Windows/provider icon artwork at view/DPI size. Do not enlarge a 32px icon when a higher-resolution Shell image is available; retain fallback and acknowledge source-resolution limits.
+- D-030: Support the familiar eight Windows view names/layouts independently per pane; persist only the default view for new panes. Photo-preview preference is independent of layout.
+- D-031: Provide actual classic Windows Shell item menus, safe same-parent/no-overwrite rename, and Explorer-style single-click selection/double-click or Enter opening. Native commands execute only on explicit user selection; automated menu tests must not invoke commands. This expands the original browse-only foundation scope.
+- D-032: Use Windows' native Change Icon dialog for resource-library choices and keep a custom-image option. Windows icon libraries are referenced locally, not copied into the repository; system associations and Explorer icons remain unchanged.
