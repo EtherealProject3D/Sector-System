@@ -20,7 +20,15 @@ try {
             Where-Object FullName -Match 'Debug' | Select-Object -First 1
         if (!$exe) { throw 'Build output executable not found.' }
         $launchStarted = [DateTime]::UtcNow
-        $process = Start-Process -FilePath $exe.FullName -PassThru
+        $previewReport = $null
+        $previousPreviewReport = $env:SECTOR_VERIFY_PREVIEWS
+        try {
+            if ($CloseAfterSmokeTest) {
+                $previewReport = Join-Path ([IO.Path]::GetTempPath()) ('SectorSystem-Preview-' + [guid]::NewGuid().ToString('N') + '.json')
+                $env:SECTOR_VERIFY_PREVIEWS = $previewReport
+            }
+            $process = Start-Process -FilePath $exe.FullName -PassThru
+        } finally { $env:SECTOR_VERIFY_PREVIEWS = $previousPreviewReport }
         Start-Sleep -Seconds 3
         if ($process.HasExited) { throw "Application exited during startup: $($process.ExitCode)" }
         $process.Refresh()
@@ -30,11 +38,25 @@ try {
         }
         Write-Host "Launch smoke passed: process $($process.Id), window handle $($process.MainWindowHandle)."
         if ($CloseAfterSmokeTest) {
+            $deadline = [DateTime]::UtcNow.AddSeconds(20)
+            while (!(Test-Path -LiteralPath $previewReport) -and !$process.HasExited -and [DateTime]::UtcNow -lt $deadline) {
+                Start-Sleep -Milliseconds 250
+            }
+            $previewPassed = $false
+            if (Test-Path -LiteralPath $previewReport) {
+                try {
+                    $preview = Get-Content -LiteralPath $previewReport -Raw | ConvertFrom-Json
+                    $previewPassed = $preview.CustomPng -eq $true -and $preview.PhotoThumbnail -eq $true -and $preview.BlueFolder -eq $true
+                    Write-Host ('Preview smoke report: ' + ($preview | ConvertTo-Json -Compress))
+                } finally { [IO.File]::Delete($previewReport) }
+            }
             $null = $process.CloseMainWindow()
             if (!$process.WaitForExit(5000)) {
                 Stop-Process -Id $process.Id
                 throw 'Application did not close cleanly; settings persistence is unverified.'
             }
+            if (!$previewPassed) { throw 'Custom PNG, photo thumbnail or blue generic-folder rendering smoke failed.' }
+            Write-Host 'Preview smoke passed: custom PNG, real photo thumbnail and Sector blue generic folder.'
             $settingsPath = Join-Path $env:LOCALAPPDATA 'SectorSystem/settings.json'
             if (!(Test-Path -LiteralPath $settingsPath)) { throw 'Application did not write settings on close.' }
             if ((Get-Item -LiteralPath $settingsPath).LastWriteTimeUtc -lt $launchStarted.AddSeconds(-1)) {

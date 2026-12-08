@@ -21,10 +21,18 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     public string Location
     {
         get => location;
-        private set { if (Set(ref location, value)) { Notify(nameof(IsThisPc)); Notify(nameof(IsFileSystem)); } }
+        private set { if (Set(ref location, value)) { Notify(nameof(IsThisPc)); Notify(nameof(IsFileSystem)); Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
     }
     public bool IsThisPc => Location == FileSystemBrowser.ThisPc;
     public bool IsFileSystem => !IsThisPc;
+    private bool photoThumbnails = true;
+    public bool PhotoThumbnails
+    {
+        get => photoThumbnails;
+        set { if (Set(ref photoThumbnails, value)) { Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
+    }
+    public bool IsPhotoView => IsFileSystem && PhotoThumbnails;
+    public bool IsDetailsView => IsFileSystem && !PhotoThumbnails;
     public string Message { get => message; private set => Set(ref message, value); }
     public bool IsBusy
     {

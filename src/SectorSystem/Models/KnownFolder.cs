@@ -11,10 +11,11 @@ public sealed class KnownFolder : ObservableObject
     public string CustomPath { get; set; } = "";
     public bool Visible { get => visible; set => Set(ref visible, value); }
     public bool IsCustomShortcut { get; set; }
+    public string IconPath { get; set; } = "";
     public KnownFolder Clone() => new()
     {
         Name = Name, Id = Id, LocalRelativePath = LocalRelativePath, Mode = Mode,
-        CustomPath = CustomPath, Visible = Visible, IsCustomShortcut = IsCustomShortcut
+        CustomPath = CustomPath, Visible = Visible, IsCustomShortcut = IsCustomShortcut, IconPath = IconPath
     };
 }
 public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind,

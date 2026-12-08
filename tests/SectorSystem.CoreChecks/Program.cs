@@ -353,6 +353,52 @@ try
     Check(migratedCustom.IsCustomShortcut && migratedCustom.Id != Guid.Empty && migratedCustom.CustomPath == root,
         "legacy custom entries gain stable shortcut identity without changing their path");
 
+    var appearanceFile = Path.Combine(root, "appearance.json");
+    var appearanceStore = new SettingsService(appearanceFile);
+    var appearanceSettings = new AppSettings();
+    Check(appearanceSettings.Appearance.BlueFolders && appearanceSettings.Appearance.PhotoThumbnails && appearanceSettings.Appearance.Theme == ThemeMode.System,
+        "appearance defaults enable Sector folders and photo grid while following Windows theme");
+    var appearanceDraft = appearanceSettings.Appearance.Clone();
+    appearanceDraft.Theme = ThemeMode.Dark; appearanceDraft.Accent = " #4488dd "; appearanceDraft.Background = "#101820";
+    appearanceDraft.Sidebar = "#182838"; appearanceDraft.Text = "#FFFFFF"; appearanceDraft.BlueFolders = false; appearanceDraft.PhotoThumbnails = false;
+    Check(appearanceSettings.Appearance.Accent == "" && appearanceSettings.Appearance.BlueFolders, "editing or discarding appearance draft leaves live preferences untouched");
+    appearanceStore.SaveAppearance(appearanceSettings, appearanceDraft);
+    var appearanceReloaded = appearanceStore.Load();
+    Check(appearanceReloaded.Appearance.Accent == "#4488DD" && appearanceReloaded.Appearance.Theme == ThemeMode.Dark
+        && appearanceReloaded.Appearance.Background == "#101820" && appearanceReloaded.Appearance.Sidebar == "#182838"
+        && appearanceReloaded.Appearance.Text == "#FFFFFF" && !appearanceReloaded.Appearance.BlueFolders && !appearanceReloaded.Appearance.PhotoThumbnails,
+        "theme colors, folder style and photo view survive save and restart");
+    appearanceDraft.Accent = "#FFFFFF";
+    Check(appearanceSettings.Appearance.Accent == "#4488DD", "saved appearance does not retain a mutable draft reference");
+    var invalidColorRejected = false;
+    try { appearanceStore.SaveAppearance(appearanceSettings, new() { Accent = "#GG0000" }); } catch (ArgumentException) { invalidColorRejected = true; }
+    Check(invalidColorRejected && appearanceStore.Load().Appearance.Accent == "#4488DD", "invalid theme color is rejected without replacing valid preferences");
+    var oldAppearance = appearanceSettings.Appearance;
+    var appearanceFailed = false;
+    try { new SettingsService(Path.Combine(root, "one", "sample.txt", "settings.json")).SaveAppearance(appearanceSettings, new()); }
+    catch (IOException) { appearanceFailed = true; }
+    Check(appearanceFailed && ReferenceEquals(oldAppearance, appearanceSettings.Appearance), "failed appearance persistence rolls back the live theme");
+    var iconDraft = new SidebarEditor(appearanceSettings.Folders);
+    iconDraft.Items[0].IconPath = Path.Combine(root, "custom-icon.png");
+    Check(appearanceSettings.Folders[0].IconPath == "", "custom icon editing remains isolated until sidebar Save");
+    iconDraft.Commit(appearanceSettings, appearanceStore.Save);
+    Check(appearanceStore.Load().Folders[0].IconPath == Path.Combine(root, "custom-icon.png"), "missing custom icon path persists for graceful fallback and later recovery");
+    var invalidIcon = new SidebarEditor(appearanceSettings.Folders); invalidIcon.Items[0].IconPath = "relative.svg";
+    var invalidIconRejected = false;
+    try { invalidIcon.Export(); } catch (ArgumentException) { invalidIconRejected = true; }
+    Check(invalidIconRejected, "invalid or relative custom icon paths are rejected");
+    var resetIconDraft = new SidebarEditor(appearanceSettings.Folders); resetIconDraft.Items[0].IconPath = "";
+    resetIconDraft.Commit(appearanceSettings, appearanceStore.Save);
+    Check(appearanceStore.Load().Folders[0].IconPath == "", "resetting an icon preserves the shortcut and restores default icon choice");
+    Check(AppearanceSettings.IsPhoto("Picture.JPEG") && AppearanceSettings.IsPhoto("photo.heic") && !AppearanceSettings.IsPhoto("document.txt"), "photo previews are restricted to recognized image extensions");
+    using var photoPane = new PaneViewModel(); await photoPane.NavigateAsync(root);
+    Check(photoPane.IsPhotoView && !photoPane.IsDetailsView, "filesystem folders expose the photo icon grid by default");
+    photoPane.PhotoThumbnails = false;
+    Check(!photoPane.IsPhotoView && photoPane.IsDetailsView, "disabling photo previews restores compact file list without navigation");
+    await photoPane.NavigateAsync(FileSystemBrowser.ThisPc);
+    Check(!photoPane.IsPhotoView && !photoPane.IsDetailsView && photoPane.IsThisPc, "appearance settings never replace This PC drive view");
+    File.WriteAllText(appearanceFile, "{\"Appearance\":{\"Accent\":\"bad\"}}");
+    Check(appearanceStore.Load().Appearance.Accent == "" && appearanceStore.Warning is not null, "invalid saved colors recover to defaults with a visible warning");
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

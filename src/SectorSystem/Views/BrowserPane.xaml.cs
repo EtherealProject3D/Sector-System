@@ -26,7 +26,7 @@ public sealed partial class BrowserPane : UserControl
     private async void Back_Click(object sender, RoutedEventArgs e) => await ViewModel.BackAsync();
     private async void Forward_Click(object sender, RoutedEventArgs e) => await ViewModel.ForwardAsync();
     private async void Up_Click(object sender, RoutedEventArgs e) => await ViewModel.UpAsync();
-    private async void Refresh_Click(object sender, RoutedEventArgs e) => await ViewModel.RefreshAsync();
+    private async void Refresh_Click(object sender, RoutedEventArgs e) { PreviewService.Clear(); await ViewModel.RefreshAsync(); }
     private async void ThisPc_Click(object sender, RoutedEventArgs e) => await ViewModel.NavigateAsync(FileSystemBrowser.ThisPc);
     private async void Entry_Click(object sender, ItemClickEventArgs e)
     {

@@ -6,14 +6,17 @@ namespace SectorSystem.Views;
 
 public sealed class SidebarFoldersDialog : ContentDialog
 {
-    public SidebarFoldersDialog(IEnumerable<KnownFolder> current, Action<SidebarEditor> commit)
+    public SidebarFoldersDialog(IEnumerable<KnownFolder> current, Action<SidebarEditor> commit, nint windowHandle)
     {
         Title = "Sidebar folders"; PrimaryButtonText = "Save"; CloseButtonText = "Cancel";
         var editor = new SidebarEditor(current);
         var resolver = new KnownFolderService();
         var picker = new ComboBox { Header = "Folder shortcuts", ItemsSource = editor.Items, DisplayMemberPath = nameof(KnownFolder.Name) };
         var name = new TextBox { Header = "Sidebar name" };
-        var visible = new CheckBox { Content = "Show in sidebar and This PC" };
+        var visible = new CheckBox { Content = "Show in sidebar" };
+        var icon = new TextBox { Header = "Custom icon (optional)", PlaceholderText = @"C:\Icons\Documents.png" };
+        var browseIcon = new Button { Content = "Choose icon..." };
+        var resetIcon = new Button { Content = "Use default icon" };
         var mode = new ComboBox { Header = "Folder location", ItemsSource = new[] { "Follow Windows", "Original local folder", "Custom folder" } };
         var path = new TextBox { Header = "Custom folder path", PlaceholderText = @"C:\Projects or \\server\share" };
         var preview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
@@ -38,6 +41,8 @@ public sealed class SidebarFoldersDialog : ContentDialog
             loading = true;
             var item = Selected();
             name.IsEnabled = visible.IsEnabled = item is not null;
+            icon.IsEnabled = browseIcon.IsEnabled = resetIcon.IsEnabled = item is not null;
+            icon.Text = item?.IconPath ?? "";
             mode.IsEnabled = reset.IsEnabled = item is { IsCustomShortcut: false };
             remove.IsEnabled = item?.IsCustomShortcut == true;
             path.IsEnabled = item is not null && (item.IsCustomShortcut || item.Mode == FolderLocationMode.Custom);
@@ -57,6 +62,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
             item.Visible = visible.IsChecked == true;
             if (mode.SelectedIndex >= 0) item.Mode = item.IsCustomShortcut ? FolderLocationMode.Custom : (FolderLocationMode)mode.SelectedIndex;
             item.CustomPath = path.Text;
+            item.IconPath = icon.Text;
             path.IsEnabled = item.IsCustomShortcut || item.Mode == FolderLocationMode.Custom;
             error.Text = "";
             Preview();
@@ -65,6 +71,18 @@ public sealed class SidebarFoldersDialog : ContentDialog
         name.TextChanged += (_, _) => Edit();
         visible.Checked += (_, _) => Edit(); visible.Unchecked += (_, _) => Edit();
         mode.SelectionChanged += (_, _) => Edit(); path.TextChanged += (_, _) => Edit();
+        icon.TextChanged += (_, _) => Edit();
+        resetIcon.Click += (_, _) => icon.Text = "";
+        browseIcon.Click += async (_, _) =>
+        {
+            var selected = Selected();
+            if (selected is null) return;
+            var filePicker = new Windows.Storage.Pickers.FileOpenPicker();
+            WinRT.Interop.InitializeWithWindow.Initialize(filePicker, windowHandle);
+            foreach (var extension in new[] { ".png", ".jpg", ".jpeg", ".bmp", ".ico" }) filePicker.FileTypeFilter.Add(extension);
+            var file = await filePicker.PickSingleFileAsync();
+            if (file is not null && ReferenceEquals(selected, Selected())) icon.Text = file.Path;
+        };
         add.Click += (_, _) =>
         {
             picker.SelectedItem = editor.AddCustom();
@@ -87,7 +105,9 @@ public sealed class SidebarFoldersDialog : ContentDialog
         var note = new TextBlock { Text = "Removing a custom shortcut keeps its files. Hide Windows Known Folders with the visibility option. Missing or disconnected locations may stay saved.",
             TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
         var panel = new StackPanel { Spacing = 10 };
-        foreach (var control in new UIElement[] { picker, actions, type, name, visible, ordering, mode, path, preview, reset, note, error })
+        var iconActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        iconActions.Children.Add(browseIcon); iconActions.Children.Add(resetIcon);
+        foreach (var control in new UIElement[] { picker, actions, type, name, visible, ordering, icon, iconActions, mode, path, preview, reset, note, error })
             panel.Children.Add(control);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         picker.SelectedIndex = editor.Items.Count > 0 ? 0 : -1;

@@ -47,6 +47,7 @@ public sealed class SidebarEditor
                 throw new ArgumentException($"'{entry.Name}' is a custom shortcut and needs a custom folder path.");
             var copy = entry.Clone();
             copy.Name = copy.Name.Trim();
+            copy.IconPath = AppearanceSettings.IconFile(copy.IconPath);
             if (copy.Mode == FolderLocationMode.Custom)
             {
                 if (!StartupPolicy.TryNormalizeFolder(copy.CustomPath, out var normalized))

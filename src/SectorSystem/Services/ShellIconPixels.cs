@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 namespace SectorSystem.Services;
 public static class ShellIconPixels
 {
-    public static byte[]? Read(string path, bool directory)
+    public static byte[]? Read(string path, bool directory, bool attributesOnly = false)
     {
         var com = CoInitializeEx(0, 2);
         nint icon = 0, dc = 0, dib = 0, previous = 0, item = 0;
@@ -15,7 +15,7 @@ public static class ShellIconPixels
                 if (SHParseDisplayName("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 0, out item, 0, out _) < 0) return null;
                 SHGetFileInfoPidl(item, 0, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | 8);
             }
-            else if (SHGetFileInfo(path, 0, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag) == 0)
+            else if (SHGetFileInfo(path, directory ? 0x10u : 0x80u, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | (attributesOnly ? 0x10u : 0)) == 0)
                 SHGetFileInfo(path, directory ? 0x10u : 0x80u, ref info,
                     (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | 0x10);
             icon = info.Icon;

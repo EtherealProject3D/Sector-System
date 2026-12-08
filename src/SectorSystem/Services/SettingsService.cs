@@ -9,6 +9,7 @@ public sealed class AppSettings
     public string StartupFolder { get; set; } = "";
     public bool RememberWindow { get; set; } = true;
     public WindowPlacement? Window { get; set; }
+    public AppearanceSettings Appearance { get; set; } = new();
 }
 public sealed class SettingsService
 {
@@ -26,6 +27,8 @@ public sealed class SettingsService
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path))
                 ?? throw new JsonException("Settings document is null.");
             var repaired = false;
+            try { settings.Appearance = (settings.Appearance ?? throw new ArgumentException()).Normalize(); }
+            catch (ArgumentException) { settings.Appearance = new(); repaired = true; }
             if (!Enum.IsDefined(settings.Startup)) { settings.Startup = StartupMode.ThisPc; repaired = true; }
             if (settings.Folders is null) { settings.Folders = KnownFolderService.Defaults(); repaired = true; }
             else if (settings.Folders.Any(f => f is null)) { settings.Folders = settings.Folders.Where(f => f is not null).ToList(); repaired = true; }
@@ -46,6 +49,8 @@ public sealed class SettingsService
                 if (!Enum.IsDefined(folder.Mode)) { folder.Mode = FolderLocationMode.FollowWindows; repaired = true; }
                 if (string.IsNullOrWhiteSpace(folder.Name)) { folder.Name = folder.IsCustomShortcut ? "Custom folder" : "Folder"; repaired = true; }
                 folder.CustomPath ??= ""; folder.LocalRelativePath ??= "";
+                try { folder.IconPath = AppearanceSettings.IconFile(folder.IconPath); }
+                catch (ArgumentException) { folder.IconPath = ""; repaired = true; }
                 folders.Add(folder);
             }
             settings.Folders = folders;
@@ -65,6 +70,14 @@ public sealed class SettingsService
             preserveExistingOnSave = true;
             return new();
         }
+    }
+    public void SaveAppearance(AppSettings settings, AppearanceSettings draft)
+    {
+        var replacement = draft.Normalize();
+        var previous = settings.Appearance;
+        settings.Appearance = replacement;
+        try { Save(settings); }
+        catch { settings.Appearance = previous; throw; }
     }
     public void Save(AppSettings settings)
     {

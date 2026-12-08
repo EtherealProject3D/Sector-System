@@ -18,9 +18,12 @@ public sealed partial class MainWindow : Window
     private bool dialogOpen;
     private readonly WindowStateService windowState;
     private bool closingSettingsSaved;
+    private List<LocationItem> sidebarLocations = [];
+    private sealed record LocationGroup(string Name, List<LocationItem> Items);
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
     private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null)
     {
+        public string CustomIcon => Folder?.IconPath ?? "";
         public string IconPath
         {
             get
@@ -41,10 +44,11 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop();
-        Root.ActualThemeChanged += (_, _) => UpdateNativeTheme();
+        Root.ActualThemeChanged += (_, _) => { UpdateNativeTheme(); if (settings is not null) ApplyThemeColors(); };
         UpdateNativeTheme();
         settings = settingsService.Load();
-        Status.Text = settingsService.Warning ?? "Sector System 0.1.0 - development foundation";
+        ApplyAppearance();
+        Status.Text = settingsService.Warning ?? "Ready";
         try { AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "SectorSystem.ico")); }
         catch (Exception ex) when (ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException)
         { Status.Text = "Application icon could not be loaded: " + ex.Message; }
@@ -54,7 +58,7 @@ public sealed partial class MainWindow : Window
         AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.BackAsync() ?? Task.CompletedTask);
         AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.ForwardAsync() ?? Task.CompletedTask);
         AddShortcut(VirtualKey.Up, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.UpAsync() ?? Task.CompletedTask);
-        AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, () => SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask);
+        AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, () => { PreviewService.Clear(); return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask; });
         AddShortcut(VirtualKey.L, VirtualKeyModifiers.Control, () =>
         {
             if (SelectedTab is { } model && paneViews.TryGetValue(model, out var views))
@@ -83,18 +87,54 @@ public sealed partial class MainWindow : Window
     }
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(nint window, uint attribute, ref int value, int size);
+    private void ApplyAppearance()
+    {
+        Root.RequestedTheme = settings.Appearance.Theme switch { ThemeMode.Light => ElementTheme.Light, ThemeMode.Dark => ElementTheme.Dark, _ => ElementTheme.Default };
+        ApplyThemeColors();
+        ShellIcon.Configure(settings.Appearance);
+        foreach (var tab in paneViews.Keys) tab.Left.PhotoThumbnails = tab.Right.PhotoThumbnails = settings.Appearance.PhotoThumbnails;
+    }
+    private void ApplyThemeColors()
+    {
+        var appearance = settings.Appearance;
+        var dark = Root.ActualTheme == ElementTheme.Dark;
+        void Brush(string key, string color) => ((SolidColorBrush)Application.Current.Resources[key]).Color = AppearanceDialog.Parse(color);
+        Brush("SectorBackgroundBrush", appearance.Background == "" ? dark ? "#202020" : "#FAFAFA" : appearance.Background);
+        Brush("SectorSidebarBrush", appearance.Sidebar == "" ? dark ? "#191919" : "#F0F0F0" : appearance.Sidebar);
+        Brush("SectorBorderBrush", dark ? "#454545" : "#CCCCCC");
+        Brush("SectorTextBrush", appearance.Text == "" ? dark ? "#F3F3F3" : "#202020" : appearance.Text);
+        var accent = (SolidColorBrush)Application.Current.Resources["SectorAccentBrush"];
+        accent.Color = appearance.Accent == "" ? new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent) : AppearanceDialog.Parse(appearance.Accent);
+        foreach (var key in new[] { "ListViewItemSelectionIndicatorBrush", "AccentFillColorDefaultBrush", "SystemControlHighlightAccentBrush" }) Root.Resources[key] = accent;
+    }
+    private async void Appearance_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new AppearanceDialog(settings.Appearance, appearance =>
+        {
+            windowState.CaptureSafely();
+            settingsService.SaveAppearance(settings, appearance);
+            ApplyAppearance();
+        }) { XamlRoot = Root.XamlRoot };
+        dialogOpen = true;
+        try { await dialog.ShowAsync(); }
+        finally { dialogOpen = false; }
+    }
     private void RefreshSidebar()
     {
         var locations = new List<LocationItem> { new(FileSystemBrowser.ThisPc, FileSystemBrowser.ThisPc) };
         locations.AddRange(settings.Folders.Where(f => f.Visible).Select(f => new LocationItem(f.Name, Folder: f)));
         locations.AddRange(DriveInfo.GetDrives().Select(d => new LocationItem(d.Name, d.Name)));
-        Sidebar.ItemsSource = locations;
+        sidebarLocations = locations;
+        var groups = new[] { new LocationGroup("Browse", locations.Take(1).ToList()),
+            new LocationGroup("Quick access", locations.Where(item => item.Folder is not null).ToList()),
+            new LocationGroup("Drives", locations.Where(item => item.Folder is null && item.Path != FileSystemBrowser.ThisPc).ToList()) };
+        Sidebar.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true, ItemsPath = new PropertyPath("Items") }.View;
         SyncSidebar();
     }
     private void SyncSidebar()
     {
         var path = SelectedTab?.ActivePane.Location;
-        Sidebar.SelectedItem = (Sidebar.ItemsSource as IEnumerable<LocationItem>)?.FirstOrDefault(item =>
+        Sidebar.SelectedItem = sidebarLocations.FirstOrDefault(item =>
         {
             try
             {
@@ -120,6 +160,7 @@ public sealed partial class MainWindow : Window
     {
         var model = new TabViewModel()
             { DualPane = settings.DualPane };
+        model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = settings.Appearance.PhotoThumbnails;
         var item = new TabViewItem { Tag = model };
         model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
         model.PropertyChanged += TabStateChanged;
@@ -138,7 +179,7 @@ public sealed partial class MainWindow : Window
     }
     private Grid MakePanes(TabViewModel model)
     {
-        var grid = new Grid();
+        var grid = new Grid { ColumnSpacing = 1, Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SectorBorderBrush"] };
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new() { Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0) });
         var left = new BrowserPane(model.Left);
@@ -238,7 +279,7 @@ public sealed partial class MainWindow : Window
         {
             windowState.CaptureSafely();
             editor.Commit(settings, settingsService.Save);
-        }) { XamlRoot = Root.XamlRoot };
+        }, WinRT.Interop.WindowNative.GetWindowHandle(this)) { XamlRoot = Root.XamlRoot };
         ContentDialogResult result;
         dialogOpen = true;
         try { result = await dialog.ShowAsync(); }
