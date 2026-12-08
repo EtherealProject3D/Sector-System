@@ -4,9 +4,9 @@ Set-StrictMode -Version Latest
 $root = 'D:\Chat-GPT\Sector System'
 $branch = 'feature/fm-000-foundation'
 $remote = 'https://github.com/EtherealProject3D/Sector-System.git'
-function Git {
+function Invoke-SectorGit {
     param([string[]]$GitArguments)
-    & git -C $root @GitArguments
+    & $gitExe -C $root @GitArguments
     if ($LASTEXITCODE -ne 0) { throw "Git failed: $($GitArguments -join ' ')" }
 }
 function Assert-PlainPath([string]$Path) {
@@ -44,7 +44,7 @@ function Assert-Logo($Before) {
         if ($found.Count -ne 1 -or $found[0].Hash -ne $file.Hash) { throw "Logo changed: $($file.Path)" }
     }
 }
-Get-Command git -ErrorAction Stop | Out-Null
+$gitExe = (Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 Get-Command dotnet -ErrorAction Stop | Out-Null
 Assert-PlainPath $root
 $before = @(LogoHashes)
@@ -52,9 +52,9 @@ if (!$before.Count) { throw 'No original logo files found.' }
 $hasGit = Test-Path -LiteralPath (Join-Path $root '.git')
 if ($hasGit) {
     Assert-PlainPath (Join-Path $root '.git')
-    $origin = Git -GitArguments @('remote','get-url','origin')
+    $origin = Invoke-SectorGit -GitArguments @('remote','get-url','origin')
     if ($origin.TrimEnd('/') -notin @($remote,$remote.Substring(0,$remote.Length-4))) { throw 'Unexpected origin; no changes made.' }
-    $tracked = @(Git -GitArguments @('status','--porcelain','--untracked-files=no'))
+    $tracked = @(Invoke-SectorGit -GitArguments @('status','--porcelain','--untracked-files=no'))
     if ($tracked.Count) { throw 'Tracked work is present. Preserve and reconcile it before continuing.' }
 } else {
     $other = @(Get-ChildItem -LiteralPath $root -Force | Where-Object Name -NE 'Logo')
@@ -68,22 +68,22 @@ $log = Join-Path $env:TEMP ('Sector-Resume-' + (Get-Date -Format 'yyyyMMdd-HHmms
 Start-Transcript -LiteralPath $log | Out-Null
 try {
     if (!$hasGit) {
-        Git -GitArguments @('init','--initial-branch=dev')
-        Git -GitArguments @('remote','add','origin',$remote)
+        Invoke-SectorGit -GitArguments @('init','--initial-branch=dev')
+        Invoke-SectorGit -GitArguments @('remote','add','origin',$remote)
     }
-    Git -GitArguments @('fetch','origin')
+    Invoke-SectorGit -GitArguments @('fetch','origin')
     # Never allow checkout to replace any original Logo entry.
-    $remoteLogo = @(Git -GitArguments @('ls-tree','-r','--name-only',"origin/$branch",'--','Logo'))
+    $remoteLogo = @(Invoke-SectorGit -GitArguments @('ls-tree','-r','--name-only',"origin/$branch",'--','Logo'))
     if ($remoteLogo.Count) { throw 'Remote branch contains Logo assets; reconcile them explicitly before checkout.' }
-    & git -C $root show-ref --verify --quiet "refs/heads/$branch"
+    & $gitExe -C $root show-ref --verify --quiet "refs/heads/$branch"
     $branchExists = $LASTEXITCODE
-    if ($branchExists -eq 0) { Git -GitArguments @('checkout',$branch) }
-    elseif ($branchExists -eq 1) { Git -GitArguments @('checkout','--track','-b',$branch,"origin/$branch") }
+    if ($branchExists -eq 0) { Invoke-SectorGit -GitArguments @('checkout',$branch) }
+    elseif ($branchExists -eq 1) { Invoke-SectorGit -GitArguments @('checkout','--track','-b',$branch,"origin/$branch") }
     else { throw 'Unable to inspect local branches.' }
-    Git -GitArguments @('merge','--ff-only',"origin/$branch")
+    Invoke-SectorGit -GitArguments @('merge','--ff-only',"origin/$branch")
     Assert-Logo $before
     Write-Host 'Using existing foundation commit:'
-    Git -GitArguments @('rev-parse','HEAD')
+    Invoke-SectorGit -GitArguments @('rev-parse','HEAD')
     & (Join-Path $root 'scripts\Verify.ps1') -Launch
     Assert-Logo $before
     Write-Host 'Build and launch completed. Test tabs, navigation, dual panes and settings in the visible window.'
@@ -92,3 +92,4 @@ try {
     Stop-Transcript | Out-Null
     Write-Host "Setup/build log: $log"
 }
+

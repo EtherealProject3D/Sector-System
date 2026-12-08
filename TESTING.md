@@ -92,3 +92,7 @@ Interactive checks after maintenance:
 - Current-source `dotnet build tests/SectorSystem.CoreChecks --no-restore` passed, zero warnings/errors; executing its newly rebuilt DLL passed all 87 checks.
 - `scripts/Verify.ps1 -Launch` failed at restore: access denied to the user's roaming NuGet configuration. No local WinUI compile/launch or interactive result is established.
 - The resume script's mutation/build path still needs local execution outside the session restriction. It preserves tracked work and original Logo, uses fast-forward Git updates, and leaves the visible application open for the manual matrix above.
+
+
+## Resume helper recursion correction
+The initial local setup failed before Git initialization: PowerShell resolved `git` to the case-insensitive `Git` function and recursed. Renamed the helper to Invoke-SectorGit and resolve the first git.exe application explicitly for every native call. Windows PowerShell 5.1 fixture verification passed for actual Git initialization, array argument forwarding, branch/status queries and nonzero-exit propagation. Read-only D: preflight passed again; original logos unchanged. Complete local restore/build/launch remains pending.
