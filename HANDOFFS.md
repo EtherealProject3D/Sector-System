@@ -103,3 +103,14 @@ Next: close Sector, update/build/launch through the existing workspace Resume-Lo
 
 
 Windows CI passed for source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: full WinUI compilation, 123 checks, launch, PNG/photo/blue-folder rendering, eight view templates, NavigationStress=true for 40 real directory/view recycling cycles, clean close and fresh placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47998323234). User-local crash revalidation remains pending.
+
+
+## 2026-12-07 — sidebar menus and native drag transfers
+Source 5355907c391b0ee6ac1b2dc8272760d8a824dd05. Repair navigation using named SymbolIcon values; prior XAML glyph literals were damaged. Set drive indicator/track height to 10px. Add sidebar context options and preselection of the clicked Known Folder/custom shortcut. Drive anchors can create configurable Quick access shortcuts without mutating fixed anchors.
+
+Drag payloads use deferred native StorageItems. Targets include pane backgrounds, child folders/drives and sidebar paths. Extended selection supports multiple source items. Ctrl=copy, Shift=move, same volume defaults to move and cross volume to copy. IFileOperation handles progress/cancel, keep-both collision naming and native undo recording. Preflight rejects self/overlapping/root selections and links or unavailable placeholders, before any changes. It scans folder trees on a worker; transfer execution runs on the owner STA thread. Cancellation may be partial, so review affected folders after cancellation; do not promise transaction rollback.
+
+Local 132 core checks pass with zero warnings/errors, including native copy/move, collision version retention and Git metadata preservation. Quiet fixture operations do not add to the user's native undo history. CI result is in TESTING.md, including StorageItems provider round-trip and actual rendered indicator height. Native pointer drag across Explorer/panes/sidebar, cancel/progress behavior and sidebar actions still need local review. Close Sector and use existing workspace Resume-Local.ps1 to update/build/launch D:. Main, original Logo and separate OneDrive cleanup remain unchanged/unapproved. The preceding navigation-crash mitigation still needs explicit user-local stability confirmation.
+
+
+Windows CI passed for source 5355907c391b0ee6ac1b2dc8272760d8a824dd05: full WinUI compilation, 132 checks including native copy/move/conflict/Git-metadata fixtures, launch, image/templates, 40 navigation cycles, navigation symbols, selected sidebar dialog, StorageItems drag round-trip and actual indicator heights of 10px. Clean close and fresh placement/DPI save passed. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48002450855). Physical pointer and external Explorer drag gestures remain manual acceptance.

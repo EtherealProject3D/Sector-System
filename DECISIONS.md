@@ -46,3 +46,10 @@ No original paths are moved or rewritten by the application. Original Local is a
 - D-030: Support the familiar eight Windows view names/layouts independently per pane; persist only the default view for new panes. Photo-preview preference is independent of layout.
 - D-031: Provide actual classic Windows Shell item menus, safe same-parent/no-overwrite rename, and Explorer-style single-click selection/double-click or Enter opening. Native commands execute only on explicit user selection; automated menu tests must not invoke commands. This expands the original browse-only foundation scope.
 - D-032: Use Windows' native Change Icon dialog for resource-library choices and keep a custom-image option. Windows icon libraries are referenced locally, not copied into the repository; system associations and Explorer icons remain unchanged.
+
+
+## 2026-12-07 — sidebar options and transfers
+- D-033: Use named navigation symbols instead of fragile private-use character literals; make drive track/indicator resources 10px tall.
+- D-034: Sidebar context menus edit the selected Sector shortcut, including icons, label/location/visibility/order via its options dialog. Hide/remove-custom never deletes files. Keep fixed anchors and Windows mappings unchanged.
+- D-035: Implement filesystem drag/drop using Windows StorageItems and IFileOperation. Ctrl copies, Shift moves; default follows volume boundaries. Existing destinations are preserved through keep-both incoming naming. Record native undo for user operations; quiet tests must not modify the user's undo history.
+- D-036: Preflight the full transfer selection before changes, reject recursive/overlapping/root transfers and decline reparse/offline/recall trees rather than blindly traversing or hydrating them. Native cancellation may be partial; do not advertise atomic rollback.

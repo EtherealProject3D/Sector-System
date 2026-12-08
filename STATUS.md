@@ -3,17 +3,19 @@
 Updated: 2026-12-07 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: navigation crash investigation and image-lifetime repair; v0.1.0 remains blocked on local navigation revalidation.
+Scope: navigation symbol repair, visible drive capacity bars, sidebar context options and native drag transfers; v0.1.0 remains unreleased.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
 
-## Current increment — navigation crash
-User reports a crash after browsing several folders. Windows Error Reporting confirms combase.dll / RO_E_CLOSED (0x80000013) at the reported time, with two earlier reports showing the same signature. This establishes an object-lifetime failure signature, not an exact managed source frame. No matching debugger/CLR dump analyzer was available; raw dumps remain local and were not uploaded.
+## Current increment
+User reports improving navigation but missing Back/Forward/Up icons, overly thin capacity bars, absent sidebar options menus and no drag-and-drop. The navigation XAML contained damaged private-use glyph characters from an earlier rewrite; controls now use named SymbolIcon values. Capacity bars request 10px track/indicator resources, with a runtime visual-height check.
 
-Reworked image caches to retain only CPU pixel data or bounded encoded previews, not shared live WinUI ImageSource objects. Each consumer gets its own source. Recycled controls invalidate requests before touching WinRT state, avoid updates while unloaded and contain expected disposal/cancellation/codec failures. Fatal memory/native-corruption exceptions are not suppressed. Added bounded local unexpected-error logging under LocalAppData/SectorSystem/Diagnostics; no telemetry or normal browsing history logging.
+Sidebar right-click/keyboard context menus expose Open, options for the selected shortcut, Windows-icon/reset choices, ordering, hide/remove-custom and Follow Windows. The options dialog preselects the clicked entry. Drive anchors can be added as configurable Quick access shortcuts; fixed anchors remain fixed.
 
-Local current-source core build passed with zero warnings/errors and 123 checks. The Windows launch smoke now performs 40 real folder changes/view switches over an app-owned PNG/text fixture, exercising virtualization and late image completions in addition to all prior view/image/persistence checks. Final CI evidence is in TESTING.md. User-local navigation revalidation remains required; do not declare the reported crash conclusively resolved from the HRESULT or a CI pass alone. Main remains unchanged.
+Filesystem lists support extended selection and native StorageItems drag payloads. Drops target folder/drive items, pane backgrounds and sidebar destinations. Ctrl copies, Shift moves; unmodified same-volume drops move and cross-volume drops copy. Windows IFileOperation supplies progress/cancel and records undo for real user transfers. Name collisions retain existing items and rename incoming items. Preflight runs off the UI thread, validates the full selection before transfer, rejects self/overlap/root moves and refuses reparse/unavailable-cloud trees rather than following them blindly. Cancellation can leave a partially completed native operation; no atomic rollback claim is made.
+
+Local core build passed with zero warnings/errors and 132 checks, including actual Windows file/folder copy, conflict retention, move and Git-metadata preservation on owned fixtures. CI additionally verifies native drag payload round-trip, navigation symbols, selected shortcut dialog and rendered bar height, alongside prior navigation/image stress. Pointer gestures and external Explorer interoperability remain manual acceptance checks. No original Logo or main changes.
 
 ## Implemented
 - Native WinUI 3 x64 unpackaged application with system theme resources.
@@ -43,3 +45,6 @@ Windows CI passed for source 123485a5e951f579e67d615b6a121f2666758a55: full WinU
 
 
 Windows CI passed for source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: full WinUI compilation, 123 checks, launch, PNG/photo/blue-folder rendering, eight view templates, NavigationStress=true for 40 real directory/view recycling cycles, clean close and fresh placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47998323234). User-local crash revalidation remains pending.
+
+
+Windows CI passed for source 5355907c391b0ee6ac1b2dc8272760d8a824dd05: full WinUI compilation, 132 checks including native copy/move/conflict/Git-metadata fixtures, launch, image/templates, 40 navigation cycles, navigation symbols, selected sidebar dialog, StorageItems drag round-trip and actual indicator heights of 10px. Clean close and fresh placement/DPI save passed. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48002450855). Physical pointer and external Explorer drag gestures remain manual acceptance.

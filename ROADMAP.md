@@ -18,6 +18,8 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 
 | FM-010 | Explorer-style item views, native item menus and opening | Eight views, Details metadata/sort, classic Shell menus, guarded rename and double-click/Enter opening implemented; native/visual acceptance pending |
 
+| FM-011 | Filesystem drag/drop and sidebar item options | Native copy/move engine, deferred payloads, preflight, keep-both collisions and selected shortcut context options implemented; pointer/external app acceptance pending |
+
 ## v0.1.0 target
 Native window/icon/system themes, drives, sidebar, address bar, basic browsing, independent tabs, single/dual panes and settings persistence. Initial distribution unpackaged. Version number in the project is a development target, not release evidence.
 

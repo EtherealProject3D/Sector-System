@@ -75,3 +75,12 @@
 - Add bounded local unexpected-error diagnostics and 40 actual folder/view recycling cycles to Windows smoke checks.
 - Expand core checks to 123; reported user-local crash still requires retesting.
 - Windows CI passed compilation, 123 checks and the extended 40-cycle real-navigation smoke.
+
+
+### Navigation, sidebar options and drag/drop
+- Restore navigation arrows using named Windows symbols and increase drive track/indicator thickness.
+- Add sidebar context options, selected-shortcut editing, quick icon/order/visibility actions and drive-to-Quick-access shortcuts.
+- Add extended-selection drag export and folder/pane/sidebar drop targets with Windows copy/move defaults and Ctrl/Shift modifiers.
+- Use native IFileOperation progress/cancel/undo and keep-both collision naming; preflight self/overlap/links/placeholders before changes.
+- Expand to 132 checks with actual fixture copy/move/conflict/Git preservation; add runtime drag-data, navigation-symbol and indicator-height probes.
+- Windows CI passed 132 checks, native transfer fixtures and UI probes including actual 10px drive indicators and drag payloads.

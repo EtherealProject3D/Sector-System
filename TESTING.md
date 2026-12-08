@@ -184,3 +184,22 @@ User-local confirmation remains pending: repeat the previously crashing navigati
 
 
 Windows CI passed for source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: full WinUI compilation, 123 checks, launch, PNG/photo/blue-folder rendering, eight view templates, NavigationStress=true for 40 real directory/view recycling cycles, clean close and fresh placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47998323234). User-local crash revalidation remains pending.
+
+
+## Drive bars, sidebar options and transfers — 2026-12-07
+Source 5355907c391b0ee6ac1b2dc8272760d8a824dd05. Local source build passed with zero warnings/errors and 132 core checks. Nine new checks cover default transfer effects, same-parent move/self-copy/overlap rejection, actual native copy preserving source bytes, keep-both collision behavior, directory/.git metadata copying and actual move preservation. All transfers use owned test fixtures; quiet operations disable undo-record flags and no user files are touched.
+
+WinUI runtime checks now also assert Back/Forward/Up/Refresh SymbolIcon values are present, every visible DeterminateProgressBarIndicator is at least 8 logical pixels high, a selected sidebar entry opens the matching draft, and a deferred DataPackage StorageItems provider round-trips a native file/folder pair. The 40 folder/view recycling cycles and all previous image/template/launch/persistence checks remain.
+
+Manual checks pending:
+- At 150% scaling, verify visible navigation arrows and thicker 10px capacity bars in normal/dual views.
+- Right-click or Shift+F10 a Known Folder/custom shortcut: options select that entry; icon/reset/reorder/hide work; removing a custom shortcut keeps its files. Save/Cancel and failed-save rollback still work. Fixed This PC/drive anchors retain their intended rules.
+- Drag disposable files/folders within a pane, between panes, onto a sidebar folder/drive and to/from Explorer. Ctrl copies; Shift moves; default same-volume move/cross-volume copy matches the displayed effect. Multi-selection drag should include all selected files.
+- Confirm conflicting names preserve both versions, including folders. Cancel a multi-item transfer and refresh/review partial results; native cancellation is not atomic rollback. Test unavailable destinations and link-containing folders for preflight rejection.
+- Verify source/destination listings after transfers; external drag completion refreshes the source view. Native undo is recorded for user transfers, but a Sector Ctrl+Z/background Undo interface remains outside this increment.
+- Windows blocks drag across differing process integrity levels (for example elevated Sector versus normal Explorer); use a normal user launch for interoperability checks. No OS security setting is changed by the application.
+
+No physical pointer gesture or external Explorer drop was simulated by CI. The runtime data-package check and native file-engine fixtures establish those components separately.
+
+
+Windows CI passed for source 5355907c391b0ee6ac1b2dc8272760d8a824dd05: full WinUI compilation, 132 checks including native copy/move/conflict/Git-metadata fixtures, launch, image/templates, 40 navigation cycles, navigation symbols, selected sidebar dialog, StorageItems drag round-trip and actual indicator heights of 10px. Clean close and fresh placement/DPI save passed. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48002450855). Physical pointer and external Explorer drag gestures remain manual acceptance.
