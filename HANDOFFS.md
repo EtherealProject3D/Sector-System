@@ -92,3 +92,14 @@ Local 119 checks pass, zero warnings/errors, including native icon/menu-creation
 
 
 Windows CI passed for source 123485a5e951f579e67d615b6a121f2666758a55: full WinUI compilation, all 119 core checks, launch smoke, custom PNG/photo/blue-folder rendering, all eight view templates and swatch-dialog construction, clean close and fresh window placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47996771976). Native menu/picker interaction and visual parity remain pending; no native command was invoked by automated tests.
+
+
+## 2026-12-07 — RO_E_CLOSED navigation crash
+User reports crashing after navigating several folders. WER confirms combase.dll / exception 0x80000013 at the reported crash and two earlier occurrences. Event-log queries were denied, but WER report content was readable. Local dumps exist; no suitable dump analyzer was found, and raw dumps were not uploaded. Exact managed stack/root cause is unconfirmed.
+
+Repair source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: stop caching live WinUI image objects; cache raw pixels or bounded encoded previews and construct per-consumer sources. Invalidate recycled controls before accessing their WinRT state, contain expected image disposal/cancellation errors, retain fatal-error propagation and add local unexpected-error logs. Core build passes with zero warnings/errors and 123 checks. Extended actual WinUI smoke performs 40 folder/view recycling cycles using generated text and copied app PNGs; test fixtures are retained in Temp rather than deleted while decoders may hold files. TESTING.md records final runtime evidence.
+
+Next: close Sector, update/build/launch through the existing workspace Resume-Local.ps1 helper, and have the user repeat the folders that previously crashed. If it recurs, read LocalAppData/SectorSystem/Diagnostics/crash.log alongside the latest WER report. Do not call the exact root cause proven or the user-local crash resolved until retested. Keep main stable, Logo preserved and OneDrive cleanup unapproved.
+
+
+Windows CI passed for source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: full WinUI compilation, 123 checks, launch, PNG/photo/blue-folder rendering, eight view templates, NavigationStress=true for 40 real directory/view recycling cycles, clean close and fresh placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47998323234). User-local crash revalidation remains pending.

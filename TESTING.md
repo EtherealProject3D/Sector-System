@@ -169,3 +169,18 @@ Manual review still required:
 
 
 Windows CI passed for source 123485a5e951f579e67d615b6a121f2666758a55: full WinUI compilation, all 119 core checks, launch smoke, custom PNG/photo/blue-folder rendering, all eight view templates and swatch-dialog construction, clean close and fresh window placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47996771976). Native menu/picker interaction and visual parity remain pending; no native command was invoked by automated tests.
+
+
+## Navigation crash regression — 2026-12-07
+Source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe. User-local failure: navigating several folders terminated Sector. WER signature: combase.dll / 0x80000013 (RO_E_CLOSED), matching two earlier failures. This is evidence of closed-object failure, not a managed stack identifying a single call site. Prior launch/template smoke did not exercise repeated real navigation and therefore did not establish navigation stability.
+
+Local current-source core build passed, zero warnings/errors, 123 checks. New tests verify disposal/cancellation/RO_E_CLOSED classify as recoverable image failures while OutOfMemoryException and AccessViolationException remain fatal.
+
+Image caches now store managed pixels/encoded bytes, with new WinUI sources per consumer. Unload invalidates active requests before detach/cleanup; unloaded controls are not updated. Unexpected XAML/runtime errors are logged locally without marking global unhandled exceptions handled.
+
+Extended WinUI smoke: 40 actual directory/view switches over two owned Temp subfolders, each containing 12 app-PNG copies and 12 generated text files, then restore the prior pane view/location. The fixture is intentionally retained because decoder work may still hold file handles. No user project or photo directories are part of the automated stress. The existing PNG/photo/blue-folder, eight-template, launch/clean-close and placement-save checks still run.
+
+User-local confirmation remains pending: repeat the previously crashing navigation, switch views and tabs with image folders loading, and close/reopen. If still failing, use the new local Diagnostics/crash.log plus WER/dumps to identify the exact failing call; do not infer resolution from this test alone.
+
+
+Windows CI passed for source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: full WinUI compilation, 123 checks, launch, PNG/photo/blue-folder rendering, eight view templates, NavigationStress=true for 40 real directory/view recycling cycles, clean close and fresh placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47998323234). User-local crash revalidation remains pending.

@@ -66,3 +66,12 @@
 - Add classic Windows Shell item menus, double-click/Enter default-app opening and guarded no-overwrite rename.
 - Expand to 119 core checks and runtime validation of all eight templates; no automated native menu command invocation.
 - Windows CI passed full WinUI compilation, 119 checks, all view templates, image/launch and persistence smoke.
+
+
+### Navigation crash hardening
+- Investigate confirmed Windows RO_E_CLOSED failure reports after folder navigation.
+- Replace shared WinUI image-source caches with managed pixels/encoded preview caches and per-consumer image sources.
+- Guard recycled/unloaded image controls and expected cancellation/disposal failures without swallowing fatal corruption errors.
+- Add bounded local unexpected-error diagnostics and 40 actual folder/view recycling cycles to Windows smoke checks.
+- Expand core checks to 123; reported user-local crash still requires retesting.
+- Windows CI passed compilation, 123 checks and the extended 40-cycle real-navigation smoke.

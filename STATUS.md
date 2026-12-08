@@ -3,21 +3,17 @@
 Updated: 2026-12-07 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: Explorer-style views and item interactions, native icon picker, DPI-sized icons and color swatches; v0.1.0 remains unreleased.
+Scope: navigation crash investigation and image-lifetime repair; v0.1.0 remains blocked on local navigation revalidation.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
 
-## Current increment
-User requested simpler color swatches, sharper shortcut icons, Windows-style view choices, item context menus and the Windows icon catalog with a custom-image option.
+## Current increment — navigation crash
+User reports a crash after browsing several folders. Windows Error Reporting confirms combase.dll / RO_E_CLOSED (0x80000013) at the reported time, with two earlier reports showing the same signature. This establishes an object-lifetime failure signature, not an exact managed source frame. No matching debugger/CLR dump analyzer was available; raw dumps remain local and were not uploaded.
 
-Appearance now has one clickable color swatch per role with a local color-picker flyout and per-role/default reset; no separate role selector or raw hex fields. Sidebar folders offers the native Windows Change Icon picker (imageres.dll initially, with native Browse for other libraries) plus custom PNG/JPEG/BMP/ICO files. Library path/index references persist in Sector settings only.
+Reworked image caches to retain only CPU pixel data or bounded encoded previews, not shared live WinUI ImageSource objects. Each consumer gets its own source. Recycled controls invalidate requests before touching WinRT state, avoid updates while unloaded and contain expected disposal/cancellation/codec failures. Fatal memory/native-corruption exceptions are not suppressed. Added bounded local unexpected-error logging under LocalAppData/SectorSystem/Diagnostics; no telemetry or normal browsing history logging.
 
-Icons request physical-pixel sizes using the Shell image factory instead of enlarging a fixed 32px image. PNG/photo decoding scales with the requested view and DPI; SectorFolder.png is now 512px. Icon quality is limited by the source artwork supplied by Windows/app providers.
-
-Each pane offers Extra large/Large/Medium/Small icons, List, Details, Tiles and Content. Details has Name/Date modified/Type/Size and sortable headers; the default view persists for new panes while existing panes remain independent. Opening follows Explorer-style double-click/Enter, including default-app file/shortcut opening. Item context menus use the native classic Windows Shell menu (Explorer's Show more options menu), including installed providers. Rename uses a Sector prompt with same-folder validation and no overwrites. Background right-click offers the view choices.
-
-Local core build passed with zero warnings/errors and 119 checks, including actual high-resolution icon retrieval, Windows resource icon decode, native menu creation without invoking commands and rename preservation/conflict/path checks. Updated WinUI/runtime template evidence is in TESTING.md. Native menu invocation, picker/color flyouts and visual/view acceptance need local review. Main and original Logo files remain unchanged.
+Local current-source core build passed with zero warnings/errors and 123 checks. The Windows launch smoke now performs 40 real folder changes/view switches over an app-owned PNG/text fixture, exercising virtualization and late image completions in addition to all prior view/image/persistence checks. Final CI evidence is in TESTING.md. User-local navigation revalidation remains required; do not declare the reported crash conclusively resolved from the HRESULT or a CI pass alone. Main remains unchanged.
 
 ## Implemented
 - Native WinUI 3 x64 unpackaged application with system theme resources.
@@ -44,3 +40,6 @@ Windows CI passed for source 82b0bdf9d89730ecd04829e509c028552c8f018f: full WinU
 
 
 Windows CI passed for source 123485a5e951f579e67d615b6a121f2666758a55: full WinUI compilation, all 119 core checks, launch smoke, custom PNG/photo/blue-folder rendering, all eight view templates and swatch-dialog construction, clean close and fresh window placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47996771976). Native menu/picker interaction and visual parity remain pending; no native command was invoked by automated tests.
+
+
+Windows CI passed for source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: full WinUI compilation, 123 checks, launch, PNG/photo/blue-folder rendering, eight view templates, NavigationStress=true for 40 real directory/view recycling cycles, clean close and fresh placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47998323234). User-local crash revalidation remains pending.
