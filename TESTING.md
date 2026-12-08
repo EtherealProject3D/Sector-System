@@ -313,3 +313,14 @@ The blank strip next to the controls is the Windows drag target. The caption but
 Desktop acceptance: drag in the empty strip, double-click it to maximize and restore, hover over the native maximize button for Snap Layouts, then exercise native minimize and close. Open, select and close several tabs by mouse and keyboard at narrow and maximized widths. Verify the strip, Settings and Dual pane at 150% and check margins after moving between monitors. Confirm the selected tab stays visually distinct in light and dark themes.
 
 Windows CI built and launched 636e5b0a470f5c77ae3fb8e2c3e096372978c39f and passed all 156 core checks. The rendered title-bar check verified the drag area and caption clearance at normal and narrow widths, with six tabs and selection changes. The Settings and dual-pane regressions also passed. Physical interaction with native caption buttons, Snap Layouts and the 150% desktop layout remains for local review. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48129615982)
+
+
+## SP-007 — Grouped pane commands
+
+The pane command bar now starts on the left and groups New folder, Cut/Copy/Paste, Rename/Delete, and Sort/View. WinUI moves groups into the More menu when the pane narrows, starting with Sort/View. Sort and View use the owning pane’s current state when opened. The folder background context menu offers View as a submenu, including when the toolbar button is in overflow. This PC keeps its drive cards and offers Compact spacing from View. File actions and folder view choices appear only in folder listings.
+
+The user reported SP-001 working in local use. SP-021 address bar, SP-003 active-pane indication, SP-004 Details columns, and SP-022 hidden/system visibility are the remaining Pass 1 proposals.
+
+Desktop checks: use two folders with different view and sort choices. Open the View and Sort menus in each pane, resize until More appears, and reopen both from overflow. Check the folder background View submenu at narrow width and This PC’s Compact spacing. Check pointer and keyboard access at 150%.
+
+Windows CI built and launched `b1bce1394706ad3cd3a6e9ed339047e92d3025f4` and passed all 156 core checks. The rendered command bar check verified left alignment and group separators, Sort/View in overflow with New folder still visible at 220 logical pixels, and Compact spacing on This PC. Pointer and keyboard use from the More menu at 150% remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48172670614)
