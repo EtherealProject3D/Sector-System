@@ -20,11 +20,13 @@ public partial class App : Application
             var custom = await Services.PreviewService.GetAsync(asset, false);
             var photo = await Services.PreviewService.GetAsync(asset, true);
             var blue = await Services.ShellIconService.GetAsync(AppContext.BaseDirectory, true, true);
-            File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new
+            var json = System.Text.Json.JsonSerializer.Serialize(new
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
                 BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage
-            }));
+            });
+            File.WriteAllText(report + ".tmp", json);
+            File.Move(report + ".tmp", report, true);
         }
         catch (Exception ex) { File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { Error = ex.Message })); }
     }

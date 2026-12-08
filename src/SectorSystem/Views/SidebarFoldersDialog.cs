@@ -77,11 +77,18 @@ public sealed class SidebarFoldersDialog : ContentDialog
         {
             var selected = Selected();
             if (selected is null) return;
-            var filePicker = new Windows.Storage.Pickers.FileOpenPicker();
-            WinRT.Interop.InitializeWithWindow.Initialize(filePicker, windowHandle);
-            foreach (var extension in new[] { ".png", ".jpg", ".jpeg", ".bmp", ".ico" }) filePicker.FileTypeFilter.Add(extension);
-            var file = await filePicker.PickSingleFileAsync();
-            if (file is not null && ReferenceEquals(selected, Selected())) icon.Text = file.Path;
+            browseIcon.IsEnabled = false;
+            try
+            {
+                var filePicker = new Windows.Storage.Pickers.FileOpenPicker();
+                WinRT.Interop.InitializeWithWindow.Initialize(filePicker, windowHandle);
+                foreach (var extension in new[] { ".png", ".jpg", ".jpeg", ".bmp", ".ico" }) filePicker.FileTypeFilter.Add(extension);
+                var file = await filePicker.PickSingleFileAsync();
+                if (file is not null && ReferenceEquals(selected, Selected())) icon.Text = file.Path;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
+            { error.Text = "The icon picker could not open. Enter the full image path instead. " + ex.Message; }
+            finally { browseIcon.IsEnabled = Selected() is not null; }
         };
         add.Click += (_, _) =>
         {

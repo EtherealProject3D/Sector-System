@@ -31,9 +31,16 @@ public static class PreviewService
             var bitmap = new BitmapImage { DecodePixelWidth = 160 };
             if (photo)
             {
-                using var thumbnail = await file.GetThumbnailAsync(ThumbnailMode.PicturesView, 160, ThumbnailOptions.UseCurrentScale);
-                if (thumbnail is null || thumbnail.Type != ThumbnailType.Image) return null;
-                await bitmap.SetSourceAsync(thumbnail);
+                try
+                {
+                    using var thumbnail = await file.GetThumbnailAsync(ThumbnailMode.PicturesView, 160, ThumbnailOptions.UseCurrentScale);
+                    if (thumbnail is not null && thumbnail.Type == ThumbnailType.Image)
+                    { await bitmap.SetSourceAsync(thumbnail); return bitmap; }
+                }
+                catch (Exception ex) when (ex is IOException or System.Runtime.InteropServices.COMException) { }
+                // Some Windows editions/codecs expose no Shell thumbnail provider. Decode a local image at preview size.
+                using var stream = await file.OpenReadAsync();
+                await bitmap.SetSourceAsync(stream);
             }
             else
             {
