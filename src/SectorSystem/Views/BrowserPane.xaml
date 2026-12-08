@@ -49,7 +49,7 @@
         </Button>
       </Grid>
     </Border>
-    <CommandBar x:Name="FileCommands" Grid.Row="1" HorizontalAlignment="Left" Background="Transparent"
+    <CommandBar x:Name="FileCommands" Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent"
                 IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
                 AutomationProperties.Name="Folder commands">
       <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder"

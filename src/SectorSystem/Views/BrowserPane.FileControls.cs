@@ -31,6 +31,13 @@ public sealed partial class BrowserPane
 
     private void InitializeFileControls()
     {
+        FileCommands.Loaded += (_, _) =>
+        {
+            // Keep the native bar at pane width for its overflow calculations.
+            var primary = Find<ItemsControl>(FileCommands).FirstOrDefault(item => item.Name == "PrimaryItemsControl");
+            if (primary != null) primary.HorizontalAlignment = HorizontalAlignment.Left;
+        };
+
         var views = new MenuFlyout();
         views.Opening += (_, _) => PopulateViewChoices(views.Items);
         ViewButton.Flyout = views;
@@ -66,7 +73,7 @@ public sealed partial class BrowserPane
         var start = CreateFolderButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point(0, 0));
         if (start.X > 24 || CreateFolderButton.IsInOverflow || ViewButton.IsInOverflow ||
             FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count() != 3)
-            throw new InvalidOperationException($"Command groups did not align at the pane start (x={start.X}).");
+            throw new InvalidOperationException($"Command bar layout: x={start.X}, width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, separators={FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count()}.");
 
         var originalWidth = FileCommands.MaxWidth;
         try
@@ -75,7 +82,7 @@ public sealed partial class BrowserPane
             await Task.Delay(100);
             UpdateLayout();
             if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow)
-                throw new InvalidOperationException("At narrow width, Sort and View should move into overflow before New folder.");
+                throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}.");
         }
         finally { FileCommands.MaxWidth = originalWidth; }
     }
