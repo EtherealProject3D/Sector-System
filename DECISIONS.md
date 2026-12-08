@@ -23,3 +23,9 @@
 | D-018 | Syntactically valid absolute paths can remain saved while unavailable; resolve Windows folder metadata without directory verification and report access failures when opening | Missing/disconnected-location support |
 
 No original paths are moved or rewritten by the application. Original Local is a computed profile-relative path and does not assert that the directory exists. Missing or inaccessible folders produce navigation errors. No file mutation operations are included in this foundation.
+
+
+## 2026-12-07 — screenshot-driven UI direction
+- D-019: This PC shows drives only. Known Folders and custom folder shortcuts live in the left quick-access sidebar; do not duplicate them in the main This PC view. Explicit user correction supersedes the earlier dashboard design.
+- D-020: Use the installed Windows Shell's actual folder/drive/file-association icons for familiarity with Explorer. Keep Sector's approved logo for its application identity. Fall back gracefully when a provider supplies no icon; do not redistribute Explorer asset files or change system associations.
+- D-021: Reduce duplicate chrome: one navigation/address row per pane; new-tab, dual-pane and settings controls in the tab strip; settings dialogs accessed through a menu. Preserve independent pane state and visible error behavior.

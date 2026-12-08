@@ -36,3 +36,12 @@
 - Record successful user-local WinUI build, 87 checks, visible launch and confirmed browsing/tabs/dual-pane behavior for the prior foundation.
 - Retain feature-branch status; v0.1.0 is unreleased pending updated interactive acceptance.
 - Windows CI passed full WinUI build, 87 checks and launch/clean-close/window-placement save for the branding increment.
+
+
+### Explorer-familiar browsing revision
+- Make This PC drives-only; retain Known Folders and custom shortcuts in the quick-access sidebar.
+- Use Windows Shell folder, drive, This PC and registered-file-type icons with bounded asynchronous loading and fallback.
+- Add adaptive drive cards, a compact one-row navigation/address bar, tab-strip plus/dual-pane/settings controls and a settings menu.
+- Tighten sidebar rows and follow the active Windows theme in the native title bar.
+- Update regression coverage for the revised dashboard and actual Windows icon extraction; 92 checks pass locally.
+- Windows CI passed full WinUI build, 92 checks and launch/clean-close/window-placement save.

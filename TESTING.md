@@ -115,3 +115,20 @@ Interactive review of updated build:
 
 
 Windows CI passed for source 4f6f2ac83546fb5fbc5588525d9d498366f1bbcf: full WinUI compilation, all 87 core checks, top-level-window launch smoke (process 7756, handle 131702), clean close and fresh normal-bounds/DPI settings save. [Build/launch evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47986225922). This is automated startup/persistence evidence; updated interactive review remains pending.
+
+
+## Compact UI and Windows Shell icons — 2026-12-07
+Source 2bb52d027432838523ffd2245da2b670e9bf09f6. Local current-source core compilation passed with zero warnings/errors; all 92 checks passed. Coverage now asserts drives-only This PC content, ordinary folder/file listing retention, drive/filesystem view visibility and notifications. Real Windows Shell/GDI checks returned visible 32x32 RGBA icons for This PC's PIDL, a folder, an existing .txt file and a missing .txt association fallback. XAML parsed successfully. Both original Logo hashes remain unchanged.
+
+Former tests for folders/shortcuts in This PC were replaced because the user explicitly removed those entries from that view. Sidebar configuration and Known Folder resolution tests remain. Historical sections above describe superseded builds.
+
+Interactive review after update:
+- This PC contains only the available drives, with adaptive cards; Known Folders and saved shortcuts remain accessible in the left sidebar.
+- Compare Known Folder, drive and registered-file-type icons with Explorer. On icon-provider failure, fallback remains visible and browsing remains responsive. Rapid navigation/recycled rows must not display a previous item's icon.
+- Narrow/resize and toggle dual panes: drive cards wrap to each pane, address controls remain usable, plus creates an independent tab and the dual-pane control preserves state.
+- Open Settings (gear) > Startup and window / Sidebar folders; ensure both dialogs and Ctrl+T/Ctrl+W/Ctrl+L/Alt navigation remain usable. Review Save/Cancel/restart behavior from the earlier matrix.
+- Check the title bar follows Windows light/dark mode, readable focus/selection at 150% scaling, and keyboard access through the tab-strip controls.
+
+Desktop automation remains unavailable in this environment; no new visual approval is inferred from automated launch smoke.
+
+Windows CI passed for source 2bb52d027432838523ffd2245da2b670e9bf09f6: full WinUI compilation, all 92 checks (including actual Shell icon extraction), launch smoke (process 2112, handle 131566), clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47989423205). Updated visual approval remains pending.

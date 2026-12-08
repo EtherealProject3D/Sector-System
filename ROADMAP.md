@@ -27,3 +27,6 @@ Native window/icon/system themes, drives, sidebar, address bar, basic browsing, 
 
 ## Local acceptance checkpoint — 2026-12-07
 User confirmed basic folder browsing, independent tabs and single/dual-pane behavior in the locally built foundation. Original-logo icon integration and browser polish are now implemented on the feature branch. Full acceptance for advanced navigation errors/keyboard commands, settings restart/cancel, window restoration and updated branding remains tracked in TESTING.md. No stable release is approved.
+
+## Explorer-familiar revision — 2026-12-07
+FM-002 now means drives-only This PC with responsive capacity cards; Known Folder/custom shortcuts are sidebar-only by explicit user correction. Native Windows Shell icons and compact tab/navigation chrome are implemented on the feature branch. Updated interactive review remains pending; historical dashboard-folder acceptance statements are superseded.
