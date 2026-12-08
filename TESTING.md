@@ -132,3 +132,23 @@ Interactive review after update:
 Desktop automation remains unavailable in this environment; no new visual approval is inferred from automated launch smoke.
 
 Windows CI passed for source 2bb52d027432838523ffd2245da2b670e9bf09f6: full WinUI compilation, all 92 checks (including actual Shell icon extraction), launch smoke (process 2112, handle 131566), clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47989423205). Updated visual approval remains pending.
+
+
+## Appearance, custom icons and photo previews — 2026-12-07
+Final source: 82b0bdf9d89730ecd04829e509c028552c8f018f. Local core compilation passed with zero warnings/errors and 107 checks. Added coverage for appearance defaults, detached drafts, normalized color persistence, draft reference isolation, invalid color rejection, failed-save rollback, custom icon persistence/invalid path/reset, photo extension policy, grid/list visibility and malformed preference recovery.
+
+Asset generator executed under Windows PowerShell 5.1. Visible source bounds were X=99/Y=324/1849x1400, with a two-pixel source margin and alpha threshold >8. Only derived files changed; both original hashes still match ASSETS.md. XAML XML and verification-script syntax checks passed.
+
+The WinUI launch smoke now opts into a temporary report for three real rendering-service checks: custom PNG decode, actual photo preview from a local PNG and Sector blue substitution for an ordinary folder. The temporary report is uniquely named, atomically written and deleted by the verification script. Normal app launches do not enable this probe. CI also checks all core behavior, top-level window, clean close and fresh normal-bounds/DPI settings save.
+
+Interactive acceptance pending:
+- Browse/Quick access/Drives headings and vertical/horizontal pane boundaries remain visible in light/dark themes; grouped selection follows active pane and keyboard navigation still works.
+- Sidebar folders uses "Show in sidebar" only. Set a PNG/JPEG/BMP/ICO custom icon, Save and restart; reset to default and Cancel drafts. Invalid/unavailable icon files should fall back without breaking browsing. Picker failures show an inline error and allow manual path input.
+- Appearance: System/Light/Dark; custom accent/window/sidebar/text colors; color picker, reset, Save, Cancel and restart. Save failures keep the dialog open and preserve prior live preferences. Colors affect Sector only.
+- Blue-folder option replaces ordinary Shell folders with approved blue artwork; specialized drive/Known Folder/custom Shell icons remain unless overridden. Disabling restores the native generic folder icon. Inspect taskbar/header crop at 150% scaling.
+- Open a local Pictures folder: image grid shows generated previews, names remain readable, non-images retain icons. Disable previews to restore the compact list. Rapid navigation must not show stale thumbnails; F5 clears the preview cache. Unavailable/offline/recall placeholders retain a file icon. HEIC/WebP/AVIF preview availability depends on installed Windows codecs; decode failures retain native file icons.
+
+Desktop automation remains unavailable; compile/launch and service probes do not constitute interactive visual approval.
+
+
+Windows CI passed for source 82b0bdf9d89730ecd04829e509c028552c8f018f: full WinUI compilation, all 107 core checks, launch smoke, actual custom PNG/photo preview/Sector blue-folder rendering, clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47992325154). These checks do not establish visual, picker or physical monitor acceptance.

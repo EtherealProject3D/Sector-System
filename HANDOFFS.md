@@ -70,3 +70,14 @@ User rejected Known Folder duplication in This PC and requested Explorer-familia
 Local source build passed, zero warnings/errors; all 92 checks passed, including actual native icon extraction. Full application build/launch evidence is in TESTING.md. D: remains outside session write/Git scope; close Sector and rerun the workspace scripts/Resume-Local.ps1 in normal PowerShell to fast-forward the local feature branch and build/launch. Confirm updated appearance and remaining preference/window checks locally before considering v0.1.0 acceptance or dev integration. Main stays unchanged.
 
 Windows CI passed for source 2bb52d027432838523ffd2245da2b670e9bf09f6: full WinUI compilation, all 92 checks (including actual Shell icon extraction), launch smoke (process 2112, handle 131566), clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47989423205). Updated visual approval remains pending.
+
+
+## 2026-12-07 — customization and thumbnails
+User requested separation, corrected sidebar wording, custom per-folder icons, blue ordinary folders, removal of logo padding, theme colors and photo thumbnails. Final source 82b0bdf9d89730ecd04829e509c028552c8f018f. Grouped sidebar and pane borders implemented. Settings > Appearance offers mode/colors, blue-folder option and photo icon-grid view. Settings > Sidebar folders offers an image/ICO path, chooser and default reset; label now says "Show in sidebar".
+
+Appearance and icon settings persist with validation, isolated drafts, transactional save and damaged-preference recovery. Thumbnails and custom image decode are asynchronous/bounded; stale results are ignored and unavailable placeholders are not hydrated. File icon fallback remains. Generic Windows folder pixels are compared to the native generic icon before substitution, preserving special Shell artwork. Only derived brand assets are cropped; original Logo files remain unchanged.
+
+Local 107 checks pass, zero warnings/errors. Actual WinUI build/launch, PNG/photo/blue-folder service probes and placement save evidence are in TESTING.md. Local D: Git/write access and desktop automation are still restricted. Close Sector, then run the workspace Resume-Local.ps1 in normal PowerShell to update/build/launch. Complete visual/picker/theme/thumbnail/restart acceptance before any release or main promotion. OneDrive cleanup remains separately unapproved.
+
+
+Windows CI passed for source 82b0bdf9d89730ecd04829e509c028552c8f018f: full WinUI compilation, all 107 core checks, launch smoke, actual custom PNG/photo preview/Sector blue-folder rendering, clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47992325154). These checks do not establish visual, picker or physical monitor acceptance.

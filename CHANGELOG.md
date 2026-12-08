@@ -45,3 +45,13 @@
 - Tighten sidebar rows and follow the active Windows theme in the native title bar.
 - Update regression coverage for the revised dashboard and actual Windows icon extraction; 92 checks pass locally.
 - Windows CI passed full WinUI build, 92 checks and launch/clean-close/window-placement save.
+
+
+### Appearance, icons and photo previews
+- Add grouped sidebar sections and visible sidebar/navigation/dual-pane boundaries; correct visibility label to "Show in sidebar".
+- Add per-shortcut image/ICO chooser, manual path and default reset.
+- Add System/Light/Dark and custom accent/background/sidebar/text colors, visual color picker and reset.
+- Offer blue ordinary-folder icons while retaining special Shell icons; crop padding from brand derivatives without touching originals.
+- Add photo-preview grid with local Shell thumbnail generation, decode fallback, bounded loading/cache and stale-result guards; retain compact list option and fallback icons.
+- Expand core checks to 107 and add real PNG/photo/blue-folder runtime smoke checks.
+- Windows CI passed full WinUI compilation, 107 checks, launch/persistence and actual PNG/photo/blue-folder rendering probes.

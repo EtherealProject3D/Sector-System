@@ -29,3 +29,12 @@ No original paths are moved or rewritten by the application. Original Local is a
 - D-019: This PC shows drives only. Known Folders and custom folder shortcuts live in the left quick-access sidebar; do not duplicate them in the main This PC view. Explicit user correction supersedes the earlier dashboard design.
 - D-020: Use the installed Windows Shell's actual folder/drive/file-association icons for familiarity with Explorer. Keep Sector's approved logo for its application identity. Fall back gracefully when a provider supplies no icon; do not redistribute Explorer asset files or change system associations.
 - D-021: Reduce duplicate chrome: one navigation/address row per pane; new-tab, dual-pane and settings controls in the tab strip; settings dialogs accessed through a menu. Preserve independent pane state and visible error behavior.
+
+
+## 2026-12-07 — customization approval
+- D-022: Add distinct sidebar groups and visible pane/navigation boundaries. Folder visibility applies only to the sidebar, never the drives-only This PC view.
+- D-023: Each Known Folder/custom shortcut may use a Sector-only PNG/JPEG/BMP/ICO icon override. Reset restores the app/default Shell policy; the original folder, desktop.ini, registry and Explorer icons are unchanged.
+- D-024: Offer the approved Sector blue artwork for ordinary generic folders, retaining special Windows/provider icons and explicit custom overrides. Keep a native-folder option.
+- D-025: Crop transparent padding only in derived brand assets, preserving source aspect ratio and original Logo bytes.
+- D-026: Offer persistent System/Light/Dark and accent/window/sidebar/text colors, with reset, detached drafts, validation and save-failure rollback. Do not modify Windows colors.
+- D-027: Add an optional photo icon-grid view with asynchronous local previews, bounded transient caching, stale-result guards and icon fallback. Do not hydrate offline/recall-only cloud placeholders. File-content opening/editing remains a later milestone.

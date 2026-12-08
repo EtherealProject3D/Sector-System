@@ -6,12 +6,15 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 |---|---|---|
 | FM-000 | Project initialization, branding, architecture, shared coordination, build/launch foundation | Branding integrated; prior local build/launch and basic browsing confirmed; updated UI/settings acceptance pending |
 | FM-001 | Navigation: address bar, browsing, navigation controls and error behavior | Back/Forward/Up/Refresh and per-pane history implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
-| FM-002 | This PC dashboard and drives | This PC drives/capacity/Known Folder page implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
+| FM-002 | This PC dashboard and drives | Drives-only adaptive cards implemented; Known Folder duplication removed by user request; updated interactive acceptance pending |
 | FM-003 | Configurable startup behavior | This PC/custom startup and unavailable-folder fallback implemented; CI build/59 checks/launch/save smoke passed; interactive verification pending |
 | FM-004 | Independent tabs and up to two panes | Independent history/focus, live folder titles, keyboard tab controls and preserved pane views implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
 | FM-005 | Configurable Known Folders | Custom shortcut editor, independent labels/order/visibility and Follow Windows resets implemented; CI build/87 checks/launch/save smoke passed; interactive verification pending |
 | FM-006 | Configurable sidebar | Draft-based add/rename/reorder/hide/remove folder shortcuts and offline error handling implemented; CI build/87 checks/launch/save smoke passed; interactive verification pending |
 | FM-007 | Window size, position and state persistence | DPI/monitor-safe normal bounds, maximized state and opt-out implemented; CI build/59 checks/launch/save smoke passed; interactive verification pending |
+
+| FM-008 | Appearance, custom shortcut icons and blue generic folders | Implemented; persistent palette/mode/icon options and cropped derivatives; visual acceptance pending |
+| FM-009 | Local photo thumbnails and icon-grid view | Implemented; asynchronous previews and fallback, optional compact list; local image/provider acceptance pending |
 
 ## v0.1.0 target
 Native window/icon/system themes, drives, sidebar, address bar, basic browsing, independent tabs, single/dual panes and settings persistence. Initial distribution unpackaged. Version number in the project is a development target, not release evidence.
