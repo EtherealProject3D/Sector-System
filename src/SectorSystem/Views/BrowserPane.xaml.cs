@@ -16,6 +16,7 @@ public sealed partial class BrowserPane : UserControl
     private readonly Action<bool>? modal;
     private bool descending;
     private string sort="Name";
+    private ItemView? appliedView;
     public BrowserPane(PaneViewModel model,nint owner=0,Action<ItemView>? rememberView=null,Action<bool>? modal=null)
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
@@ -56,6 +57,8 @@ public sealed partial class BrowserPane : UserControl
     }
     private void ApplyView()
     {
+        if(appliedView==ViewModel.View){SizeIconPanel();return;}
+        appliedView=ViewModel.View;
         foreach(var item in views.Items.OfType<RadioMenuFlyoutItem>())item.IsChecked=(ItemView)item.Tag==ViewModel.View;
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
         string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis'";
@@ -88,7 +91,7 @@ public sealed partial class BrowserPane : UserControl
     public void FocusAddress(){Address.Focus(FocusState.Programmatic);Address.SelectAll();}
     private void DriveGrid_SizeChanged(object sender,SizeChangedEventArgs e)=>SizeDriveCards();
     private void DriveGrid_Loaded(object sender,RoutedEventArgs e)=>SizeDriveCards();
-    private void SizeDriveCards(){if(DriveGrid.ItemsPanelRoot is ItemsWrapGrid panel){var width=Math.Max(1,DriveGrid.ActualWidth-16);panel.ItemWidth=Math.Floor(width/Math.Max(1,(int)(width/300)));}}
+    private void SizeDriveCards(){if(DriveGrid.ActualWidth>32&&DriveGrid.ItemsPanelRoot is ItemsWrapGrid panel){var width=DriveGrid.ActualWidth-16;var target=Math.Floor(width/Math.Max(1,(int)(width/300)));if(panel.ItemWidth!=target)panel.ItemWidth=target;}}
     private async void Go_Click(object sender,RoutedEventArgs e)=>await ViewModel.NavigateAsync(Address.Text);
     private async void Address_KeyDown(object sender,KeyRoutedEventArgs e){if(e.Key==Windows.System.VirtualKey.Enter){e.Handled=true;await ViewModel.NavigateAsync(Address.Text);}}
     private async void Back_Click(object sender,RoutedEventArgs e)=>await ViewModel.BackAsync();

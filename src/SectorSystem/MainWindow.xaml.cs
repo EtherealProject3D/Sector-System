@@ -14,7 +14,7 @@ public sealed partial class MainWindow : Window
     private readonly SettingsService settingsService = new();
     private readonly KnownFolderService knownFolders = new();
     private readonly AppSettings settings;
-    private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right)> paneViews = [];
+    private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout)> paneViews = [];
     private bool dialogOpen;
     private readonly WindowStateService windowState;
     private bool closingSettingsSaved;
@@ -91,6 +91,18 @@ public sealed partial class MainWindow : Window
         Root.Children.Add(fixture);
         try
         {
+            var tab=SelectedTab!;var originalDual=tab.DualPane;
+            try
+            {
+                for(var i=0;i<24;i++)
+                {
+                    DualPaneToggle.IsChecked=i%2==0;DualPane_Click(DualPaneToggle,new RoutedEventArgs());
+                    await Task.Delay(60);Root.UpdateLayout();
+                    var pair=paneViews[tab];
+                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0))throw new InvalidOperationException("Opening dual pane did not lay out its browser and sidebar.");
+                }
+            }
+            finally{DualPaneToggle.IsChecked=originalDual;DualPane_Click(DualPaneToggle,new RoutedEventArgs());}
             settings.Appearance.Accent="#117788";ApplyThemeColors();
             await model.NavigateAsync(AppContext.BaseDirectory);
             bool compact=true;
@@ -267,11 +279,11 @@ public sealed partial class MainWindow : Window
         void RememberView(ItemView view) { settings.Appearance.View = view; Save(); }
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var left = new BrowserPane(model.Left, owner, RememberView, active => dialogOpen = active);
-        var right = new BrowserPane(model.Right, owner, RememberView, active => dialogOpen = active) { Visibility = model.DualPane ? Visibility.Visible : Visibility.Collapsed };
+        var right = new BrowserPane(model.Right, owner, RememberView, active => dialogOpen = active);
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);
-        var rightLayout=new Grid {Visibility=right.Visibility};
+        var rightLayout=new Grid {Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed,MinWidth=0};
         rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(164)});
         rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         var sidebar=new ListView {Tag=model.Right,IsItemClickEnabled=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,ItemTemplate=Sidebar.ItemTemplate,AllowDrop=true,Background=(Brush)Application.Current.Resources["SectorSidebarBrush"]};
@@ -282,7 +294,7 @@ public sealed partial class MainWindow : Window
         Grid.SetColumn(right,1);rightLayout.Children.Add(sidebar);rightLayout.Children.Add(right);
         Grid.SetColumn(rightLayout, 1);
         grid.Children.Add(left); grid.Children.Add(rightLayout);
-        paneViews.Add(model, (grid, left, right));
+        paneViews.Add(model, (grid, left, right, rightLayout));
         RefreshSidebar();
         return grid;
     }
@@ -311,8 +323,7 @@ public sealed partial class MainWindow : Window
         model.DualPane = DualPaneToggle.IsChecked == true;
         settings.DualPane = model.DualPane;
         views.Layout.ColumnDefinitions[1].Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
-        views.Right.Visibility = model.DualPane ? Visibility.Visible : Visibility.Collapsed;
-        ((Grid)views.Right.Parent).Visibility=views.Right.Visibility;
+        views.RightLayout.Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed;
         if (!model.DualPane && hadRightFocus) views.Left.FocusAddress();
         Save();
     }
