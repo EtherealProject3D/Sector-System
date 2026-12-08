@@ -159,6 +159,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeTitleBar();
         statusTimer.Tick += (_, _) => { statusTimer.Stop(); Status.Text = ""; };
         Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged += ClipboardChanged;
         Tabs.Loaded+=(_,_)=>{foreach(var presenter in Descendants(Tabs).OfType<ContentPresenter>().Where(p=>p.Name=="TabContentPresenter")){presenter.HorizontalContentAlignment=HorizontalAlignment.Stretch;presenter.VerticalContentAlignment=VerticalAlignment.Stretch;}};
@@ -233,7 +234,7 @@ public sealed partial class MainWindow : Window
                     DualPaneToggle.IsChecked=i%2==0;DualPane_Click(DualPaneToggle,new RoutedEventArgs());
                     await Task.Delay(60);Root.UpdateLayout();
                     var pair=paneViews[tab];
-                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||Math.Abs(Tabs.ActualHeight+4-Root.RowDefinitions[0].ActualHeight)>2||rightSidebars[tab.Right].ActualHeight<Root.RowDefinitions[0].ActualHeight-100||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar must fill the window viewport; divider resize/snap must remain usable.");
+                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||Math.Abs(Tabs.ActualHeight-Root.RowDefinitions[0].ActualHeight)>2||rightSidebars[tab.Right].ActualHeight<Root.RowDefinitions[0].ActualHeight-100||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar must fill the window viewport; divider resize/snap must remain usable.");
                 }
             }
             finally{DualPaneToggle.IsChecked=originalDual;DualPane_Click(DualPaneToggle,new RoutedEventArgs());}
@@ -382,6 +383,7 @@ public sealed partial class MainWindow : Window
         var onAccent=(SolidColorBrush)Application.Current.Resources["SectorOnAccentBrush"];
         var color=accent.Color;
         onAccent.Color=(color.R*299+color.G*587+color.B*114)>150000?Microsoft.UI.Colors.Black:Microsoft.UI.Colors.White;
+        UpdateTitleBarColors(((SolidColorBrush)Application.Current.Resources["SectorBackgroundBrush"]).Color);
     }
     private void RefreshSidebar()
     {
@@ -432,7 +434,7 @@ public sealed partial class MainWindow : Window
         var item = new TabViewItem { Tag = model };
         model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
         model.PropertyChanged += TabStateChanged;
-        item.SetBinding(TabViewItem.HeaderProperty, new Binding { Source = model, Path = new PropertyPath(nameof(TabViewModel.Title)), Mode = BindingMode.OneWay });
+        SetTabHeader(item, model);
         item.Content = MakePanes(model);
         Tabs.TabItems.Add(item);
         Tabs.SelectedItem = item;
@@ -510,6 +512,7 @@ public sealed partial class MainWindow : Window
     }
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        UpdateTabHeaders();
         if (SelectedTab is { } model) DualPaneToggle.IsChecked = model.DualPane;
         ClipboardChanged(null, EventArgs.Empty);
         UpdateSelectionStatus();

@@ -46,7 +46,7 @@ try {
             if (Test-Path -LiteralPath $previewReport) {
                 try {
                     $preview = Get-Content -LiteralPath $previewReport -Raw | ConvertFrom-Json
-                    $previewPassed = $preview.CustomPng -eq $true -and $preview.PhotoThumbnail -eq $true -and $preview.BlueFolder -eq $true -and $preview.ViewTemplates -eq $true -and $preview.NavigationStress -eq $true -and $preview.NavigationSymbols -eq $true -and $preview.DriveBars -eq $true -and $preview.DragData -eq $true -and $preview.UiPolish -eq $true -and $preview.SettingsWindow -eq $true
+                    $previewPassed = $preview.CustomPng -eq $true -and $preview.PhotoThumbnail -eq $true -and $preview.BlueFolder -eq $true -and $preview.ViewTemplates -eq $true -and $preview.NavigationStress -eq $true -and $preview.NavigationSymbols -eq $true -and $preview.DriveBars -eq $true -and $preview.DragData -eq $true -and $preview.UiPolish -eq $true -and $preview.SettingsWindow -eq $true -and $preview.TitleBar -eq $true
                     Write-Host ('Preview smoke report: ' + ($preview | ConvertTo-Json -Compress))
                 } finally { [IO.File]::Delete($previewReport) }
             }

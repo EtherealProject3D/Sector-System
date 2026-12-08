@@ -2,15 +2,25 @@
 <Grid x:Name="Root" Background="{ThemeResource SectorBackgroundBrush}">
 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-<Border Background="{ThemeResource SectorSidebarBrush}" BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,0,1,0"><Grid Margin="8,0,8,0"><Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-<StackPanel Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center"><Image Source="ms-appx:///Assets/SectorLogo.png" Width="22" Height="22" AutomationProperties.AccessibilityView="Raw"/><TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="Sector System" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
+<Border Background="{ThemeResource SectorSidebarBrush}" BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,0,1,0"><Grid Margin="8,0,8,0"><Grid.RowDefinitions><RowDefinition Height="44" x:Name="BrandRow"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+<StackPanel x:Name="WindowBrand" Orientation="Horizontal" Spacing="8" Margin="8,0" VerticalAlignment="Center"><Image Source="ms-appx:///Assets/SectorLogo.png" Width="22" Height="22" AutomationProperties.AccessibilityView="Raw"/><TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="Sector System" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
 <ListView x:Name="Sidebar" ContextRequested="Sidebar_ContextRequested" AllowDrop="True" DragOver="Sidebar_DragOver" Drop="Sidebar_Drop" Grid.Row="1" IsItemClickEnabled="True" ItemClick="Sidebar_Click" AutomationProperties.Name="Quick access" HorizontalContentAlignment="Stretch"><ListView.GroupStyle><GroupStyle HidesIfEmpty="True"><GroupStyle.HeaderTemplate><DataTemplate><Border BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,1,0,0" Padding="8,7,0,4" Margin="4,7,4,0"><TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Name}" FontSize="12" Opacity="0.7"/></Border></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ListView.GroupStyle><ListView.ItemTemplate><DataTemplate><Grid ColumnSpacing="10" Padding="4,3" ToolTipService.ToolTip="{Binding Name}"><Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><views:ShellIcon Path="{Binding IconPath}" CustomIcon="{Binding CustomIcon}" FallbackGlyph="{Binding Glyph}" Width="22" Height="22" AutomationProperties.AccessibilityView="Raw"/><TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></Grid></DataTemplate></ListView.ItemTemplate></ListView>
 </Grid></Border>
-<TabView VerticalAlignment="Stretch" HorizontalAlignment="Stretch" x:Name="Tabs" Grid.Column="1" Margin="0,4,8,0" IsAddTabButtonVisible="True" AddTabButtonClick="Tabs_AddTabButtonClick" TabCloseRequested="Tabs_Close" SelectionChanged="Tabs_SelectionChanged">
-<TabView.TabStripFooter><StackPanel Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center">
-<ToggleButton x:Name="DualPaneToggle" Click="DualPane_Click" Padding="8" ToolTipService.ToolTip="Toggle dual pane" AutomationProperties.Name="Dual pane"><SymbolIcon Symbol="TwoPage"/></ToggleButton>
-<Button Padding="8" ToolTipService.ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings" Click="Settings_Click"><SymbolIcon Symbol="Setting"/></Button>
-</StackPanel></TabView.TabStripFooter>
+<TabView VerticalAlignment="Stretch" HorizontalAlignment="Stretch" x:Name="Tabs" Grid.Column="1" Margin="0,0,0,0" IsAddTabButtonVisible="True" AddTabButtonClick="Tabs_AddTabButtonClick" TabCloseRequested="Tabs_Close" SelectionChanged="Tabs_SelectionChanged">
+<TabView.TabStripFooter>
+  <Grid x:Name="TitleBarFooter" Height="44">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="*" MinWidth="28"/>
+      <ColumnDefinition x:Name="CaptionInset" Width="8"/>
+    </Grid.ColumnDefinitions>
+    <StackPanel x:Name="TitleBarActions" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0" VerticalAlignment="Center">
+      <ToggleButton x:Name="DualPaneToggle" Click="DualPane_Click" Padding="8" ToolTipService.ToolTip="Toggle dual pane" AutomationProperties.Name="Dual pane"><SymbolIcon Symbol="TwoPage"/></ToggleButton>
+      <Button Padding="8" ToolTipService.ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings" Click="Settings_Click"><SymbolIcon Symbol="Setting"/></Button>
+    </StackPanel>
+    <Grid x:Name="TitleDragRegion" Grid.Column="1" Background="Transparent"/>
+  </Grid>
+</TabView.TabStripFooter>
 </TabView>
 </Grid>
 <Border Grid.Row="1" BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,1,0,0" Padding="12,6">
