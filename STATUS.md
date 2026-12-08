@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: implementation on hold for UI brainstorming. See the latest HANDOFFS.md entry.
+Scope: implementation paused. SP-017 Settings window design approved and Pass 1 prepared. Awaiting “sector it.”
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -113,3 +113,6 @@ Implementation is on hold while the next chat brainstorms UI changes. Start with
 - The user confirmed the corrected dialog accents look good. The latest pass added a pane-specific file command bar, clickable breadcrumbs with Ctrl+L address editing, an active-pane status bar, consistent sidebar spacing, and a narrower right sidebar at tight widths. Changes are in MainWindow, BrowserPane, PaneViewModel, and TransferService.
 - Windows CI built and launched the latest source and passed 151 core checks and UI smoke checks. Desktop acceptance remains open for clipboard interoperability with Explorer, Delete prompts and recycling, and the layout at 150% scale on the 32:9 display. See [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48019328951) and TESTING.md.
 - For brainstorming, review the current interface before proposing changes. Useful areas to discuss are command visibility, narrow dual-pane navigation, keyboard workflows, Details column readability, and status feedback. Keep Sector’s visual identity and branch protection rules. Resume implementation only when the user requests it.
+
+
+The incoming UI polish handoff is reconciled in HANDOFFS.md and ROADMAP.md. Only SP-017 has explicit design approval. The reviewed build remains the 151-check baseline. Desktop acceptance and local checkout status still need verification before the next implementation increment.

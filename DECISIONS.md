@@ -68,3 +68,5 @@ No original paths are moved or rewritten by the application. Original Local is a
 - D-042: Override the pinned native TabView's top alignment at the control itself. Layout checks must compare pane/sidebar height to the actual window viewport, rather than only to nested parents.
 
 - File actions apply to the pane that owns the command bar. Paste uses the existing transfer engine and preserves both files on a name collision. Delete uses Windows recycling and explicit confirmation. Breadcrumbs reuse normal navigation history. Sidebar narrowing and command overflow preserve browsing space.
+
+- D-043: The user approved one separate, resizable, non-modal Settings window with independent placement, category navigation, Apply/OK/Cancel, appearance preview rollback, and a two-column shortcut editor. Implementation starts on “sector it.” The remaining SP items are roadmap proposals.

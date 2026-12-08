@@ -277,3 +277,12 @@ Breadcrumbs open ancestors in the same pane. Select the current breadcrumb, the 
 Desktop verification uses disposable files. Try copy and cut between panes and between Explorer and Sector, confirm that Paste disables for text-only clipboard content, cancel Delete, then test Recycle Bin behavior on a local drive. Check single-item rename, selection counts, sort changes, navigation through both pane paths, Ctrl+L, and command overflow at 150% Windows scaling.
 
 Windows CI built and launched c486e936d7131c7e5a25a3aabf39a7559e22966b and passed all 151 core checks and UI smoke checks, including the clipboard payload intent and the command bar’s response to selection. Live Explorer clipboard interoperability, native Delete prompts and visual review at 150% remain desktop checks. [Windows CI run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48019328951)
+
+## Pass 1 acceptance plan
+
+Use the existing Windows build and launch verification as a regression baseline. Add targeted checks as each increment lands.
+
+- **Settings:** repeat open from gear/Ctrl+comma, confirm one window and usable browser, resize/maximize/reopen and restart. Verify separate placement and Windows Snap/FancyZones at 150%. Cover Apply then Cancel, OK, title-bar close, category resets, save failure, preview in light/dark themes, and browser edits while a draft is open. Test shortcut drag, keyboard reorder, visibility, icons and all location modes.
+- **Browser chrome:** test caption buttons and drag regions while tabs remain clickable. Confirm overflow and address editing in both panes, long breadcrumbs, Ctrl+L/Enter/Escape, keyboard routing and active-pane indication at narrow, maximized and ultrawide sizes.
+- **Details and visibility:** verify right-aligned sizes and sort markers, resize/fit, reordered and hidden columns after restart, and old width migration. Test normal, hidden-only, system-only and hidden-plus-system entries, legacy junction listings, and direct access to configured hidden folders.
+- **Existing desktop checks:** use disposable files for Explorer cut/copy/paste, drag/drop, Delete confirmation and recycling. Confirm navigation and dual-pane lifecycle stability before integration.

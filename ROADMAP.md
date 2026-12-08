@@ -66,3 +66,41 @@ Next interface candidates from screenshot review include clipboard and file comm
 5. Align sidebar group separators and review padding, keyboard focus and narrow dual-pane layouts at 150% scale.
 
 The command bar, clickable breadcrumbs, combined status area and responsive sidebar pass are implemented on the foundation branch. Desktop acceptance remains open for clipboard interoperability, file confirmations and narrow layouts at 150% scale.
+
+
+## Sector polish roadmap
+
+Planning checkpoint: 2026-12-08. SP items extend the FM foundation milestones. The dedicated Settings window is an approved design decision. Other SP items are proposals. Implement incrementally after the user says “sector it.”
+
+Preserve the native Windows 11 feel, Sector branding and blue folder art, native special-folder/drive/file icons, drives-only This PC, independently navigable sidebars and panes, customizable accents, and saved per-folder views with Medium icons as the default. Keep the interface compact and check both laptop and 32:9 layouts at 150%.
+
+### Pass 1 — Interface foundation
+
+| ID | Scope | Starting point |
+|---|---|---|
+| SP-017 | Separate resizable, non-modal Settings window, Ctrl+comma, category navigation, Apply/OK/Cancel, live appearance preview with rollback, per-category defaults, separate placement, two-column shortcut editor with drag and keyboard reorder | **Design approved. First increment.** Reuse the existing draft editor, icon pickers, location modes and settings migration. |
+| SP-001 | Integrate tabs into the title bar, reduce duplicate branding, distinguish active tabs and preserve dragging, Snap and caption buttons | Native title bar and TabView already work. Verify custom drag regions and keyboard focus on Windows before removing existing chrome. |
+| SP-007 | Left-align New, Cut/Copy/Paste, Rename/Delete, Sort/View and overflow with separators | Commands already exist per pane. Move View into the command bar and preserve selection-aware enablement and overflow. |
+| SP-021 | Define the address field boundary, click blank space to edit, handle long paths, preserve ancestor crumbs and Ctrl+L/Enter/Escape | Breadcrumbs already work. Remove the pencil after equivalent pointer and keyboard access is verified. |
+| SP-003 | Add a subtle active-pane accent and align pane toolbar heights | Per-tab active pane and independent history already exist. Derive the indicator from command ownership. |
+| SP-004 | Subtle column separators with wider hit targets, aligned readable rows, numeric size alignment, clear sort indicators, reordering and header visibility menu | Details already supports widths, sorting and double-click fit. Keep behavior and use stable column IDs so widths follow columns across reorder/hide and migration. |
+| SP-022 | Separate visibility for hidden and protected operating system files, both off by default, with a warning for protected files | Filter folder listings consistently in both panes. Keep explicitly configured hidden paths such as AppData navigable. Confirm how to classify legacy junctions by attributes and never modify listed files. |
+
+### Pass 2 — Customization and visual refinement
+
+- **SP-002** Independent sidebar width and collapse state, optional icon-only collapse and folder trees, collapsible groups, consistent selection and separators, drive labels. Extend the existing automatic narrowing and shortcut configuration.
+- **SP-008** Compact, Standard and Comfortable density across lists, Details, sidebars and toolbars. Migrate the existing compact toggle and check clipping at supported DPI scales.
+- **SP-014** Accent audit, swatches, optional rounded selection and alternating Details rows, disabled and focus contrast in light and dark themes. Includes SP-019.
+- **SP-006** Improve filename wrapping and truncation, full names on hover, thumbnail sizing and alignment, and Ctrl+wheel icon sizing. Preserve aspect ratio, asynchronous loading and virtualization.
+- **SP-018** Extend the current shared status bar with quick view switches and an icon-size slider. Retain item/selection counts, selected size, active pane and operation feedback at narrow widths.
+
+### Pass 3 — Advanced usability
+
+- **SP-005** Compact Sector context menus with native Shell and third-party actions through Show more options.
+- **SP-009 / SP-010 / SP-020** Tab drag reorder, tab context actions (new, duplicate, close, close others, close to the right and move), location icons and optional names.
+- **SP-013** Classic drive layout and modern cards, both drives-only, with improved labels, capacity contrast and wrapping.
+- **SP-015** Split orientations, pane swap and opt-in named layouts. Persist only an explicitly saved layout. Resolve which paths it stores under the existing no-history rule before implementation.
+- **SP-023** Responsive pane search. Define scope, cancellation and result behavior first.
+- **SP-024** Copy or move selection to the other pane using the validated Windows transfer engine and existing collision behavior.
+
+Future candidates: SP-011 file operation progress, SP-012 optional preview pane and SP-016 subtle animations.
