@@ -70,6 +70,38 @@ public sealed partial class MainWindow : Window
         AddTab();
     }
     public bool VerifyViewTemplates() { foreach(var pair in paneViews.Values) { pair.Left.VerifyTemplates(); pair.Right.VerifyTemplates(); } _ = new AppearanceDialog(settings.Appearance, _ => { }); return true; }
+    public async Task<bool> VerifyNavigationStressAsync()
+    {
+        var fixture = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "SectorSystem-UiStress-" + Guid.NewGuid().ToString("N"));
+        var a = System.IO.Path.Combine(fixture, "a"); var b = System.IO.Path.Combine(fixture, "b");
+        Directory.CreateDirectory(a); Directory.CreateDirectory(b);
+        var pane = paneViews.Keys.First().Left;
+        var oldView = pane.View; var oldLocation = pane.Location;
+        try
+        {
+            var image = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "SectorFolder.png");
+            foreach(var directory in new[] {a,b}) for(var i=0;i<12;i++)
+            {
+                File.Copy(image,System.IO.Path.Combine(directory,$"image-{i}.png"));
+                File.WriteAllText(System.IO.Path.Combine(directory,$"file-{i}.txt"),"owned navigation fixture");
+            }
+            for(var i=0;i<40;i++)
+            {
+                pane.View = i%3==0 ? ItemView.Details : ItemView.LargeIcons;
+                await pane.NavigateAsync(i%2==0 ? a : b);
+                await Task.Delay(30);
+            }
+            await Task.Delay(600);
+            return pane.Entries.Count==24;
+        }
+        finally
+        {
+            pane.View=oldView;
+            await pane.NavigateAsync(oldLocation.Length==0 ? FileSystemBrowser.ThisPc : oldLocation);
+            // Do not delete a fixture while Windows decoders may still hold its files.
+            // It contains only copies of the approved app asset and generated test text.
+        }
+    }
     private void AddShortcut(VirtualKey key, VirtualKeyModifiers modifiers, Func<Task> action)
     {
         var shortcut = new KeyboardAccelerator { Key = key, Modifiers = modifiers };

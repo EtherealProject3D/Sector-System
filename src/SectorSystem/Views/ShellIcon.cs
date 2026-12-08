@@ -10,6 +10,7 @@ public sealed class ShellIcon : UserControl
     private readonly Image image = new();
     private readonly FontIcon fallback = new() { Glyph = "\uE8B7", FontSize = 20 };
     private long request;
+    private bool live;
     private XamlRoot? watchedRoot;
     private double scale;
     private static AppearanceSettings appearance = new();
@@ -35,26 +36,47 @@ public sealed class ShellIcon : UserControl
     {
         var grid = new Grid(); grid.Children.Add(fallback); grid.Children.Add(image); Content = grid;
         SizeChanged += (_, _) => Refresh();
-        Loaded += (_, _) => { AppearanceChanged -= Refresh; AppearanceChanged += Refresh; watchedRoot = XamlRoot; if(watchedRoot is not null) { scale = watchedRoot.RasterizationScale; watchedRoot.Changed += RootChanged; } Refresh(); };
-        Unloaded += (_, _) => { AppearanceChanged -= Refresh; if(watchedRoot is not null)watchedRoot.Changed -= RootChanged; watchedRoot = null; request++; image.Source = null; };
+        Loaded += (_, _) =>
+        {
+            live=true; AppearanceChanged-=Refresh;AppearanceChanged+=Refresh;
+            try { watchedRoot=XamlRoot;if(watchedRoot is not null){scale=watchedRoot.RasterizationScale;watchedRoot.Changed+=RootChanged;} }
+            catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){watchedRoot=null;}
+            Refresh();
+        };
+        Unloaded += (_, _) =>
+        {
+            live=false;request++;AppearanceChanged-=Refresh;
+            var previous=watchedRoot;watchedRoot=null;
+            try {if(previous is not null)previous.Changed-=RootChanged;image.Source=null;}
+            catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
+        };
     }
-    private void RootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
-    { if(Math.Abs(sender.RasterizationScale-scale)>0.001) { scale=sender.RasterizationScale;Refresh(); } }
+    private void RootChanged(XamlRoot sender,XamlRootChangedEventArgs args)
+    {
+        if(!live)return;
+        try {if(Math.Abs(sender.RasterizationScale-scale)>0.001){scale=sender.RasterizationScale;Refresh();}}
+        catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
+    }
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs args) => ((ShellIcon)sender).Refresh();
     private async void Refresh()
     {
+        if(!live)return;
+        try
+        {
         var version = ++request;
         image.Source = null; fallback.Glyph = FallbackGlyph; fallback.Visibility = Visibility.Visible;
-        if (!IsLoaded) return;
+        if (!live) return;
         var pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth, ActualHeight) * (XamlRoot?.RasterizationScale ?? 1)), 32, 512);
         var source = !string.IsNullOrEmpty(CustomIcon) ? await PreviewService.GetAsync(CustomIcon, false, pixels) : null;
-        if (version != request || !IsLoaded) return;
+        if (version != request || !live) return;
         if (source is null && PreviewPhotos && appearance.PhotoThumbnails && !IsDirectory)
             source = await PreviewService.GetAsync(Path, true, pixels);
-        if (version != request || !IsLoaded) return;
+        if (version != request || !live) return;
         source ??= await ShellIconService.GetAsync(Path, IsDirectory, appearance.BlueFolders, pixels);
-        if (version != request || !IsLoaded) return;
+        if (version != request || !live) return;
         image.Source = source;
         fallback.Visibility = source is null ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
     }
 }

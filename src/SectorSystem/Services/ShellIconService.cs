@@ -1,57 +1,38 @@
-using System.Runtime.InteropServices;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics.Imaging;
 using Windows.Security.Cryptography;
-using Microsoft.UI.Xaml.Media;
-
 namespace SectorSystem.Services;
-
-// Called from the UI thread; native Shell work is bounded and runs off-thread.
 public static class ShellIconService
 {
-    private static readonly Dictionary<(string Path, bool Directory, bool Blue, int Pixels), Task<ImageSource?>> cache = [];
+    private sealed record Payload(IconPixels? Pixels,bool Blue=false);
+    // Cache CPU data only. A detached/recycled Image must never invalidate another Image's cached WinRT source.
+    private static readonly Dictionary<(string Path,bool Directory,bool Blue,int Size),Task<Payload?>> cache=[];
+    private static readonly SemaphoreSlim workers=new(4);
     private static Task<byte[]?>? ordinaryFolder;
-    private static readonly SemaphoreSlim workers = new(4);
-    public static Task<ImageSource?> GetAsync(string path, bool directory, bool blueFolders = false, int pixels = 32)
+    public static async Task<ImageSource?> GetAsync(string path,bool directory,bool blueFolders=false,int pixels=32)
     {
-        if (string.IsNullOrWhiteSpace(path))
-            return Task.FromResult<ImageSource?>(null);
-        var key = (path.ToUpperInvariant(), directory, blueFolders, pixels);
-        if (cache.TryGetValue(key, out var found)) return found;
-        if (cache.Count >= 256) cache.Clear();
-        return cache[key] = LoadAsync(path, directory, blueFolders, pixels);
+        if(string.IsNullOrWhiteSpace(path))return null;
+        try {
+            var key=(path.ToUpperInvariant(),directory,blueFolders,pixels);
+            if(!cache.TryGetValue(key,out var task)){if(cache.Count>=128)cache.Clear();cache[key]=task=LoadAsync(path,directory,blueFolders,pixels);}
+            var value=await task;
+            if(value?.Blue==true)return new BitmapImage(new Uri("ms-appx:///Assets/SectorFolder.png"));
+            if(value?.Pixels is not {} data)return null;
+            using var bitmap=SoftwareBitmap.CreateCopyFromBuffer(CryptographicBuffer.CreateFromByteArray(data.Pixels),BitmapPixelFormat.Bgra8,data.Width,data.Height,BitmapAlphaMode.Premultiplied);
+            var source=new SoftwareBitmapSource();await source.SetBitmapAsync(bitmap);return source;
+        }catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){return null;}
     }
-    private static async Task<ImageSource?> LoadAsync(string path, bool directory, bool blueFolders, int pixelSize)
+    private static async Task<Payload?> LoadAsync(string path,bool directory,bool blue,int size)
     {
-        try
-        {
-            await workers.WaitAsync();
-            byte[]? pixels;
-            try { pixels = await Task.Run(() => ShellIconPixels.Read(path, directory, false, path.Contains('|') ? pixelSize : 32)); }
-            finally { workers.Release(); }
-            if (pixels is null) return null;
-            if (directory && blueFolders && path != FileSystemBrowser.ThisPc)
-            {
-                ordinaryFolder ??= Task.Run(() => ShellIconPixels.Read("Sector-generic-folder", true, true));
-                var standard = await ordinaryFolder;
-                if (standard is not null && pixels.AsSpan().SequenceEqual(standard))
-                    return new BitmapImage(new Uri("ms-appx:///Assets/SectorFolder.png"));
-            }
-            IconPixels? large = null;
-            if (pixelSize > 32 && !path.Contains('|'))
-            {
-                await workers.WaitAsync();
-                try { large = await Task.Run(() => ShellImageFactory.Read(path, pixelSize)); }
-                finally { workers.Release(); }
-            }
-            if (path.Contains('|')) large = new(pixels, pixelSize, pixelSize);
-            using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(CryptographicBuffer.CreateFromByteArray(large?.Pixels ?? pixels),
-                BitmapPixelFormat.Bgra8, large?.Width ?? 32, large?.Height ?? 32, BitmapAlphaMode.Premultiplied);
-            var source = new SoftwareBitmapSource();
-            await source.SetBitmapAsync(bitmap);
-            return source;
-        }
-        catch (Exception ex) when (ex is COMException or ArgumentException or InvalidOperationException)
-        { return null; }
+        await workers.WaitAsync();
+        try {
+            var pixels=await Task.Run(()=>ShellIconPixels.Read(path,directory,false,path.Contains('|')?size:32));
+            if(pixels is null)return null;
+            if(directory&&blue&&path!=FileSystemBrowser.ThisPc){ordinaryFolder??=Task.Run(()=>ShellIconPixels.Read("Sector-generic-folder",true,true));var generic=await ordinaryFolder;if(generic is not null&&pixels.AsSpan().SequenceEqual(generic))return new(null,true);}
+            var result=size>32&&!path.Contains('|')?await Task.Run(()=>ShellImageFactory.Read(path,size)):null;
+            return new(result??new IconPixels(pixels,path.Contains('|')?size:32,path.Contains('|')?size:32));
+        }catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){return null;}
+        finally{workers.Release();}
     }
 }

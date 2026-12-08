@@ -429,6 +429,10 @@ try
     Check(conflictBlocked && File.ReadAllText(renameSource)=="existing version" && File.ReadAllText(renameTarget)=="uncommitted content", "rename never overwrites a conflicting file");
     var escapeBlocked=false;try{ItemOperations.Rename(renameSource,"../outside.txt");}catch(ArgumentException){escapeBlocked=true;}
     Check(escapeBlocked && File.Exists(renameSource), "rename cannot move an item outside its parent folder");
+    Check(ImageErrors.IsRecoverable(new ObjectDisposedException("recycled image")), "recycled image disposal is a recoverable render failure");
+    Check(ImageErrors.IsRecoverable(new OperationCanceledException()), "canceled image work is recoverable");
+    Check(ImageErrors.IsRecoverable(new System.Runtime.InteropServices.COMException("closed",unchecked((int)0x80000013))), "WinRT RO_E_CLOSED is contained by the image pipeline");
+    Check(!ImageErrors.IsRecoverable(new OutOfMemoryException()) && !ImageErrors.IsRecoverable(new AccessViolationException()), "image recovery does not suppress fatal memory or native corruption errors");
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

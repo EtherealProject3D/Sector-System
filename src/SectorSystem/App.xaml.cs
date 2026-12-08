@@ -3,7 +3,7 @@ namespace SectorSystem;
 public partial class App : Application
 {
     private Window? window;
-    public App() => InitializeComponent();
+    public App() { InitializeComponent(); UnhandledException += (_, e) => Services.DiagnosticLog.Unexpected("XAML unhandled", e.Exception); AppDomain.CurrentDomain.UnhandledException += (_,e) => {if(e.ExceptionObject is Exception error)Services.DiagnosticLog.Unexpected("Runtime unhandled", error);}; }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         window = new MainWindow();
@@ -20,10 +20,11 @@ public partial class App : Application
             var custom = await Services.PreviewService.GetAsync(asset, false);
             var photo = await Services.PreviewService.GetAsync(asset, true);
             var blue = await Services.ShellIconService.GetAsync(AppContext.BaseDirectory, true, true);
+            var navigationStress = await main.VerifyNavigationStressAsync();
             var json = System.Text.Json.JsonSerializer.Serialize(new
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
-                BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates()
+                BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress
             });
             File.WriteAllText(report + ".tmp", json);
             File.Move(report + ".tmp", report, true);
