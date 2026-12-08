@@ -7,7 +7,7 @@ using Windows.System;
 namespace SectorSystem.Views;
 
 // One divider per tab; changing layout never replaces either browser or sidebar.
-public sealed class PaneDivider : Thumb
+public sealed class PaneDivider : UserControl
 {
     private readonly Grid layout;
     private bool dual;
@@ -17,12 +17,13 @@ public sealed class PaneDivider : Thumb
     {
         this.layout=layout;
         Width=8;IsTabStop=true;HorizontalAlignment=HorizontalAlignment.Stretch;VerticalAlignment=VerticalAlignment.Stretch;
-        Background=(Brush)Application.Current.Resources["SectorBorderBrush"];
+        var thumb=new Thumb {Background=(Brush)Application.Current.Resources["SectorBorderBrush"],HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch};
+        Content=thumb;HorizontalContentAlignment=HorizontalAlignment.Stretch;VerticalContentAlignment=VerticalAlignment.Stretch;
         ProtectedCursor=Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(this,"Resize browsing panes");
         ToolTipService.SetToolTip(this,"Drag to resize; snaps at center. Double-click or Home to center.");
-        DragStarted+=(_,_)=>dragPosition=layout.ColumnDefinitions[0].ActualWidth;
-        DragDelta+=(_,args)=>{dragPosition+=args.HorizontalChange;ResizeTo(dragPosition);};
+        thumb.DragStarted+=(_,_)=>dragPosition=layout.ColumnDefinitions[0].ActualWidth;
+        thumb.DragDelta+=(_,args)=>{dragPosition+=args.HorizontalChange;ResizeTo(dragPosition);};
         DoubleTapped+=(_,args)=>{Center();args.Handled=true;};
         KeyDown+=(_,args)=>{if(args.Key==VirtualKey.Home){Center();args.Handled=true;}else if(args.Key is VirtualKey.Left or VirtualKey.Right){ResizeTo(layout.ColumnDefinitions[0].ActualWidth+(args.Key==VirtualKey.Left?-24:24));args.Handled=true;}};
         layout.SizeChanged+=(_,_)=>Apply();
