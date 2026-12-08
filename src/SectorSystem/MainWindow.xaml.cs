@@ -19,13 +19,19 @@ public sealed partial class MainWindow : Window
     private readonly WindowStateService windowState;
     private bool closingSettingsSaved;
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
-    private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null);
+    private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null)
+    {
+        public string Glyph => Folder is not null ? "\uE8B7" : Path == FileSystemBrowser.ThisPc ? "\uE7F4" : "\uEDA2";
+    }
     public MainWindow()
     {
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop();
         settings = settingsService.Load();
         Status.Text = settingsService.Warning ?? "Sector System 0.1.0 - development foundation";
+        try { AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "SectorSystem.ico")); }
+        catch (Exception ex) when (ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException)
+        { Status.Text = "Application icon could not be loaded: " + ex.Message; }
         windowState = new(this, settings, SaveOnClose, message => Status.Text = message);
         AddShortcut(VirtualKey.T, VirtualKeyModifiers.Control, () => { AddTab(); return Task.CompletedTask; });
         AddShortcut(VirtualKey.W, VirtualKeyModifiers.Control, () => { if (Tabs.SelectedItem is TabViewItem tab) CloseTab(tab); return Task.CompletedTask; });
@@ -39,7 +45,7 @@ public sealed partial class MainWindow : Window
                 (ReferenceEquals(model.ActivePane, model.Right) ? views.Right : views.Left).FocusAddress();
             return Task.CompletedTask;
         });
-        Closed += (_, _) => { SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) model.Dispose(); paneViews.Clear(); };
+        Closed += (_, _) => { SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); } paneViews.Clear(); };
         RefreshSidebar();
         AddTab();
     }
@@ -60,12 +66,40 @@ public sealed partial class MainWindow : Window
         locations.AddRange(settings.Folders.Where(f => f.Visible).Select(f => new LocationItem(f.Name, Folder: f)));
         locations.AddRange(DriveInfo.GetDrives().Select(d => new LocationItem(d.Name, d.Name)));
         Sidebar.ItemsSource = locations;
+        SyncSidebar();
+    }
+    private void SyncSidebar()
+    {
+        var path = SelectedTab?.ActivePane.Location;
+        Sidebar.SelectedItem = (Sidebar.ItemsSource as IEnumerable<LocationItem>)?.FirstOrDefault(item =>
+        {
+            try
+            {
+                var target = item.Folder is null ? item.Path : knownFolders.Resolve(item.Folder);
+                return path is not null && target is not null && string.Equals(
+                    System.IO.Path.TrimEndingDirectorySeparator(path), System.IO.Path.TrimEndingDirectorySeparator(target),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+            { return false; }
+        });
+    }
+    private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    { if (e.PropertyName == nameof(PaneViewModel.Location) && ReferenceEquals(sender, SelectedTab?.ActivePane)) SyncSidebar(); }
+    private void TabStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    { if (e.PropertyName == nameof(TabViewModel.ActivePane) && ReferenceEquals(sender, SelectedTab)) SyncSidebar(); }
+    private void UnwatchTab(TabViewModel model)
+    {
+        model.Left.PropertyChanged -= PaneLocationChanged; model.Right.PropertyChanged -= PaneLocationChanged;
+        model.PropertyChanged -= TabStateChanged;
     }
     private async void AddTab()
     {
         var model = new TabViewModel((path, token) => FileSystemBrowser.ReadAsync(path, token, settings.Folders.Select(folder => folder.Clone()).ToArray()))
             { DualPane = settings.DualPane };
         var item = new TabViewItem { Tag = model };
+        model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
+        model.PropertyChanged += TabStateChanged;
         item.SetBinding(TabViewItem.HeaderProperty, new Binding { Source = model, Path = new PropertyPath(nameof(TabViewModel.Title)), Mode = BindingMode.OneWay });
         item.Content = MakePanes(model);
         Tabs.TabItems.Add(item);
@@ -100,7 +134,7 @@ public sealed partial class MainWindow : Window
         var index = Tabs.TabItems.IndexOf(item);
         if (index < 0) return;
         var selected = ReferenceEquals(item, Tabs.SelectedItem);
-        if (item.Tag is TabViewModel model) { paneViews.Remove(model); model.Dispose(); }
+        if (item.Tag is TabViewModel model) { UnwatchTab(model); paneViews.Remove(model); model.Dispose(); }
         Tabs.TabItems.Remove(item);
         if (Tabs.TabItems.Count == 0) AddTab();
         else if (selected) Tabs.SelectedIndex = Math.Min(index, Tabs.TabItems.Count - 1);
@@ -108,6 +142,7 @@ public sealed partial class MainWindow : Window
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (SelectedTab is { } model) DualPaneToggle.IsChecked = model.DualPane;
+        SyncSidebar();
     }
     private void DualPane_Click(object sender, RoutedEventArgs e)
     {
@@ -126,6 +161,7 @@ public sealed partial class MainWindow : Window
         try { await model.ActivePane.NavigateAsync(location.Folder is null ? location.Path! : knownFolders.Resolve(location.Folder)); }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         { Status.Text = $"Cannot open '{location.Name}': {ex.Message} Edit its location in Sidebar folders."; }
+        finally { SyncSidebar(); }
     }
     private void Save()
     {

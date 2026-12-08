@@ -18,4 +18,8 @@ public sealed class KnownFolder : ObservableObject
     };
 }
 public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind,
-    string Detail = "", double UsedPercent = 0, bool IsDrive = false);
+    string Detail = "", double UsedPercent = 0, bool IsDrive = false)
+{
+    public string IconGlyph => IsDrive ? "\uEDA2" : IsDirectory ? "\uE8B7" : "\uE8A5";
+    public bool HasDetail => Detail.Length > 0;
+}
