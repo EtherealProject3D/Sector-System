@@ -10,6 +10,8 @@ public sealed class ShellIcon : UserControl
     private readonly Image image = new();
     private readonly FontIcon fallback = new() { Glyph = "\uE8B7", FontSize = 20 };
     private long request;
+    private XamlRoot? watchedRoot;
+    private double scale;
     private static AppearanceSettings appearance = new();
     private static event Action? AppearanceChanged;
     public static void Configure(AppearanceSettings value)
@@ -33,9 +35,11 @@ public sealed class ShellIcon : UserControl
     {
         var grid = new Grid(); grid.Children.Add(fallback); grid.Children.Add(image); Content = grid;
         SizeChanged += (_, _) => Refresh();
-        Loaded += (_, _) => { AppearanceChanged -= Refresh; AppearanceChanged += Refresh; Refresh(); };
-        Unloaded += (_, _) => { AppearanceChanged -= Refresh; request++; image.Source = null; };
+        Loaded += (_, _) => { AppearanceChanged -= Refresh; AppearanceChanged += Refresh; watchedRoot = XamlRoot; if(watchedRoot is not null) { scale = watchedRoot.RasterizationScale; watchedRoot.Changed += RootChanged; } Refresh(); };
+        Unloaded += (_, _) => { AppearanceChanged -= Refresh; if(watchedRoot is not null)watchedRoot.Changed -= RootChanged; watchedRoot = null; request++; image.Source = null; };
     }
+    private void RootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    { if(Math.Abs(sender.RasterizationScale-scale)>0.001) { scale=sender.RasterizationScale;Refresh(); } }
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs args) => ((ShellIcon)sender).Refresh();
     private async void Refresh()
     {

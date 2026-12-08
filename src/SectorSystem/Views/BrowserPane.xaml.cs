@@ -25,12 +25,24 @@ public sealed partial class BrowserPane : UserControl
             item.Click+=(_,_)=>{model.View=value;ApplyView();rememberView?.Invoke(value);};views.Items.Add(item);
         }
         ViewButton.Flyout=views;
+        IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
         model.PropertyChanged+=ModelChanged;
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
         Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();};
     }
     public void VerifyTemplates() { var previous=ViewModel.View; try { foreach(var mode in Enum.GetValues<ItemView>()) { ViewModel.View=mode;ApplyView(); } } finally { ViewModel.View=previous;ApplyView(); } }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e) {if(e.PropertyName==nameof(PaneViewModel.View))ApplyView();}
+    private void SizeIconPanel()
+    {
+        if(IconGrid.ItemsPanelRoot is not ItemsWrapGrid panel)return;
+        var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;
+        var orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;
+        double width=compact?240:mode==ItemView.Tiles?288:size+40;
+        double height=compact?30:mode==ItemView.Tiles?88:size+64;
+        if(panel.Orientation!=orientation)panel.Orientation=orientation;
+        if(panel.ItemWidth!=width)panel.ItemWidth=width;
+        if(panel.ItemHeight!=height)panel.ItemHeight=height;
+    }
     private void ApplyView()
     {
         foreach(var item in views.Items.OfType<RadioMenuFlyoutItem>())item.IsChecked=(ItemView)item.Tag==ViewModel.View;
@@ -43,6 +55,7 @@ public sealed partial class BrowserPane : UserControl
         ScrollViewer.SetHorizontalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
+        ScrollViewer.SetVerticalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
         string row=mode==ItemView.Content?"<StackPanel Orientation='Horizontal' Spacing='16' Padding='8'><local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48'/><StackPanel><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}'/><TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></StackPanel>":"<Grid MinWidth='650' Padding='8,4' ColumnSpacing='12'><Grid.ColumnDefinitions><ColumnDefinition Width='*'/><ColumnDefinition Width='160'/><ColumnDefinition Width='140'/><ColumnDefinition Width='90'/></Grid.ColumnDefinitions><StackPanel Orientation='Horizontal' Spacing='8'><local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' Width='20' Height='20'/><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis'/></StackPanel><TextBlock Grid.Column='1' Text='{Binding ModifiedText}'/><TextBlock Grid.Column='2' Text='{Binding Kind}' TextTrimming='CharacterEllipsis'/><TextBlock Grid.Column='3' Text='{Binding SizeText}' TextAlignment='Right'/></Grid>";
         ItemsList.ItemTemplate=Template(row);ItemsList.Header=null;
         if(mode==ItemView.Details){var header=new Grid {MinWidth=650,Padding=new Thickness(8,0,8,4),ColumnSpacing=12};var labels=new[]{"Name","Date modified","Type","Size"};var keys=new[]{"Name","Modified","Kind","Bytes"};var widths=new[]{new GridLength(1,GridUnitType.Star),new GridLength(160),new GridLength(140),new GridLength(90)};for(var i=0;i<4;i++){header.ColumnDefinitions.Add(new(){Width=widths[i]});var key=keys[i];var button=new Button {Content=labels[i],HorizontalAlignment=HorizontalAlignment.Stretch,Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent),BorderThickness=new Thickness(0)};button.Click+=(_,_)=>{descending=sort==key?!descending:false;sort=key;ViewModel.SortEntries(key,descending);};Grid.SetColumn(button,i);header.Children.Add(button);}ItemsList.Header=header;}
