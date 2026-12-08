@@ -31,6 +31,13 @@ public sealed partial class BrowserPane
 
     private void InitializeFileControls()
     {
+        var views = new MenuFlyout();
+        views.Opening += (_, _) => PopulateViewChoices(views.Items);
+        ViewButton.Flyout = views;
+        var sorting = new MenuFlyout();
+        sorting.Opening += (_, _) => PopulateSortChoices(sorting.Items);
+        SortButton.Flyout = sorting;
+
         foreach (var list in new ListViewBase[] { DriveGrid, IconGrid, ItemsList })
             list.SelectionChanged += (_, _) => UpdateFileControls();
         UpdateBreadcrumbs();
@@ -52,10 +59,38 @@ public sealed partial class BrowserPane
         SummaryChanged?.Invoke();
     }
 
+
+    internal async Task VerifyCommandBarAsync()
+    {
+        UpdateLayout();
+        var start = CreateFolderButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point(0, 0));
+        if (start.X > 24 || CreateFolderButton.IsInOverflow || ViewButton.IsInOverflow ||
+            FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count() != 3)
+            throw new InvalidOperationException($"Command groups did not align at the pane start (x={start.X}).");
+
+        var originalWidth = FileCommands.MaxWidth;
+        try
+        {
+            FileCommands.MaxWidth = 180;
+            await Task.Delay(100);
+            UpdateLayout();
+            if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow)
+                throw new InvalidOperationException("At narrow width, Sort and View should move into overflow before New folder.");
+        }
+        finally { FileCommands.MaxWidth = originalWidth; }
+    }
+
     internal bool VerifyFileControls()
     {
         UpdateFileControls();
-        if (ViewModel.IsThisPc) return FileCommands.Visibility == Visibility.Collapsed;
+        if (ViewModel.IsThisPc)
+        {
+            var views = new MenuFlyout();
+            PopulateViewChoices(views.Items);
+            return CreateFolderButton.Visibility == Visibility.Collapsed &&
+                SortButton.Visibility == Visibility.Collapsed &&
+                ViewButton.Visibility == Visibility.Visible && views.Items.SingleOrDefault() is ToggleMenuFlyoutItem;
+        }
         if (breadcrumbPaths.LastOrDefault() != ViewModel.Location || ViewModel.Entries.Count == 0) return false;
         ActiveList.SelectedItem = ViewModel.Entries[0];
         bool ready = CreateFolderButton.IsEnabled && RenameButton.IsEnabled && CopyButton.IsEnabled
@@ -216,23 +251,53 @@ public sealed partial class BrowserPane
         }
     }
 
-    private void Sort_Click(object sender, RoutedEventArgs e)
+
+    private void PopulateViewChoices(IList<MenuFlyoutItemBase> items)
     {
-        var menu = new MenuFlyout();
+        items.Clear();
+        if (!ViewModel.IsThisPc)
+        {
+            string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
+            foreach (var value in Enum.GetValues<ItemView>())
+            {
+                var item = new RadioMenuFlyoutItem
+                {
+                    Text = names[(int)value], GroupName = "SectorView", IsChecked = value == ViewModel.View
+                };
+                item.Click += (_, _) =>
+                {
+                    ViewModel.View = value;
+                    rememberView?.Invoke(value);
+                };
+                items.Add(item);
+            }
+            items.Add(new MenuFlyoutSeparator());
+        }
+        var compact = new ToggleMenuFlyoutItem { Text = "Compact spacing", IsChecked = options.CompactSpacing };
+        compact.Click += (_, _) =>
+        {
+            options.CompactSpacing = compact.IsChecked;
+            OptionsChanged?.Invoke();
+        };
+        items.Add(compact);
+    }
+
+    private void PopulateSortChoices(IList<MenuFlyoutItemBase> items)
+    {
+        items.Clear();
         foreach (var (label, key) in new[] { ("Name", "Name"), ("Date modified", "Modified"), ("Type", "Kind"), ("Size", "Bytes") })
         {
             var item = new RadioMenuFlyoutItem { Text = label, IsChecked = sort == key, GroupName = "SortColumn" };
             item.Click += (_, _) => ApplySort(key, descending);
-            menu.Items.Add(item);
+            items.Add(item);
         }
-        menu.Items.Add(new MenuFlyoutSeparator());
+        items.Add(new MenuFlyoutSeparator());
         foreach (bool reverse in new[] { false, true })
         {
             var item = new RadioMenuFlyoutItem { Text = reverse ? "Descending" : "Ascending", IsChecked = reverse == descending, GroupName = "SortDirection" };
             item.Click += (_, _) => ApplySort(sort, reverse);
-            menu.Items.Add(item);
+            items.Add(item);
         }
-        menu.ShowAt((FrameworkElement)sender);
     }
 
     private void ApplySort(string key, bool reverse)

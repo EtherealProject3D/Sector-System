@@ -247,6 +247,9 @@ public sealed partial class MainWindow : Window
             fixture.UpdateLayout();
             await pane.VerifyDetailsLayoutAsync();
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
+            await pane.VerifyCommandBarAsync();
+            await model.NavigateAsync(FileSystemBrowser.ThisPc);
+            if (!pane.VerifyFileControls()) throw new InvalidOperationException("This PC must offer View without filesystem actions.");
             var accent=AppearanceSettingsPage.Parse("#117788");
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
             await VerifyDialogAccentAsync(accent);

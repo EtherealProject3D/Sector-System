@@ -25,7 +25,6 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoBack}" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
@@ -48,23 +47,35 @@
         <Button Grid.Column="2" Width="32" Padding="6" Click="Go_Click" ToolTipService.ToolTip="Edit address (Ctrl+L)" AutomationProperties.Name="Edit address">
           <SymbolIcon Symbol="Edit" />
         </Button>
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
-          <Button x:Name="ViewButton" Content="View" ToolTipService.ToolTip="Change item view" />
-        </StackPanel>
       </Grid>
     </Border>
-    <CommandBar x:Name="FileCommands" Grid.Row="1" Background="Transparent" IsDynamicOverflowEnabled="True"
-                Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}" DefaultLabelPosition="Collapsed">
-      <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder" Click="NewFolder_Click" IsEnabled="{Binding CanRefresh}"/>
-      <AppBarButton x:Name="CutButton" Icon="Cut" Label="Cut" Click="Cut_Click"/>
-      <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" Click="Copy_Click"/>
-      <AppBarButton x:Name="PasteButton" Icon="Paste" Label="Paste" Click="Paste_Click"/>
-      <AppBarButton x:Name="RenameButton" Icon="Rename" Label="Rename" Click="Rename_Click"/>
-      <AppBarButton x:Name="DeleteButton" Icon="Delete" Label="Delete" Click="Delete_Click"/>
-      <AppBarButton Icon="Sort" Label="Sort" Click="Sort_Click"/>
+    <CommandBar x:Name="FileCommands" Grid.Row="1" HorizontalAlignment="Left" Background="Transparent"
+                IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Collapsed"
+                AutomationProperties.Name="Folder commands">
+      <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder" LabelPosition="Right"
+                    Click="NewFolder_Click" IsEnabled="{Binding CanRefresh}"
+                    Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarSeparator DynamicOverflowOrder="3" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarButton x:Name="CutButton" Icon="Cut" Label="Cut" Click="Cut_Click" DynamicOverflowOrder="3"
+                    Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" Click="Copy_Click" DynamicOverflowOrder="3"
+                    Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarButton x:Name="PasteButton" Icon="Paste" Label="Paste" Click="Paste_Click" DynamicOverflowOrder="3"
+                    Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarSeparator DynamicOverflowOrder="2" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarButton x:Name="RenameButton" Icon="Rename" Label="Rename" Click="Rename_Click" DynamicOverflowOrder="2"
+                    Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarButton x:Name="DeleteButton" Icon="Delete" Label="Delete" Click="Delete_Click" DynamicOverflowOrder="2"
+                    Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarSeparator DynamicOverflowOrder="1" Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" LabelPosition="Right" DynamicOverflowOrder="1"
+                    Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
+      <AppBarButton x:Name="ViewButton" Icon="View" Label="View" LabelPosition="Right" DynamicOverflowOrder="1"/>
     </CommandBar>
-    <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Row="1" Margin="8,8,0,0" Text="Devices and drives" FontSize="18" FontWeight="SemiBold" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" />
     <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
+      <GridView.Header>
+        <TextBlock Foreground="{ThemeResource SectorTextBrush}" Margin="8,2,0,8" Text="Devices and drives" FontSize="18" FontWeight="SemiBold"/>
+      </GridView.Header>
       <GridView.ItemsPanel>
         <ItemsPanelTemplate>
           <ItemsWrapGrid Orientation="Horizontal" ItemWidth="300" ItemHeight="104" />

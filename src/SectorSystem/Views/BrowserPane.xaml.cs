@@ -12,7 +12,6 @@ public sealed partial class BrowserPane : UserControl
 {
     public PaneViewModel ViewModel { get; }
     private readonly nint owner;
-    private readonly MenuFlyout views=new();
     private readonly Action<ItemView>? rememberView;
     private readonly Action<bool>? modal;
     private bool descending;
@@ -21,19 +20,6 @@ public sealed partial class BrowserPane : UserControl
     public BrowserPane(PaneViewModel model,nint owner=0,Action<ItemView>? rememberView=null,Action<bool>? modal=null)
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
-        var names=new[]{"Extra large icons","Large icons","Medium icons","Small icons","List","Details","Tiles","Content"};
-        foreach(var value in Enum.GetValues<ItemView>()) {
-            var item=new RadioMenuFlyoutItem {Text=names[(int)value],Tag=value,GroupName=model.GetHashCode().ToString()};
-            item.Click+=(_,_)=>{model.View=value;ApplyView();rememberView?.Invoke(value);};views.Items.Add(item);
-        }
-        views.Items.Add(new MenuFlyoutSeparator());
-        compact.Click += (_, _) =>
-        {
-            options.CompactSpacing = compact.IsChecked;
-            OptionsChanged?.Invoke();
-        };
-        views.Items.Add(compact);
-        ViewButton.Flyout=views;
         InitializeFileControls();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
         model.PropertyChanged+=ModelChanged;
@@ -74,7 +60,6 @@ public sealed partial class BrowserPane : UserControl
     {
         if(appliedView==ViewModel.View){SizeIconPanel();return;}
         appliedView=ViewModel.View;
-        foreach(var item in views.Items.OfType<RadioMenuFlyoutItem>())item.IsChecked=(ItemView)item.Tag==ViewModel.View;
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
         string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis'";
         string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}'/>";
@@ -138,8 +123,8 @@ public sealed partial class BrowserPane : UserControl
             var create = new MenuFlyoutItem { Text = "New folder", IsEnabled = !ViewModel.IsThisPc && ViewModel.CanRefresh };
             create.Click += async (_, _) => await NewFolderAsync();
             menu.Items.Add(create);
-            var changeView = new MenuFlyoutItem { Text = "View…" };
-            changeView.Click += (_, _) => views.ShowAt(ViewButton);
+            var changeView = new MenuFlyoutSubItem { Text = "View" };
+            PopulateViewChoices(changeView.Items);
             menu.Items.Add(changeView);
             ShowContextMenu(menu,(FrameworkElement)sender,e);
             return;

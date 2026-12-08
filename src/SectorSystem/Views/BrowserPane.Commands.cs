@@ -13,7 +13,6 @@ public sealed partial class BrowserPane
     public event Action? OptionsChanged;
     internal event Action? WidthsChanged;
     internal double[] Widths => options.DetailsWidths;
-    private readonly ToggleMenuFlyoutItem compact = new() { Text = "Compact spacing" };
 
     internal void ConfigureOptions(AppSettings settings)
     {
@@ -23,7 +22,6 @@ public sealed partial class BrowserPane
 
     internal void RefreshOptions()
     {
-        compact.IsChecked = options.CompactSpacing;
         ItemsList.ItemContainerStyle = new Style(typeof(ListViewItem))
         {
             Setters =
