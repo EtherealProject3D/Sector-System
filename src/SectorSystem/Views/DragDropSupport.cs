@@ -1,4 +1,4 @@
-using Microsoft.UI.Input.DragDrop;
+using Windows.ApplicationModel.DataTransfer.DragDrop;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -56,7 +56,7 @@ public static class DragDropSupport
         args.AcceptedOperation=DataPackageOperation.None;
         if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc||!args.DataView.Contains(StandardDataFormats.StorageItems))return;
         var deferral=args.GetDeferral();
-        try{var items=await args.DataView.GetStorageItemsAsync();args.AcceptedOperation=Operation(args,items.Select(item=>item.Path),destination);if(args.AcceptedOperation!=DataPackageOperation.None){args.DragUIOverride.Caption=(args.AcceptedOperation==DataPackageOperation.Move?"Move to ":"Copy to ")+Path.GetFileName(Path.TrimEndingDirectorySeparator(destination));args.DragUIOverride.IsCaptionVisible=true;}}
+        try{var items=await args.DataView.GetStorageItemsAsync();args.AcceptedOperation=Operation(args,items.Select(item=>item.Path),destination);if(args.AcceptedOperation!=DataPackageOperation.None){var name=Path.GetFileName(Path.TrimEndingDirectorySeparator(destination));args.DragUIOverride.Caption=(args.AcceptedOperation==DataPackageOperation.Move?"Move to ":"Copy to ")+(name.Length==0?destination:name);args.DragUIOverride.IsCaptionVisible=true;}}
         catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
         finally{deferral.Complete();}
     }
@@ -72,3 +72,4 @@ public static class DragDropSupport
         finally{modal?.Invoke(false);}
     }
 }
+
