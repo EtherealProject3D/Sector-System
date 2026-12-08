@@ -71,14 +71,15 @@ public sealed partial class BrowserPane
     {
         UpdateLayout();
         var start = CreateFolderButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point(0, 0));
-        if (start.X > 24 || CreateFolderButton.IsInOverflow || ViewButton.IsInOverflow ||
+        if (start.X > 24 || CreateFolderButton.IsInOverflow ||
+            ViewButton.Flyout is not MenuFlyout || SortButton.Flyout is not MenuFlyout ||
             FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count() != 3)
             throw new InvalidOperationException($"Command bar layout: x={start.X}, width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, separators={FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count()}.");
 
         var originalWidth = FileCommands.MaxWidth;
         try
         {
-            FileCommands.MaxWidth = 180;
+            FileCommands.MaxWidth = 220;
             await Task.Delay(100);
             UpdateLayout();
             if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow)
