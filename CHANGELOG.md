@@ -145,3 +145,10 @@ Breadcrumbs open ancestors in the same pane. Select the current breadcrumb, the 
 The gear and Ctrl+comma open one native resizable Settings window. The browser stays available. Settings has independent DPI-aware placement and keeps the native caption and resize controls. General, Appearance, Sidebar folders, Folder views and Pane layouts expose existing preferences and category defaults. File operations, Keyboard shortcuts, Privacy and About are reference pages.
 
 Apply saves the draft and starts a new rollback baseline. OK saves and closes. Cancel or closing the window discards unapplied edits and restores the last applied appearance. Browser view choices, sizing and other unrelated changes made while Settings is open survive Apply. Sidebar context edits made while Settings is open join its draft. The two-column editor keeps visibility, icons, location modes, resolved paths, native drag reordering and keyboard-accessible Move up/Move down buttons.
+
+
+## SP-001 — Tabs in the title bar
+
+Tabs, New tab, Dual pane and Settings occupy the browser title strip. Sector branding appears once on the left. The selected tab uses a small accent mark and semibold text, and full tab names remain available in tooltips. The existing TabView retains tab selection and close behavior.
+
+The blank strip next to the controls is the Windows drag target. The caption buttons stay native, with space reserved from Windows' caption insets at the current DPI. Updated layout also stretches the browser content to the status bar. Settings keeps its own separate native window.

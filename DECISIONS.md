@@ -70,3 +70,5 @@ No original paths are moved or rewritten by the application. Original Local is a
 - File actions apply to the pane that owns the command bar. Paste uses the existing transfer engine and preserves both files on a name collision. Delete uses Windows recycling and explicit confirmation. Breadcrumbs reuse normal navigation history. Sidebar narrowing and command overflow preserve browsing space.
 
 - D-043: The user approved one separate, resizable, non-modal Settings window with independent placement, category navigation, Apply/OK/Cancel, appearance preview rollback, and a two-column shortcut editor. Implementation starts on “sector it.” The remaining SP items are roadmap proposals.
+
+- D-044: Integrate the browser's existing TabView into the native title bar. Let Windows own dragging in the dedicated blank area and retain native caption buttons and window management. Keep one Sector brand and a distinct selected-tab accent.
