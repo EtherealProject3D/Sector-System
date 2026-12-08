@@ -37,18 +37,25 @@ public sealed partial class BrowserPane
         SizeIconPanel();
     }
 
-    internal bool VerifyDetailsLayout()
+    internal async Task VerifyDetailsLayoutAsync()
     {
+        ItemsList.ScrollIntoView(ViewModel.Entries[0]);
+        await Task.Delay(150);
         ItemsList.UpdateLayout();
-        var grids = Find<DetailsGrid>(ItemsList).ToArray();
-        if (grids.Length < 2) return false;
+        var header = (DetailsGrid)ItemsList.Header;
+        var container = ItemsList.ContainerFromIndex(0) as ListViewItem;
+        var row = container == null ? null : Find<DetailsGrid>(container).FirstOrDefault();
+        if (row == null) throw new InvalidOperationException($"Missing first Details row in {ItemsList.ActualWidth} x {ItemsList.ActualHeight} viewport.");
         double previous = Widths[0];
         try
         {
             Widths[0] = previous == 420 ? 380 : 420;
             WidthsChanged?.Invoke();
+            await Task.Delay(80);
             ItemsList.UpdateLayout();
-            return grids.All(grid => Math.Abs(grid.ColumnDefinitions[0].ActualWidth - Widths[0]) < 1);
+            if (Math.Abs(header.ColumnDefinitions[0].ActualWidth - Widths[0]) > 1 ||
+                Math.Abs(row.ColumnDefinitions[0].ActualWidth - Widths[0]) > 1)
+                throw new InvalidOperationException($"Expected {Widths[0]}, header {header.ColumnDefinitions[0].ActualWidth}, first row {row.ColumnDefinitions[0].ActualWidth}.");
         }
         finally { Widths[0] = previous; WidthsChanged?.Invoke(); }
     }

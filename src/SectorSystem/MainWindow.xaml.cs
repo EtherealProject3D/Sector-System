@@ -117,7 +117,7 @@ public sealed partial class MainWindow : Window
             model.View = ItemView.Details;
             await Task.Delay(100);
             fixture.UpdateLayout();
-            if (!pane.VerifyDetailsLayout()) throw new InvalidOperationException("Details rows and header did not resize together.");
+            await pane.VerifyDetailsLayoutAsync();
             var accent=AppearanceDialog.Parse("#117788");
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
             var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
