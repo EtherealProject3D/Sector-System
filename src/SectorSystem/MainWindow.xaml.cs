@@ -148,7 +148,8 @@ public sealed partial class MainWindow : Window
         {
             try
             {
-                input.Focus(FocusState.Programmatic);
+                await Task.Delay(120);
+                var focused = input.Focus(FocusState.Keyboard);
                 input.SelectAll();
                 await Task.Delay(120);
                 bool HasBrush(DependencyObject control) => Descendants(control).Any(node =>
@@ -162,7 +163,7 @@ public sealed partial class MainWindow : Window
                 var selection = input.SelectionHighlightColor is SolidColorBrush highlight && highlight.Color == accent;
                 var primary = button != null && HasBrush(button);
                 if (!box || !focus || !selection || !primary)
-                    failure = $"Dialog accent check failed. Checkbox: {box}, focus: {focus}, selection: {selection}, primary button: {primary}.";
+                    failure = $"Dialog accent check failed. Checkbox: {box}, focus brush: {focus}, focus requested: {focused}, state: {input.FocusState}, selection: {selection}, primary button: {primary}.";
             }
             catch (Exception ex) { failure = ex.ToString(); }
             finally { dialog.Hide(); }

@@ -12,6 +12,7 @@ internal static class DialogAccent
         var foreground = (SolidColorBrush)Application.Current.Resources["SectorOnAccentBrush"];
         var resources = dialog.Resources;
         resources["TextControlBorderBrushFocused"] = accent;
+        resources["TextControlElevationBorderFocusedBrush"] = accent;
         resources["TextControlSelectionHighlightColor"] = accent;
         resources["AccentFillColorSelectedTextBackgroundBrush"] = accent;
         foreach (var state in new[] { "", "PointerOver", "Pressed" })
@@ -29,5 +30,6 @@ internal static class DialogAccent
         var accent = (SolidColorBrush)Application.Current.Resources["SectorAccentBrush"];
         input.SelectionHighlightColor = accent;
         input.Resources["TextControlBorderBrushFocused"] = accent;
+        input.Resources["TextControlElevationBorderFocusedBrush"] = accent;
     }
 }
