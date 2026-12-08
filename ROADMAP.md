@@ -48,3 +48,8 @@ UI acceptance follow-up: custom control accents, compact-row clipping, independe
 Pane layout follow-up: full-height sidebars and draggable per-tab split with center snap/keyboard reset implemented; compile/render and physical drag acceptance tracked in TESTING.
 
 Windows compilation, launch, 132 core checks and expanded full-height/sidebar/snap resize smoke passed; physical pointer acceptance remains pending.
+
+
+Folder-view follow-up: persist explicit folder layouts across restart, apply on successful visits in any pane/tab, Medium default, Settings > Folder views default chooser; viewport-height fix now targets outer TabView alignment. Core 144 passed; full Windows and local acceptance tracked in TESTING.
+
+Windows full compilation, launch, 144 core checks and expanded viewport/layout/navigation smoke passed; user visual and settings-dialog acceptance remain pending.

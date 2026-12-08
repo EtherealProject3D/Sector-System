@@ -62,3 +62,7 @@ No original paths are moved or rewritten by the application. Original Local is a
 
 
 - D-040: Use a per-tab draggable divider with a 12-DIP center snap, double-click/Home reset and keyboard resize. Center includes the outer left sidebar so complete browsing panes balance visually. Keep ratio in memory across toggles/resizes; do not introduce saved workspace/history. Stretch content to full height and match sidebar widths.
+
+
+- D-041: Explicitly chosen per-folder item layouts persist by normalized full path and override a separately configurable default. Default starts at Medium icons; the prior implicit last-used global view is superseded. Only chosen view preferences add folder paths to settings; ordinary navigation/history/tabs remain unpersisted. Apply preferences only on successful destination changes and preserve them across unrelated saves.
+- D-042: Override the pinned native TabView's top alignment at the control itself. Layout checks must compare pane/sidebar height to the actual window viewport, rather than only to nested parents.
