@@ -50,6 +50,13 @@ try {
                     Write-Host ('Preview smoke report: ' + ($preview | ConvertTo-Json -Compress))
                 } finally { [IO.File]::Delete($previewReport) }
             }
+            if ($process.HasExited) {
+                if ($env:GITHUB_ACTIONS -eq 'true') {
+                    $sectorLog = Join-Path $env:LOCALAPPDATA 'SectorSystem/Diagnostics/crash.log'
+                    if (Test-Path -LiteralPath $sectorLog) { Get-Content -LiteralPath $sectorLog -Tail 35 }
+                }
+                throw "Sector exited during the UI checks with code $($process.ExitCode)."
+            }
             $null = $process.CloseMainWindow()
             if (!$process.WaitForExit(5000)) {
                 Stop-Process -Id $process.Id
@@ -77,4 +84,3 @@ try {
         }
     }
 } finally { Pop-Location }
-

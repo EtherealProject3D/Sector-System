@@ -78,18 +78,8 @@ public sealed partial class BrowserPane : UserControl
         ScrollViewer.SetHorizontalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
-        string row = mode == ItemView.Content ? "<StackPanel Orientation='Horizontal' Spacing='16' Padding='8'><local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48'/><StackPanel><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}'/><TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></StackPanel>" : """
-            <local:DetailsGrid HorizontalAlignment="Left" Padding="0,2">
-              <Grid Margin="8,0" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}" Width="20" Height="20"/>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis"/>
-              </Grid>
-              <TextBlock Grid.Column="1" Margin="8,0" VerticalAlignment="Center" Text="{Binding ModifiedText}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Grid.Column="2" Margin="8,0" VerticalAlignment="Center" Text="{Binding Kind}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Grid.Column="3" Margin="8,0" VerticalAlignment="Center" Text="{Binding SizeText}" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
-            </local:DetailsGrid>
-            """;
-        ItemsList.ItemTemplate = Template(row);
+        string contentRow = "<StackPanel Orientation='Horizontal' Spacing='16' Padding='8'><local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48'/><StackPanel><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}'/><TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></StackPanel>";
+        ItemsList.ItemTemplate = mode == ItemView.Content ? Template(contentRow) : (DataTemplate)Resources["DetailsRowTemplate"];
         ItemsList.Header = null;
         if (mode == ItemView.Details) BuildDetailsHeader();
     }
