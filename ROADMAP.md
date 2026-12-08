@@ -53,3 +53,6 @@ Windows compilation, launch, 132 core checks and expanded full-height/sidebar/sn
 Folder-view follow-up: persist explicit folder layouts across restart, apply on successful visits in any pane/tab, Medium default, Settings > Folder views default chooser; viewport-height fix now targets outer TabView alignment. Core 144 passed; full Windows and local acceptance tracked in TESTING.
 
 Windows full compilation, launch, 144 core checks and expanded viewport/layout/navigation smoke passed; user visual and settings-dialog acceptance remain pending.
+
+
+Next interface candidates from screenshot review include clipboard and file commands, breadcrumbs, a shared status bar and sidebar separator alignment.
