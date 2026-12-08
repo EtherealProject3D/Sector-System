@@ -27,3 +27,12 @@
 - Refresh sidebar/This PC after save and retain previous live preferences when persistence fails.
 - Preserve custom shortcut identities and handle missing/disconnected locations without discarding the current listing.
 - Windows CI passed: full WinUI compilation, all 87 checks, launch/clean-close and window-placement save smoke.
+
+
+### Branding and browser polish
+- Integrate approved original-logo derivatives into executable, native window/taskbar and command-bar branding; preserve both Logo originals.
+- Add native folder/file/drive glyphs and compact list spacing with hidden empty detail rows.
+- Synchronize sidebar selection with the active tab/pane and recover the correct highlight after failed navigation.
+- Record successful user-local WinUI build, 87 checks, visible launch and confirmed browsing/tabs/dual-pane behavior for the prior foundation.
+- Retain feature-branch status; v0.1.0 is unreleased pending updated interactive acceptance.
+- Windows CI passed full WinUI build, 87 checks and launch/clean-close/window-placement save for the branding increment.

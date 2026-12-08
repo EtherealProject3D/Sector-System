@@ -4,7 +4,7 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 
 | ID | Scope | Status |
 |---|---|---|
-| FM-000 | Project initialization, branding, architecture, shared coordination, build/launch foundation | In progress |
+| FM-000 | Project initialization, branding, architecture, shared coordination, build/launch foundation | Branding integrated; prior local build/launch and basic browsing confirmed; updated UI/settings acceptance pending |
 | FM-001 | Navigation: address bar, browsing, navigation controls and error behavior | Back/Forward/Up/Refresh and per-pane history implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
 | FM-002 | This PC dashboard and drives | This PC drives/capacity/Known Folder page implemented; CI build/31 checks/launch smoke passed; interactive verification pending |
 | FM-003 | Configurable startup behavior | This PC/custom startup and unavailable-folder fallback implemented; CI build/59 checks/launch/save smoke passed; interactive verification pending |
@@ -24,3 +24,6 @@ Native window/icon/system themes, drives, sidebar, address bar, basic browsing, 
 - Known Folder architecture honors Windows redirection and Sector-only overrides.
 - Original logo assets preserved and application icon derivative integrated.
 - All blockers and unfinished milestones documented; no unverified stable promotion.
+
+## Local acceptance checkpoint — 2026-12-07
+User confirmed basic folder browsing, independent tabs and single/dual-pane behavior in the locally built foundation. Original-logo icon integration and browser polish are now implemented on the feature branch. Full acceptance for advanced navigation errors/keyboard commands, settings restart/cancel, window restoration and updated branding remains tracked in TESTING.md. No stable release is approved.

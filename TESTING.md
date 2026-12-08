@@ -96,3 +96,22 @@ Interactive checks after maintenance:
 
 ## Resume helper recursion correction
 The initial local setup failed before Git initialization: PowerShell resolved `git` to the case-insensitive `Git` function and recursed. Renamed the helper to Invoke-SectorGit and resolve the first git.exe application explicitly for every native call. Windows PowerShell 5.1 fixture verification passed for actual Git initialization, array argument forwarding, branch/status queries and nonzero-exit propagation. Read-only D: preflight passed again; original logos unchanged. Complete local restore/build/launch remains pending.
+
+
+## 2026-12-07 — user local foundation evidence
+Source 8871feca484c4c8996505263baf0808c09f05756 at D:\Chat-GPT\Sector System: user's transcript confirms full WinUI compile, 87 checks and launch smoke (process 8784, handle 460744). User screenshot confirms visible window with restored local folder paths. User confirms folder browsing, independent tabs and dual-pane browsing. Settings Save/Cancel/restart, maximized/normal restoration, physical monitor changes and all keyboard combinations remain separate checks.
+
+## Branding and sidebar polish
+Source 4f6f2ac83546fb5fbc5588525d9d498366f1bbcf. Current-source core build passed locally with zero warnings/errors; all 87 checks passed. Generate-BrandAssets.ps1 ran under Windows PowerShell 5.1, retained the original PNG hash, and generated nine ICO frames (16/20/24/32/40/48/64/128/256), all successfully decoded. XAML is well-formed XML. ICO and header PNG hashes are in ASSETS.md.
+
+Desktop automation could not initialize: "Managed execution requires a usable CODEX_CLI_PATH." No new automated UI interaction or physical monitor result is claimed. Local D: build remains user-executed because this session's write/Git scope excludes it.
+
+Interactive review of updated build:
+- Verify executable/title-bar/taskbar and command-bar branding; light/dark theme and 150% scaling remain readable.
+- Click a sidebar target, navigate Back/Forward/Up, switch tabs and focus each dual pane: highlight follows the active pane's exact location. A child folder has no misleading root selection. A failed navigation must retain the previous highlight.
+- Confirm folder/file/drive glyphs, compact rows and drive bars; no missing-icon/resource errors.
+- Rename/reorder/hide a folder in the sidebar dialog and Cancel: no live/persisted change. Save a change, restart and verify persistence, then restore the preferred setting.
+- Save a startup choice, close/reopen and verify new tabs; resize/move and restart, then maximize/restart/restore down. Review remaining multi-monitor edge cases in the earlier matrix.
+
+
+Windows CI passed for source 4f6f2ac83546fb5fbc5588525d9d498366f1bbcf: full WinUI compilation, all 87 core checks, top-level-window launch smoke (process 7756, handle 131702), clean close and fresh normal-bounds/DPI settings save. [Build/launch evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47986225922). This is automated startup/persistence evidence; updated interactive review remains pending.
