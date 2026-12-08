@@ -133,6 +133,8 @@ public sealed partial class BrowserPane : UserControl
             if(ShellContextMenu.Show(owner,entry.FullPath)){
                 var name=new TextBox {Text=entry.Name};var error=new TextBlock {TextWrapping=TextWrapping.Wrap};var content=new StackPanel {Spacing=8};content.Children.Add(name);content.Children.Add(error);
                 var dialog=new ContentDialog {Title="Rename",Content=content,PrimaryButtonText="Rename",CloseButtonText="Cancel",XamlRoot=XamlRoot};
+                DialogAccent.Apply(dialog);
+                DialogAccent.Apply(name);
                 dialog.PrimaryButtonClick+=(_,args)=>{try{ItemOperations.Rename(entry.FullPath,name.Text);}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){args.Cancel=true;error.Text=ex.Message;}};
                 await dialog.ShowAsync();
             }

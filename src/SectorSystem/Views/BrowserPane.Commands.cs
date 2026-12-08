@@ -133,6 +133,8 @@ public sealed partial class BrowserPane
         panel.Children.Add(error);
         var dialog = new ContentDialog { Title = "New folder", Content = panel, XamlRoot = XamlRoot,
             PrimaryButtonText = "Create", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary };
+        DialogAccent.Apply(dialog);
+        DialogAccent.Apply(name);
         dialog.Opened += (_, _) => { name.Focus(FocusState.Programmatic); name.SelectAll(); };
         string? created = null;
         dialog.PrimaryButtonClick += (_, args) =>

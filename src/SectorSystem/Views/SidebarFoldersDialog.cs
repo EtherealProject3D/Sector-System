@@ -9,6 +9,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
     public Guid? SelectedShortcutId { get; private set; }
     public SidebarFoldersDialog(IEnumerable<KnownFolder> current, Action<SidebarEditor> commit, nint windowHandle, Guid? selectedId = null)
     {
+        DialogAccent.Apply(this);
         Title = "Sidebar folders"; PrimaryButtonText = "Save"; CloseButtonText = "Cancel";
         var editor = new SidebarEditor(current);
         var resolver = new KnownFolderService();

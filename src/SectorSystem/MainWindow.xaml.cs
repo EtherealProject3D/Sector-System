@@ -120,12 +120,55 @@ public sealed partial class MainWindow : Window
             await pane.VerifyDetailsLayoutAsync();
             var accent=AppearanceDialog.Parse("#117788");
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
+            await VerifyDialogAccentAsync(accent);
             var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
             var sidebars=rightSidebars.Count==paneViews.Count&&rightSidebars.All(pair=>ReferenceEquals(pair.Value.Tag,pair.Key)&&pair.Value.ItemsSource is not null&&Grid.GetColumn(pair.Value)==0);
             if(!compact||!checkboxAccent||!toggleAccent||!sidebars)throw new InvalidOperationException($"UI polish smoke: compact={compact}, checkboxAccent={checkboxAccent}, toggleAccent={toggleAccent}, sidebars={sidebars}");
             return Root.KeyboardAcceleratorPlacementMode==KeyboardAcceleratorPlacementMode.Hidden;
         }
         finally{Root.Children.Remove(fixture);settings.Appearance.Accent=original;ApplyThemeColors();}
+    }
+    private async Task VerifyDialogAccentAsync(Windows.UI.Color accent)
+    {
+        var check = new CheckBox { Content = "Checked", IsChecked = true };
+        var input = new TextBox { Text = "Selected text" };
+        var content = new StackPanel();
+        content.Children.Add(check);
+        content.Children.Add(input);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot, RequestedTheme = ElementTheme.Dark, Title = "Dialog verification",
+            Content = content, PrimaryButtonText = "Create", CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary
+        };
+        DialogAccent.Apply(dialog);
+        DialogAccent.Apply(input);
+        string? failure = null;
+        dialog.Opened += async (_, _) =>
+        {
+            try
+            {
+                input.Focus(FocusState.Programmatic);
+                input.SelectAll();
+                await Task.Delay(120);
+                bool HasBrush(DependencyObject control) => Descendants(control).Any(node =>
+                    node is Border { Background: SolidColorBrush background } && background.Color == accent ||
+                    node is Border { BorderBrush: SolidColorBrush border } && border.Color == accent ||
+                    node is ContentPresenter { Background: SolidColorBrush presenter } && presenter.Color == accent ||
+                    node is Microsoft.UI.Xaml.Shapes.Shape { Fill: SolidColorBrush fill } && fill.Color == accent);
+                var button = Descendants(dialog).OfType<Button>().FirstOrDefault(b => b.Name == "PrimaryButton");
+                var box = HasBrush(check);
+                var focus = HasBrush(input);
+                var selection = input.SelectionHighlightColor is SolidColorBrush highlight && highlight.Color == accent;
+                var primary = button != null && HasBrush(button);
+                if (!box || !focus || !selection || !primary)
+                    failure = $"Dialog accent check failed. Checkbox: {box}, focus: {focus}, selection: {selection}, primary button: {primary}.";
+            }
+            catch (Exception ex) { failure = ex.ToString(); }
+            finally { dialog.Hide(); }
+        };
+        await dialog.ShowAsync();
+        if (failure != null) throw new InvalidOperationException(failure);
     }
     public bool VerifyDriveBars(out string heights)
     {
@@ -227,6 +270,7 @@ public sealed partial class MainWindow : Window
         var error=new TextBlock {TextWrapping=TextWrapping.Wrap};
         var content=new StackPanel {Spacing=12};content.Children.Add(choice);content.Children.Add(new TextBlock {Text="Choose a view inside a folder to remember it for that folder. Existing folder preferences take priority over this default.",TextWrapping=TextWrapping.Wrap,MaxWidth=420});content.Children.Add(error);
         var dialog=new ContentDialog {Title="Folder views",Content=content,PrimaryButtonText="Save",CloseButtonText="Cancel",XamlRoot=Root.XamlRoot};
+        DialogAccent.Apply(dialog);
         dialog.PrimaryButtonClick+=(_,args)=>{try{settingsService.SaveDefaultFolderView(settings,(ItemView)choice.SelectedIndex);foreach(var pane in paneViews.Keys.SelectMany(tab=>new[]{tab.Left,tab.Right}).Where(pane=>!pane.IsThisPc&&pane.Location.Length>0))pane.View=settings.ViewFor(pane.Location);Status.Text="Default folder view saved.";}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){args.Cancel=true;error.Text=ex.Message;}};
         dialogOpen=true;try{await dialog.ShowAsync();}finally{dialogOpen=false;}
     }
@@ -425,6 +469,7 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog { Title = "Startup and window",
             Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
             PrimaryButtonText = "Save", CloseButtonText = "Cancel", XamlRoot = Root.XamlRoot };
+        DialogAccent.Apply(dialog);
         dialog.PrimaryButtonClick += (_, args) =>
         {
             var normalized = settings.StartupFolder;

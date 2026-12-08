@@ -7,6 +7,7 @@ public sealed class AppearanceDialog : ContentDialog
 {
     public AppearanceDialog(AppearanceSettings current, Action<AppearanceSettings> commit)
     {
+        DialogAccent.Apply(this);
         Title="Appearance"; PrimaryButtonText="Save"; CloseButtonText="Cancel";
         var theme=new ComboBox { Header="Theme",ItemsSource=new[]{"Follow Windows","Light","Dark"},SelectedIndex=(int)current.Theme };
         var values=new[]{current.Accent,current.Background,current.Sidebar,current.Text};
