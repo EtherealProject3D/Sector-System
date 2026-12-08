@@ -25,14 +25,32 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     }
     public bool IsThisPc => Location == FileSystemBrowser.ThisPc;
     public bool IsFileSystem => !IsThisPc;
+    private ItemView view = ItemView.LargeIcons;
+    public ItemView View
+    {
+        get => view;
+        set { if (!Enum.IsDefined(value)) throw new ArgumentException("Unsupported view."); if (Set(ref view, value)) { Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
+    }
     private bool photoThumbnails = true;
     public bool PhotoThumbnails
     {
         get => photoThumbnails;
         set { if (Set(ref photoThumbnails, value)) { Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
     }
-    public bool IsPhotoView => IsFileSystem && PhotoThumbnails;
-    public bool IsDetailsView => IsFileSystem && !PhotoThumbnails;
+    public bool IsPhotoView => IsFileSystem && ViewMetrics.IsGrid(View);
+    public bool IsDetailsView => IsFileSystem && !ViewMetrics.IsGrid(View);
+    public void SortEntries(string key, bool descending)
+    {
+        var groups = Entries.OrderByDescending(entry => entry.IsDirectory);
+        var sorted = key switch
+        {
+            "Modified" => descending ? groups.ThenByDescending(e => e.Modified) : groups.ThenBy(e => e.Modified),
+            "Kind" => descending ? groups.ThenByDescending(e => e.Kind, StringComparer.CurrentCultureIgnoreCase) : groups.ThenBy(e => e.Kind, StringComparer.CurrentCultureIgnoreCase),
+            "Bytes" => descending ? groups.ThenByDescending(e => e.Bytes) : groups.ThenBy(e => e.Bytes),
+            _ => descending ? groups.ThenByDescending(e => e.Name, StringComparer.CurrentCultureIgnoreCase) : groups.ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
+        };
+        var ordered = sorted.ToArray(); Entries.Clear(); foreach (var entry in ordered) Entries.Add(entry);
+    }
     public string Message { get => message; private set => Set(ref message, value); }
     public bool IsBusy
     {

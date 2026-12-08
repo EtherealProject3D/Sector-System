@@ -69,6 +69,7 @@ public sealed partial class MainWindow : Window
         RefreshSidebar();
         AddTab();
     }
+    public bool VerifyViewTemplates() { foreach(var pair in paneViews.Values) { pair.Left.VerifyTemplates(); pair.Right.VerifyTemplates(); } _ = new AppearanceDialog(settings.Appearance, _ => { }); return true; }
     private void AddShortcut(VirtualKey key, VirtualKeyModifiers modifiers, Func<Task> action)
     {
         var shortcut = new KeyboardAccelerator { Key = key, Modifiers = modifiers };
@@ -161,6 +162,7 @@ public sealed partial class MainWindow : Window
         var model = new TabViewModel()
             { DualPane = settings.DualPane };
         model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = settings.Appearance.PhotoThumbnails;
+        model.Left.View = model.Right.View = settings.Appearance.View;
         var item = new TabViewItem { Tag = model };
         model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
         model.PropertyChanged += TabStateChanged;
@@ -182,8 +184,10 @@ public sealed partial class MainWindow : Window
         var grid = new Grid { ColumnSpacing = 1, Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SectorBorderBrush"] };
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new() { Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0) });
-        var left = new BrowserPane(model.Left);
-        var right = new BrowserPane(model.Right) { Visibility = model.DualPane ? Visibility.Visible : Visibility.Collapsed };
+        void RememberView(ItemView view) { settings.Appearance.View = view; Save(); }
+        var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        var left = new BrowserPane(model.Left, owner, RememberView, active => dialogOpen = active);
+        var right = new BrowserPane(model.Right, owner, RememberView, active => dialogOpen = active) { Visibility = model.DualPane ? Visibility.Visible : Visibility.Collapsed };
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);
         Grid.SetColumn(right, 1);

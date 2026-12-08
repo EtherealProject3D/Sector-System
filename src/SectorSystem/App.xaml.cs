@@ -10,9 +10,9 @@ public partial class App : Application
         window.Activate();
         var report = Environment.GetEnvironmentVariable("SECTOR_VERIFY_PREVIEWS");
         if (!string.IsNullOrEmpty(report) && Path.GetDirectoryName(Path.GetFullPath(report)) == Path.TrimEndingDirectorySeparator(Path.GetTempPath())
-            && Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal)) _ = VerifyPreviewsAsync(report);
+            && Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal)) _ = VerifyPreviewsAsync(report, (MainWindow)window);
     }
-    private static async Task VerifyPreviewsAsync(string report)
+    private static async Task VerifyPreviewsAsync(string report, MainWindow main)
     {
         try
         {
@@ -23,7 +23,7 @@ public partial class App : Application
             var json = System.Text.Json.JsonSerializer.Serialize(new
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
-                BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage
+                BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates()
             });
             File.WriteAllText(report + ".tmp", json);
             File.Move(report + ".tmp", report, true);

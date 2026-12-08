@@ -28,7 +28,7 @@ try {
     $cropped = $original.Clone($bounds,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
     Write-Host "Visible source crop: $bounds (original unchanged)."
     $frames = @()
-    foreach ($size in @(16,20,24,32,40,48,64,128,256)) {
+    foreach ($size in @(16,20,24,32,40,48,64,128,256,512)) {
         $bitmap = New-Object Drawing.Bitmap($size,$size,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
         $graphics = [Drawing.Graphics]::FromImage($bitmap)
         $stream = New-Object IO.MemoryStream
@@ -43,9 +43,9 @@ try {
             $graphics.DrawImage($cropped,$rectangle)
             $bitmap.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
             $bytes = $stream.ToArray()
-            $frames += [pscustomobject]@{ Size=$size; Bytes=$bytes }
+            if ($size -le 256) { $frames += [pscustomobject]@{ Size=$size; Bytes=$bytes } }
             if ($size -eq 64) { [IO.File]::WriteAllBytes((Join-Path $output 'SectorLogo.png'),$bytes) }
-            if ($size -eq 256) { [IO.File]::WriteAllBytes((Join-Path $output 'SectorFolder.png'),$bytes) }
+            if ($size -eq 512) { [IO.File]::WriteAllBytes((Join-Path $output 'SectorFolder.png'),$bytes) }
         } finally { $stream.Dispose(); $graphics.Dispose(); $bitmap.Dispose() }
     }
     $ico = New-Object IO.MemoryStream

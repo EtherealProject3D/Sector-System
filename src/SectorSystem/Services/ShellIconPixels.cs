@@ -2,7 +2,20 @@ using System.Runtime.InteropServices;
 namespace SectorSystem.Services;
 public static class ShellIconPixels
 {
-    public static byte[]? Read(string path, bool directory, bool attributesOnly = false)
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> types = new(StringComparer.OrdinalIgnoreCase);
+    public static string DescribeType(string path, bool directory)
+    {
+        if (directory) return "File folder";
+        var extension = Path.GetExtension(path);
+        return types.GetOrAdd(extension, _ =>
+        {
+            if (!OperatingSystem.IsWindows()) return extension;
+            var info = new ShellFileInfo();
+            return SHGetFileInfo(path, 0x80, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), 0x410) != 0
+                ? info.TypeName : extension.Length == 0 ? "File" : extension + " file";
+        });
+    }
+    public static byte[]? Read(string path, bool directory, bool attributesOnly = false, int size = 32)
     {
         var com = CoInitializeEx(0, 2);
         nint icon = 0, dc = 0, dib = 0, previous = 0, item = 0;
@@ -10,7 +23,14 @@ public static class ShellIconPixels
         {
             var info = new ShellFileInfo();
             const uint iconFlag = 0x100;
-            if (path == FileSystemBrowser.ThisPc)
+            if (path.Contains('|'))
+            {
+                var parts = path.Split('|');
+                if (parts.Length != 2 || !int.TryParse(parts[1], out var index)) return null;
+                SHDefExtractIcon(parts[0], index, 0, out info.Icon, out var small, (uint)(size | (size << 16)));
+                if (small != 0) DestroyIcon(small);
+            }
+            else if (path == FileSystemBrowser.ThisPc)
             {
                 if (SHParseDisplayName("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 0, out item, 0, out _) < 0) return null;
                 SHGetFileInfoPidl(item, 0, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | 8);
@@ -22,19 +42,19 @@ public static class ShellIconPixels
             if (icon == 0) return null;
             dc = CreateCompatibleDC(0);
             if (dc == 0) return null;
-            var header = new BitmapInfo { Size = 40, Width = 32, Height = -32, Planes = 1, BitCount = 32 };
+            var header = new BitmapInfo { Size = 40, Width = size, Height = -size, Planes = 1, BitCount = 32 };
             dib = CreateDIBSection(dc, ref header, 0, out var bits, 0, 0);
             if (dib == 0 || bits == 0) return null;
             previous = SelectObject(dc, dib);
-            var pixels = new byte[32 * 32 * 4];
+            var pixels = new byte[size * size * 4];
             Marshal.Copy(pixels, 0, bits, pixels.Length);
-            if (!DrawIconEx(dc, 0, 0, icon, 32, 32, 0, 0, 3)) return null;
+            if (!DrawIconEx(dc, 0, 0, icon, size, size, 0, 0, 3)) return null;
             GdiFlush();
             Marshal.Copy(bits, pixels, 0, pixels.Length);
             // Legacy mask-based icons have no alpha channel. Preserve opaque black pixels too.
-            if (!Enumerable.Range(0, 32 * 32).Any(i => pixels[i * 4 + 3] != 0))
+            if (!Enumerable.Range(0, size * size).Any(i => pixels[i * 4 + 3] != 0))
             {
-                if (!DrawIconEx(dc, 0, 0, icon, 32, 32, 0, 0, 1)) return null;
+                if (!DrawIconEx(dc, 0, 0, icon, size, size, 0, 0, 1)) return null;
                 GdiFlush();
                 var mask = new byte[pixels.Length];
                 Marshal.Copy(bits, mask, 0, mask.Length);
@@ -78,6 +98,7 @@ public static class ShellIconPixels
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern nint SHGetFileInfo(string path, uint attributes, ref ShellFileInfo info, uint size, uint flags);
     [DllImport("shell32.dll", EntryPoint = "SHGetFileInfoW", CharSet = CharSet.Unicode)] private static extern nint SHGetFileInfoPidl(nint path, uint attributes, ref ShellFileInfo info, uint size, uint flags);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern int SHParseDisplayName(string path, nint bind, out nint item, uint attributes, out uint resultAttributes);
+    [DllImport("shell32.dll", EntryPoint="SHDefExtractIconW", CharSet=CharSet.Unicode)] private static extern int SHDefExtractIcon(string path,int index,uint flags,out nint large,out nint small,uint size);
     [DllImport("ole32.dll")] private static extern int CoInitializeEx(nint reserved, uint mode);
     [DllImport("ole32.dll")] private static extern void CoUninitialize();
     [DllImport("gdi32.dll")] private static extern nint CreateCompatibleDC(nint dc);

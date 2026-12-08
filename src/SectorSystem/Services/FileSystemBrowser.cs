@@ -15,7 +15,10 @@ public static class FileSystemBrowser
             {
                 token.ThrowIfCancellationRequested();
                 var directory = Directory.Exists(path);
-                result.Add(new(Path.GetFileName(path), path, directory, directory ? "Folder" : Path.GetExtension(path)));
+                long? size = null; DateTime? modified = null;
+                try { modified = File.GetLastWriteTime(path); if (!directory) size = new FileInfo(path).Length; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                result.Add(new(Path.GetFileName(path), path, directory, ShellIconPixels.DescribeType(path, directory), Bytes: size, Modified: modified));
             }
             return result.OrderByDescending(e => e.IsDirectory).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }, token);

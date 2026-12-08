@@ -394,11 +394,41 @@ try
     using var photoPane = new PaneViewModel(); await photoPane.NavigateAsync(root);
     Check(photoPane.IsPhotoView && !photoPane.IsDetailsView, "filesystem folders expose the photo icon grid by default");
     photoPane.PhotoThumbnails = false;
-    Check(!photoPane.IsPhotoView && photoPane.IsDetailsView, "disabling photo previews restores compact file list without navigation");
+    Check(photoPane.IsPhotoView && !photoPane.IsDetailsView, "thumbnail preference does not override a pane's selected view");
+    photoPane.View = ItemView.Details;
+    Check(!photoPane.IsPhotoView && photoPane.IsDetailsView, "Details is an independent pane view");
     await photoPane.NavigateAsync(FileSystemBrowser.ThisPc);
     Check(!photoPane.IsPhotoView && !photoPane.IsDetailsView && photoPane.IsThisPc, "appearance settings never replace This PC drive view");
     File.WriteAllText(appearanceFile, "{\"Appearance\":{\"Accent\":\"bad\"}}");
     Check(appearanceStore.Load().Appearance.Accent == "" && appearanceStore.Warning is not null, "invalid saved colors recover to defaults with a visible warning");
+    Check(Enum.GetValues<ItemView>().Length == 8 && ViewMetrics.IconSize(ItemView.ExtraLargeIcons) > ViewMetrics.IconSize(ItemView.LargeIcons)
+        && ViewMetrics.IconSize(ItemView.LargeIcons) > ViewMetrics.IconSize(ItemView.MediumIcons), "all eight Explorer view choices have distinct usable icon sizes");
+    tabA.Left.View = ItemView.List; tabA.Right.View = ItemView.Content;
+    Check(tabA.Left.View != tabA.Right.View && tabB.Left.View == ItemView.LargeIcons, "view choices stay independent across panes and tabs");
+    appearanceSettings.Appearance.View = ItemView.Tiles; appearanceStore.Save(appearanceSettings);
+    Check(appearanceStore.Load().Appearance.View == ItemView.Tiles, "default view survives preference save and reload");
+    var resourceIcon = Path.Combine(Environment.SystemDirectory, "imageres.dll") + "|2";
+    Check(AppearanceSettings.IconFile(resourceIcon) == resourceIcon, "Windows library icon references survive normalization");
+    var normalMetadata = await FileSystemBrowser.ReadAsync(Path.Combine(root,"one"), CancellationToken.None);
+    Check(normalMetadata.Single().Bytes == 4 && normalMetadata.Single().Modified is not null && normalMetadata.Single().Kind.Length > 0,
+        "Details entries include size, modified date and Windows file type");
+    if(OperatingSystem.IsWindows())
+    {
+        var largeIcon = await Task.Run(() => ShellImageFactory.Read(Path.Combine(root,"one","sample.txt"), 96));
+        Check(largeIcon is not null && largeIcon.Width > 32 && largeIcon.Pixels.Length == largeIcon.Width * largeIcon.Height * 4, "Shell image factory retrieves high-resolution icons instead of scaling 32px icons");
+        var windowsIcon = await Task.Run(() => ShellIconPixels.Read(resourceIcon,false,false,96));
+        Check(windowsIcon is {Length:36864} && Enumerable.Range(0,96*96).Any(i=>windowsIcon[i*4+3]>0), "Windows icon library resources render at the requested size");
+        var commands = await Task.Run(() => ShellContextMenu.CountCommands(Path.Combine(root,"one","sample.txt")));
+        Check(commands > 0, "native Windows item menu can be created without invoking any command");
+    }
+    var renameSource = Path.Combine(root,"rename-source.txt"); File.WriteAllText(renameSource,"uncommitted content");
+    var renameTarget = ItemOperations.Rename(renameSource,"renamed.txt");
+    Check(File.ReadAllText(renameTarget)=="uncommitted content" && !File.Exists(renameSource), "rename preserves file contents");
+    File.WriteAllText(renameSource,"existing version"); var conflictBlocked=false;
+    try{ItemOperations.Rename(renameSource,"renamed.txt");}catch(IOException){conflictBlocked=true;}
+    Check(conflictBlocked && File.ReadAllText(renameSource)=="existing version" && File.ReadAllText(renameTarget)=="uncommitted content", "rename never overwrites a conflicting file");
+    var escapeBlocked=false;try{ItemOperations.Rename(renameSource,"../outside.txt");}catch(ArgumentException){escapeBlocked=true;}
+    Check(escapeBlocked && File.Exists(renameSource), "rename cannot move an item outside its parent folder");
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

@@ -15,7 +15,8 @@ public sealed class SidebarFoldersDialog : ContentDialog
         var name = new TextBox { Header = "Sidebar name" };
         var visible = new CheckBox { Content = "Show in sidebar" };
         var icon = new TextBox { Header = "Custom icon (optional)", PlaceholderText = @"C:\Icons\Documents.png" };
-        var browseIcon = new Button { Content = "Choose icon..." };
+        var browseIcon = new Button { Content = "Custom image..." };
+        var windowsIcons = new Button { Content = "Windows icons..." };
         var resetIcon = new Button { Content = "Use default icon" };
         var mode = new ComboBox { Header = "Folder location", ItemsSource = new[] { "Follow Windows", "Original local folder", "Custom folder" } };
         var path = new TextBox { Header = "Custom folder path", PlaceholderText = @"C:\Projects or \\server\share" };
@@ -41,7 +42,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
             loading = true;
             var item = Selected();
             name.IsEnabled = visible.IsEnabled = item is not null;
-            icon.IsEnabled = browseIcon.IsEnabled = resetIcon.IsEnabled = item is not null;
+            icon.IsEnabled = browseIcon.IsEnabled = windowsIcons.IsEnabled = resetIcon.IsEnabled = item is not null;
             icon.Text = item?.IconPath ?? "";
             mode.IsEnabled = reset.IsEnabled = item is { IsCustomShortcut: false };
             remove.IsEnabled = item?.IsCustomShortcut == true;
@@ -73,6 +74,12 @@ public sealed class SidebarFoldersDialog : ContentDialog
         mode.SelectionChanged += (_, _) => Edit(); path.TextChanged += (_, _) => Edit();
         icon.TextChanged += (_, _) => Edit();
         resetIcon.Click += (_, _) => icon.Text = "";
+        windowsIcons.Click += (_, _) =>
+        {
+            try { var choice = WindowsIconPicker.Choose(windowHandle, icon.Text); if (choice is not null) icon.Text = choice; }
+            catch (Exception ex) when (ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException)
+            { error.Text = "Windows icons could not be opened. " + ex.Message; }
+        };
         browseIcon.Click += async (_, _) =>
         {
             var selected = Selected();
@@ -113,7 +120,7 @@ public sealed class SidebarFoldersDialog : ContentDialog
             TextWrapping = TextWrapping.Wrap, MaxWidth = 440 };
         var panel = new StackPanel { Spacing = 10 };
         var iconActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        iconActions.Children.Add(browseIcon); iconActions.Children.Add(resetIcon);
+        iconActions.Children.Add(windowsIcons); iconActions.Children.Add(browseIcon); iconActions.Children.Add(resetIcon);
         foreach (var control in new UIElement[] { picker, actions, type, name, visible, ordering, icon, iconActions, mode, path, preview, reset, note, error })
             panel.Children.Add(control);
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };

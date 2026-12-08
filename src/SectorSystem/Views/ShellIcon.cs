@@ -32,6 +32,7 @@ public sealed class ShellIcon : UserControl
     public ShellIcon()
     {
         var grid = new Grid(); grid.Children.Add(fallback); grid.Children.Add(image); Content = grid;
+        SizeChanged += (_, _) => Refresh();
         Loaded += (_, _) => { AppearanceChanged -= Refresh; AppearanceChanged += Refresh; Refresh(); };
         Unloaded += (_, _) => { AppearanceChanged -= Refresh; request++; image.Source = null; };
     }
@@ -41,12 +42,13 @@ public sealed class ShellIcon : UserControl
         var version = ++request;
         image.Source = null; fallback.Glyph = FallbackGlyph; fallback.Visibility = Visibility.Visible;
         if (!IsLoaded) return;
-        var source = !string.IsNullOrEmpty(CustomIcon) ? await PreviewService.GetAsync(CustomIcon, false) : null;
+        var pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth, ActualHeight) * (XamlRoot?.RasterizationScale ?? 1)), 32, 512);
+        var source = !string.IsNullOrEmpty(CustomIcon) ? await PreviewService.GetAsync(CustomIcon, false, pixels) : null;
         if (version != request || !IsLoaded) return;
         if (source is null && PreviewPhotos && appearance.PhotoThumbnails && !IsDirectory)
-            source = await PreviewService.GetAsync(Path, true);
+            source = await PreviewService.GetAsync(Path, true, pixels);
         if (version != request || !IsLoaded) return;
-        source ??= await ShellIconService.GetAsync(Path, IsDirectory, appearance.BlueFolders);
+        source ??= await ShellIconService.GetAsync(Path, IsDirectory, appearance.BlueFolders, pixels);
         if (version != request || !IsLoaded) return;
         image.Source = source;
         fallback.Visibility = source is null ? Visibility.Visible : Visibility.Collapsed;
