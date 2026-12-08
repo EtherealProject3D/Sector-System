@@ -6,6 +6,11 @@ Scope: FM-005/FM-006 Known Folder and sidebar customization on the existing foun
 User explicitly resumed workspace development while Windows migration runs. Local application build/launch and D: checkout setup remain deferred.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
+## Migration copy/mapping success — fresh-session checks pending
+User supplied successful recovery output for checkpoint C:\Users\ionre\OneDrive-Migration-Backups\20261207-145731-4cd16f: all 178,211 files and 67,238,092,635 bytes verified using preflight/locked-source/destination/final-source SHA-256; 68,319 copied, 109,885 identical existing, seven incoming conflicts preserved. Targeted Known Folder mappings were written. SourceDeleted=false; old-path references are not repaired. Original OneDrive data and the unexplained system file remain untouched.
+
+Next: user saves work, signs out and back in, then runs that checkpoint's Verify-After-SignIn.ps1. Review resulting Known Folder/cache resolution, then address specific application/shortcut/project/environment references. Migration is not yet fully verified; do not delete OneDrive or backups. Local Sector setup/testing remains deferred until the maintenance verification completes. This checkpoint supersedes earlier stopped-attempt notes below.
+
 ## Migration metadata-check correction — 2026-12-07
 The second attempt stopped at Slate target/debug/slate_bridge.dll.exp under checkpoint C:\Users\ionre\OneDrive-Migration-Backups\20261207-141431-c35a51. It has 109,892 verified rows (2 newly copied, 109,883 identical existing, seven incoming conflicts preserved), chaining to the first checkpoint. The mapping switch did not start.
 
