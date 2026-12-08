@@ -14,7 +14,7 @@ public sealed partial class MainWindow : Window
     private readonly SettingsService settingsService = new();
     private readonly KnownFolderService knownFolders = new();
     private readonly AppSettings settings;
-    private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout)> paneViews = [];
+    private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout, PaneDivider Divider)> paneViews = [];
     private bool dialogOpen;
     private readonly WindowStateService windowState;
     private bool closingSettingsSaved;
@@ -44,6 +44,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Tabs.Loaded+=(_,_)=>{foreach(var presenter in Descendants(Tabs).OfType<ContentPresenter>().Where(p=>p.Name=="TabContentPresenter")){presenter.HorizontalContentAlignment=HorizontalAlignment.Stretch;presenter.VerticalContentAlignment=VerticalAlignment.Stretch;}};
         Root.KeyboardAcceleratorPlacementMode=KeyboardAcceleratorPlacementMode.Hidden;
         SystemBackdrop = new MicaBackdrop();
         Root.ActualThemeChanged += (_, _) => { UpdateNativeTheme(); if (settings is not null) ApplyThemeColors(); };
@@ -99,7 +100,7 @@ public sealed partial class MainWindow : Window
                     DualPaneToggle.IsChecked=i%2==0;DualPane_Click(DualPaneToggle,new RoutedEventArgs());
                     await Task.Delay(60);Root.UpdateLayout();
                     var pair=paneViews[tab];
-                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0))throw new InvalidOperationException("Opening dual pane did not lay out its browser and sidebar.");
+                    if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar height or divider resize/snap verification failed.");
                 }
             }
             finally{DualPaneToggle.IsChecked=originalDual;DualPane_Click(DualPaneToggle,new RoutedEventArgs());}
@@ -273,9 +274,11 @@ public sealed partial class MainWindow : Window
     }
     private Grid MakePanes(TabViewModel model)
     {
-        var grid = new Grid { ColumnSpacing = 1, Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SectorBorderBrush"] };
+        var grid = new Grid { Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SectorBackgroundBrush"],HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch };
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new() { Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0) });
+        grid.ColumnDefinitions.Add(new() { Width = new GridLength(0) });
+        var divider=new PaneDivider(grid);Grid.SetColumn(divider,1);
         void RememberView(ItemView view) { settings.Appearance.View = view; Save(); }
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var left = new BrowserPane(model.Left, owner, RememberView, active => dialogOpen = active);
@@ -284,7 +287,7 @@ public sealed partial class MainWindow : Window
         left.GotFocus += (_, _) => model.Activate(model.Left);
         right.GotFocus += (_, _) => model.Activate(model.Right);
         var rightLayout=new Grid {Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed,MinWidth=0};
-        rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(164)});
+        rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(196)});
         rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         var sidebar=new ListView {Tag=model.Right,IsItemClickEnabled=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,ItemTemplate=Sidebar.ItemTemplate,AllowDrop=true,Background=(Brush)Application.Current.Resources["SectorSidebarBrush"]};
         sidebar.GroupStyle.Add(new GroupStyle {HidesIfEmpty=true,HeaderTemplate=Sidebar.GroupStyle[0].HeaderTemplate});
@@ -292,9 +295,10 @@ public sealed partial class MainWindow : Window
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(sidebar,"Right pane Quick access");
         rightSidebars.Add(model.Right,sidebar);
         Grid.SetColumn(right,1);rightLayout.Children.Add(sidebar);rightLayout.Children.Add(right);
-        Grid.SetColumn(rightLayout, 1);
-        grid.Children.Add(left); grid.Children.Add(rightLayout);
-        paneViews.Add(model, (grid, left, right, rightLayout));
+        Grid.SetColumn(rightLayout, 2);
+        grid.Children.Add(left);grid.Children.Add(divider); grid.Children.Add(rightLayout);
+        divider.SetDual(model.DualPane);
+        paneViews.Add(model, (grid, left, right, rightLayout, divider));
         RefreshSidebar();
         return grid;
     }
@@ -322,7 +326,7 @@ public sealed partial class MainWindow : Window
         var hadRightFocus = ReferenceEquals(model.ActivePane, model.Right);
         model.DualPane = DualPaneToggle.IsChecked == true;
         settings.DualPane = model.DualPane;
-        views.Layout.ColumnDefinitions[1].Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        views.Divider.SetDual(model.DualPane);
         views.RightLayout.Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed;
         if (!model.DualPane && hadRightFocus) views.Left.FocusAddress();
         Save();
