@@ -1,9 +1,9 @@
 # Current status
 
-Updated: 2026-12-07 (America/Los_Angeles).
+Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: folder creation, Details column sizing and compact item spacing on the foundation branch.
+Scope: dialog accent correction and interface polish roadmap.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -89,3 +89,8 @@ Local core compilation/execution passed 144 checks, including 12 new preference/
 Windows CI passed for e0de70b221202981bc15079c13e3f7553cae459e: full WinUI compilation/launch, 144 core checks including per-folder persistence/default/migration/navigation/rollback coverage, UiPolish=true including outer TabView height within 2 logical pixels of the root viewport allowance, full-height sidebar plus divider checks during 24 toggles, 40 actual navigation/view cycles, and all existing image/icon/drag/bar and clean-close placement checks. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48010694803). Manual acceptance: verify full height at the user's 150% scale and choose/revisit folders through the UI across restart; CI does not establish that visual acceptance.
 
 Windows build and launch passed for 3ef67590d1beb8edc07ce091075b6ab644b5decc. All 151 core checks passed. The rendered Details check changed the Name column width and confirmed both the visible first row and header measured the requested width after layout. Physical drag and double-click at 150% remain for desktop acceptance. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48014648637)
+
+
+## 2026-12-08 dialog accents
+
+Apply Sector’s palette inside native dialogs for checked boxes, default actions and text focus/selection. Windows CI built and launched the application and passed 151 core checks. The rendered Dark dialog verified the checkbox, default Create button, textbox focus border and text selection brush. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48016517854)

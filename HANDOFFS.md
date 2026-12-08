@@ -160,3 +160,8 @@ Windows CI passed for e0de70b221202981bc15079c13e3f7553cae459e: full WinUI compi
 Use New folder on the pane toolbar, in the background menu, or with Ctrl+Shift+N. Enter the child name and select Create. The pane selects the new folder. Duplicate or invalid names keep the dialog open. In Details, drag a header edge or double-click it to fit that column. Sector saves the four column widths across panes and restarts. View > Compact spacing adjusts the sidebar, Details rows and small-icon/list layouts.
 
 Windows build and launch passed for 3ef67590d1beb8edc07ce091075b6ab644b5decc. All 151 core checks passed. The rendered Details check changed the Name column width and confirmed both the visible first row and header measured the requested width after layout. Physical drag and double-click at 150% remain for desktop acceptance. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48014648637)
+
+
+## 2026-12-08 dialog accents
+
+Apply Sector’s palette inside native dialogs for checked boxes, default actions and text focus/selection. Windows CI built and launched the application and passed 151 core checks. The rendered Dark dialog verified the checkbox, default Create button, textbox focus border and text selection brush. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48016517854)

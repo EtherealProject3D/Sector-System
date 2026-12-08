@@ -261,3 +261,8 @@ Windows CI passed for e0de70b221202981bc15079c13e3f7553cae459e: full WinUI compi
 The core fixtures exercise successful creation, existing-name collisions, invalid child names and layout preference persistence. The launch fixture resizes a column in a realized Details list and measures the header and rows. On the desktop, try Ctrl+Shift+N from each pane, cancel and create, then drag and double-click each column boundary at 150% display scale. Reopen Sector to check widths and compact spacing.
 
 Windows build and launch passed for 3ef67590d1beb8edc07ce091075b6ab644b5decc. All 151 core checks passed. The rendered Details check changed the Name column width and confirmed both the visible first row and header measured the requested width after layout. Physical drag and double-click at 150% remain for desktop acceptance. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48014648637)
+
+
+## 2026-12-08 dialog accents
+
+Apply Sector’s palette inside native dialogs for checked boxes, default actions and text focus/selection. Windows CI built and launched the application and passed 151 core checks. The rendered Dark dialog verified the checkbox, default Create button, textbox focus border and text selection brush. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48016517854)

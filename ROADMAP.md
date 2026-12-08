@@ -56,3 +56,11 @@ Windows full compilation, launch, 144 core checks and expanded viewport/layout/n
 
 
 Next interface candidates from screenshot review include clipboard and file commands, breadcrumbs, a shared status bar and sidebar separator alignment.
+
+## Interface polish priorities
+
+1. Carry Sector’s accent through dialogs and verify the actual popup controls.
+2. Add a compact command bar with context-aware Cut, Copy, Paste, Rename, Delete and Sort. Keep New folder available.
+3. Show navigable breadcrumbs with a click-to-edit full path and Ctrl+L.
+4. Consolidate item counts, selection details and brief operation feedback in one status area.
+5. Align sidebar group separators and review padding, keyboard focus and narrow dual-pane layouts at 150% scale.
