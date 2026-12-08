@@ -96,9 +96,11 @@ public sealed partial class MainWindow : Window
             bool compact=true;
             foreach(var view in new[]{ItemView.SmallIcons,ItemView.List}){model.View=view;await Task.Delay(100);fixture.UpdateLayout();compact &= pane.VerifyCompactRows();}
             var accent=AppearanceDialog.Parse("#117788");
-            bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
-            return compact&&HasAccent(check)&&HasAccent(toggle)&&Root.KeyboardAcceleratorPlacementMode==KeyboardAcceleratorPlacementMode.Hidden
-                &&rightSidebars.Count==paneViews.Count&&rightSidebars.All(pair=>ReferenceEquals(pair.Value.Tag,pair.Key)&&pair.Value.ItemsSource is not null&&Grid.GetColumn(pair.Value)==0);
+            bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
+            var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
+            var sidebars=rightSidebars.Count==paneViews.Count&&rightSidebars.All(pair=>ReferenceEquals(pair.Value.Tag,pair.Key)&&pair.Value.ItemsSource is not null&&Grid.GetColumn(pair.Value)==0);
+            if(!compact||!checkboxAccent||!toggleAccent||!sidebars)throw new InvalidOperationException($"UI polish smoke: compact={compact}, checkboxAccent={checkboxAccent}, toggleAccent={toggleAccent}, sidebars={sidebars}");
+            return Root.KeyboardAcceleratorPlacementMode==KeyboardAcceleratorPlacementMode.Hidden;
         }
         finally{Root.Children.Remove(fixture);settings.Appearance.Accent=original;ApplyThemeColors();}
     }
