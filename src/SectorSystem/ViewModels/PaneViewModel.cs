@@ -18,7 +18,13 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     public PaneViewModel(Func<string, CancellationToken, Task<IReadOnlyList<FileEntry>>>? read = null)
         => this.read = read ?? ((path, token) => FileSystemBrowser.ReadAsync(path, token));
 
-    public string Location { get => location; private set => Set(ref location, value); }
+    public string Location
+    {
+        get => location;
+        private set { if (Set(ref location, value)) { Notify(nameof(IsThisPc)); Notify(nameof(IsFileSystem)); } }
+    }
+    public bool IsThisPc => Location == FileSystemBrowser.ThisPc;
+    public bool IsFileSystem => !IsThisPc;
     public string Message { get => message; private set => Set(ref message, value); }
     public bool IsBusy
     {

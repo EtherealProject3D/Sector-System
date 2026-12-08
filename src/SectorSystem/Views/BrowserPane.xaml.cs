@@ -10,6 +10,14 @@ public sealed partial class BrowserPane : UserControl
     public PaneViewModel ViewModel { get; }
     public BrowserPane(PaneViewModel viewModel) { InitializeComponent(); ViewModel = viewModel; DataContext = viewModel; }
     public void FocusAddress() { Address.Focus(FocusState.Programmatic); Address.SelectAll(); }
+    private void DriveGrid_SizeChanged(object sender, SizeChangedEventArgs e) => SizeDriveCards();
+    private void DriveGrid_Loaded(object sender, RoutedEventArgs e) => SizeDriveCards();
+    private void SizeDriveCards()
+    {
+        if (DriveGrid.ItemsPanelRoot is not ItemsWrapGrid panel) return;
+        var width = Math.Max(1, DriveGrid.ActualWidth - 16);
+        panel.ItemWidth = Math.Floor(width / Math.Max(1, (int)(width / 300)));
+    }
     private async void Go_Click(object sender, RoutedEventArgs e) => await ViewModel.NavigateAsync(Address.Text);
     private async void Address_KeyDown(object sender, KeyRoutedEventArgs e)
     {

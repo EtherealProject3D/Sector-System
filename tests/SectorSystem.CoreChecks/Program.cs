@@ -98,17 +98,32 @@ try
     await loadingClosed;
     Check(closed.Location == "" && closed.Entries.Count == 0 && !closed.CanRefresh, "closing pane blocks late navigation updates");
 
-    var dashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None,
-        [new() { Name = "My test folder", Mode = FolderLocationMode.Custom, CustomPath = root },
-         new() { Name = "Hidden test folder", Visible = false, Mode = FolderLocationMode.Custom, CustomPath = root }]);
-    Check(dashboard.Any(e => e.Name == "My test folder" && e.FullPath == root) && dashboard.All(e => e.Name != "Hidden test folder"),
-        "This PC honors configured folder visibility, label and location");
+    var dashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None);
+    Check(dashboard.All(e => e.IsDrive && e.Kind == "Drive"),
+        "This PC shows drives only, without duplicate Known Folders or shortcuts");
     Check(dashboard.Any(e => e.IsDrive) && dashboard.Where(e => e.IsDrive).All(e => double.IsFinite(e.UsedPercent) && e.UsedPercent is >= 0 and <= 100),
         "This PC includes drives with bounded capacity values");
     await pane.NavigateAsync(FileSystemBrowser.ThisPc);
-    Check(pane.DisplayName == "This PC" && !pane.CanGoUp, "virtual This PC has title and no filesystem parent");
+    Check(pane.DisplayName == "This PC" && !pane.CanGoUp && pane.IsThisPc && !pane.IsFileSystem, "virtual This PC has drive view and no filesystem parent");
     await pane.BackAsync();
-    Check(pane.Location == a, "This PC participates in normal pane history");
+    Check(pane.Location == a && !pane.IsThisPc && pane.IsFileSystem, "Back restores filesystem view from This PC");
+    var viewChanges = new List<string?>();
+    pane.PropertyChanged += (_, e) => viewChanges.Add(e.PropertyName);
+    await pane.NavigateAsync(FileSystemBrowser.ThisPc);
+    Check(viewChanges.Contains(nameof(PaneViewModel.IsThisPc)) && viewChanges.Contains(nameof(PaneViewModel.IsFileSystem)),
+        "switching to drive cards notifies both view visibility bindings");
+    await pane.NavigateAsync(a);
+    if (OperatingSystem.IsWindows())
+    {
+        foreach (var icon in new[] { (FileSystemBrowser.ThisPc, true), (root, true),
+            (Path.Combine(root, "one", "sample.txt"), false), (Path.Combine(root, "missing-icon.txt"), false) })
+        {
+            var pixels = await Task.Run(() => ShellIconPixels.Read(icon.Item1, icon.Item2));
+            Check(pixels is { Length: 4096 } && Enumerable.Range(0, 1024).Any(i => pixels[i * 4 + 3] != 0),
+                "Windows Shell returns visible RGBA icon for " + (icon.Item1 == FileSystemBrowser.ThisPc ? "This PC" :
+                    icon.Item2 ? "folder" : File.Exists(icon.Item1) ? "file association" : "missing-file association fallback"));
+        }
+    }
 
     Check(StartupPolicy.Resolve(new()).Location == FileSystemBrowser.ThisPc, "startup defaults to This PC");
     Check(StartupPolicy.Resolve(new() { Startup = StartupMode.CustomFolder, StartupFolder = root }).Location == root,
@@ -299,12 +314,12 @@ try
     var invalidCustomRejected = false;
     try { resolver.Resolve(invalidCustom); } catch (ArgumentException) { invalidCustomRejected = true; }
     Check(invalidCustomRejected, "custom resolution requires a full path instead of using process working directory");
-    var shortcutDashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None,
-        [reloadedSidebar.Folders[0], invalidCustom]);
-    Check(shortcutDashboard.Any(entry => entry.Name == "Renamed shortcut" && entry.Kind == "Shortcut" && entry.FullPath == disconnectedPath),
-        "This PC displays custom shortcut names and configured target paths");
-    Check(shortcutDashboard.Any(entry => entry.Name == "Bad custom" && entry.Kind == "Invalid shortcut" && !entry.IsDirectory
-        && entry.Detail.Contains("Sidebar folders")), "invalid This PC shortcuts expose an editable error without hiding other entries");
+    var normalFiles = await FileSystemBrowser.ReadAsync(Path.Combine(root, "one"), CancellationToken.None);
+    Check(normalFiles.Single().Name == "sample.txt" && !normalFiles.Single().IsDirectory && !normalFiles.Single().IsDrive,
+        "filesystem view retains ordinary files after separating This PC drive cards");
+    var normalFolders = await FileSystemBrowser.ReadAsync(root, CancellationToken.None);
+    Check(normalFolders.Any(entry => entry.Name == "one" && entry.IsDirectory && !entry.IsDrive),
+        "filesystem view retains folders accessible through sidebar paths");
     Check(NavigationErrors.Describe(disconnectedPath, new DirectoryNotFoundException()).Contains("disconnected")
         && NavigationErrors.Describe(disconnectedPath, new UnauthorizedAccessException()).Contains("permission"),
         "missing and permission-denied navigation errors provide actionable messages");

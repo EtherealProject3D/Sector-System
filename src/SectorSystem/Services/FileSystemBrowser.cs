@@ -5,11 +5,11 @@ public static class FileSystemBrowser
 {
     public const string ThisPc = "This PC";
 
-    public static Task<IReadOnlyList<FileEntry>> ReadAsync(string location, CancellationToken token, IEnumerable<KnownFolder>? folders = null)
+    public static Task<IReadOnlyList<FileEntry>> ReadAsync(string location, CancellationToken token)
         => Task.Run<IReadOnlyList<FileEntry>>(() =>
         {
             token.ThrowIfCancellationRequested();
-            if (location == ThisPc) return ReadThisPc(folders ?? KnownFolderService.Defaults(), token);
+            if (location == ThisPc) return ReadThisPc(token);
             var result = new List<FileEntry>();
             foreach (var path in Directory.EnumerateFileSystemEntries(location))
             {
@@ -20,24 +20,9 @@ public static class FileSystemBrowser
             return result.OrderByDescending(e => e.IsDirectory).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }, token);
 
-    private static IReadOnlyList<FileEntry> ReadThisPc(IEnumerable<KnownFolder> folders, CancellationToken token)
+    private static IReadOnlyList<FileEntry> ReadThisPc(CancellationToken token)
     {
         var entries = new List<FileEntry>();
-        var resolver = new KnownFolderService();
-        foreach (var folder in folders.Where(f => f.Visible))
-        {
-            token.ThrowIfCancellationRequested();
-            try
-            {
-                var path = resolver.Resolve(folder);
-                entries.Add(new(folder.Name, path, true, folder.IsCustomShortcut ? "Shortcut" : "Known folder", path));
-            }
-            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
-            {
-                // An unavailable Known Folder must not hide every drive on This PC.
-                entries.Add(new(folder.Name, "", false, "Invalid shortcut", ex.Message + " Edit its path in Sidebar folders."));
-            }
-        }
         foreach (var drive in DriveInfo.GetDrives())
         {
             token.ThrowIfCancellationRequested();

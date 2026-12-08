@@ -21,12 +21,28 @@ public sealed partial class MainWindow : Window
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
     private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null)
     {
-        public string Glyph => Folder is not null ? "\uE8B7" : Path == FileSystemBrowser.ThisPc ? "\uE7F4" : "\uEDA2";
+        public string IconPath
+        {
+            get
+            {
+                try { return Folder is null ? Path ?? "" : new KnownFolderService().Resolve(Folder); }
+                catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+                { return ""; }
+            }
+        }
+        public string Glyph => Folder is null ? Path == FileSystemBrowser.ThisPc ? "\uE7F4" : "\uEDA2" :
+            Folder.IsCustomShortcut ? "\uE8B7" : Folder.LocalRelativePath.ToLowerInvariant() switch
+            {
+                "desktop" => "\uE7F4", "documents" => "\uE8A5", "downloads" => "\uE896",
+                "pictures" => "\uEB9F", "music" => "\uE8D6", "videos" => "\uE714", _ => "\uE8B7"
+            };
     }
     public MainWindow()
     {
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop();
+        Root.ActualThemeChanged += (_, _) => UpdateNativeTheme();
+        UpdateNativeTheme();
         settings = settingsService.Load();
         Status.Text = settingsService.Warning ?? "Sector System 0.1.0 - development foundation";
         try { AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "SectorSystem.ico")); }
@@ -60,6 +76,13 @@ public sealed partial class MainWindow : Window
         };
         Root.KeyboardAccelerators.Add(shortcut);
     }
+    private void UpdateNativeTheme()
+    {
+        var dark = Root.ActualTheme == ElementTheme.Dark ? 1 : 0;
+        DwmSetWindowAttribute(WinRT.Interop.WindowNative.GetWindowHandle(this), 20, ref dark, sizeof(int));
+    }
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint window, uint attribute, ref int value, int size);
     private void RefreshSidebar()
     {
         var locations = new List<LocationItem> { new(FileSystemBrowser.ThisPc, FileSystemBrowser.ThisPc) };
@@ -95,7 +118,7 @@ public sealed partial class MainWindow : Window
     }
     private async void AddTab()
     {
-        var model = new TabViewModel((path, token) => FileSystemBrowser.ReadAsync(path, token, settings.Folders.Select(folder => folder.Clone()).ToArray()))
+        var model = new TabViewModel()
             { DualPane = settings.DualPane };
         var item = new TabViewItem { Tag = model };
         model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
@@ -128,6 +151,7 @@ public sealed partial class MainWindow : Window
         return grid;
     }
     private void NewTab_Click(object sender, RoutedEventArgs e) => AddTab();
+    private void Tabs_AddTabButtonClick(TabView sender, object args) => AddTab();
     private void Tabs_Close(TabView sender, TabViewTabCloseRequestedEventArgs args) => CloseTab(args.Tab);
     private void CloseTab(TabViewItem item)
     {
@@ -221,9 +245,6 @@ public sealed partial class MainWindow : Window
         finally { dialogOpen = false; }
         if (result != ContentDialogResult.Primary) return;
         RefreshSidebar();
-        var dashboards = paneViews.Keys.SelectMany(tab => new[] { tab.Left, tab.Right })
-            .Where(pane => pane.Location == FileSystemBrowser.ThisPc).ToArray();
-        await Task.WhenAll(dashboards.Select(pane => pane.NavigateAsync(FileSystemBrowser.ThisPc)));
         Status.Text = "Sidebar folders saved.";
     }
 }
