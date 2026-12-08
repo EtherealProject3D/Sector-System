@@ -46,3 +46,9 @@ Latest checkpoint is 20261207-141431-c35a51 under the profile's OneDrive-Migrati
 
 ## Successful copy and mapping switch reported
 Checkpoint: C:\Users\ionre\OneDrive-Migration-Backups\20261207-145731-4cd16f. User output confirms 178,211 files verified, 68,319 copied, 109,885 identical existing, seven incoming conflicts archived, and targeted mappings written. No source deletion. Await sign-out/sign-in and Verify-After-SignIn.ps1 results before declaring maintenance complete. Old-path references and application/project checks remain outstanding. Preserve all OneDrive originals and rollback backups; cleanup still needs explicit approval.
+
+
+## 2026-12-07 — Sector resumed after folder restoration
+User supplied fresh-session verification: nine Known Folder resolutions passed, zero remaining OneDrive mapping/cache entries; user subsequently confirmed migrated projects open and work. Retain original OneDrive directory and backups pending separate reference review and explicit cleanup approval.
+
+Resume the existing feature/fm-000-foundation; no new foundation is needed. D:\\Chat-GPT\\Sector System currently contains only Logo (two originals). Added scripts/Resume-Local.ps1 to safely fetch/check out this branch and build/launch from the requested directory in a normal local PowerShell session. PS5.1 syntax/read-only preflight passed; no D: changes were made. Full setup and interactive testing remain pending. Current core sources compile locally, zero warnings/errors; all 87 checks pass. Local WinUI restore is blocked by sandbox access to AppData/Roaming/NuGet/NuGet.Config; the attempted launch therefore never occurred. Main remains unchanged.

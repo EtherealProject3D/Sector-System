@@ -2,8 +2,8 @@
 
 Updated: 2026-12-07 (America/Los_Angeles).
 Owner: initial Work development environment.
-Scope: FM-005/FM-006 Known Folder and sidebar customization on the existing foundation.
-User explicitly resumed workspace development while Windows migration runs. Local application build/launch and D: checkout setup remain deferred.
+Scope: resumed FM-000 local setup and interactive validation on the existing foundation.
+User resumed Sector after fresh-session Windows folder checks passed and confirmed migrated projects open and work. D: checkout setup and local WinUI launch remain pending.
 Branch: feature/fm-000-foundation; integration branch dev; main unchanged.
 
 ## Migration copy/mapping success — fresh-session checks pending
@@ -54,9 +54,12 @@ Navigation increment evidence: [Windows CI run](https://github.com/EtherealProje
 ## Environment blockers
 Requested D:\Chat-GPT\Sector System is outside this session's writable scope; Git operations there are denied. Work is in a session workspace copy and published through the GitHub connector. Shell GitHub DNS also fails. Original Logo files remain untouched at the requested directory and are not present remotely. GitHub main currently has no server-enforced branch protection; agent policy preserves it, but administrator configuration remains outstanding.
 
+## Resume checkpoint — 2026-12-07
+All nine post-sign-in Known Folder resolution checks passed; no OneDrive User Shell Folders or Shell Folders cache mappings remain. User confirmed migrated projects open and work. Original OneDrive data and migration backups remain retained; targeted old application/shortcut/environment reference review and explicit cleanup approval remain separate unfinished maintenance tasks.
+
+Current core sources built locally with zero warnings/errors using `dotnet build tests/SectorSystem.CoreChecks --no-restore`; all 87 checks passed. Local `scripts/Verify.ps1 -Launch` stopped at restore because this session cannot access the user NuGet configuration under AppData/Roaming/NuGet. No local WinUI compile or launch success is claimed.
+
+Added `scripts/Resume-Local.ps1` for execution in the user's normal Windows PowerShell session. Its PS5.1 read-only preflight passed: D: contains only Logo, and both original files were hashed without modification. It initializes/fetches the existing repository, checks out feature/fm-000-foundation, permits only fast-forward updates, refuses tracked changes/unexpected origins/reparse points/remote Logo collisions, verifies logo preservation, then runs the existing build/check/visible-launch command. It does not push or promote main. Full setup has not been run.
+
 ## Next
-Parallel maintenance still needs completion before local setup/testing: read-only diagnostics, review, verified copy and collision preservation, registry backup/rollback, targeted Known Folder restoration, fresh-session resolution checks. Do not delete OneDrive leftovers without explicit approval. This is a separate user-authorized Windows maintenance task; it does not change Sector System's standalone/no-OS-modification product requirements.
-
-After maintenance is completed and verified, resume the existing feature/fm-000-foundation branch at D:\Chat-GPT\Sector System, preserve Logo, reconcile Git state, restore/build/launch and complete interactive testing. Do not recreate the foundation.
-
-Keep CI green. On an unrestricted Windows development session fetch the feature branch, preserve/import Logo originals without overwriting, build and visibly launch. Complete the manual matrix before integrating into dev. Finish application icon derivatives and remaining FM-000 acceptance gates. See ROADMAP for later milestones.
+Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/Resume-Local.ps1` from a copy of that script accessible to the user. Complete local WinUI compilation and visible UI testing at D:\\Chat-GPT\\Sector System. Keep the existing foundation; do not recreate it. Finish icon derivatives and the manual acceptance matrix before integrating into dev. Keep main unchanged and do not delete OneDrive leftovers.

@@ -85,3 +85,10 @@ Interactive checks after maintenance:
 - Enter invalid/blank paths and names: Save stays open with a clear validation error. Missing/disconnected absolute paths are allowed.
 - Try a disconnected UNC shortcut and an inaccessible folder: no UI-thread directory existence probe in the editor, async navigation error preserves listing/history.
 - Confirm sidebar and every open This PC pane refresh after Save and dialog keyboard focus behaves correctly at 150% scaling.
+
+
+## 2026-12-07 — local resume verification
+- Windows PowerShell 5.1: `scripts/Resume-Local.ps1 -CheckOnly` passed against the actual D: destination; no changes performed; both original Logo files hashed.
+- Current-source `dotnet build tests/SectorSystem.CoreChecks --no-restore` passed, zero warnings/errors; executing its newly rebuilt DLL passed all 87 checks.
+- `scripts/Verify.ps1 -Launch` failed at restore: access denied to the user's roaming NuGet configuration. No local WinUI compile/launch or interactive result is established.
+- The resume script's mutation/build path still needs local execution outside the session restriction. It preserves tracked work and original Logo, uses fast-forward Git updates, and leaves the visible application open for the manual matrix above.
