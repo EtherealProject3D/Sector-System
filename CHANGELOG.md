@@ -84,3 +84,10 @@
 - Use native IFileOperation progress/cancel/undo and keep-both collision naming; preflight self/overlap/links/placeholders before changes.
 - Expand to 132 checks with actual fixture copy/move/conflict/Git preservation; add runtime drag-data, navigation-symbol and indicator-height probes.
 - Windows CI passed 132 checks, native transfer fixtures and UI probes including actual 10px drive indicators and drag payloads.
+
+
+### UI feedback follow-up - 2026-12-07
+- Fixed inconsistent checkbox/pane-toggle accents and compact-view row clipping.
+- Added an independently targeted right-pane Quick access sidebar with shared configuration/options/drop support.
+- Positioned blank-area/sidebar menus beside the pointer; suppressed stray root Ctrl+T accelerator tooltips while keeping shortcuts.
+- Added rendered accent, compact-row and right-sidebar smoke verification. Windows full build/launch, all 132 checks and UiPolish=true smoke passed; local gesture/scale acceptance remains pending.

@@ -40,3 +40,6 @@ FM-002 now means drives-only This PC with responsive capacity cards; Known Folde
 
 ## Explorer parity boundaries
 The user wants Explorer familiarity with Sector's optional theme/blue-folder differences. Current work adds familiar view choices and actual classic Shell item menus; it does not establish Windows 11 compact-menu, multi-selection command, column manipulation or full undo parity. Track remaining interactions explicitly instead of describing the app as an exact Explorer clone.
+
+
+UI acceptance follow-up: custom control accents, compact-row clipping, independent right sidebar and pointer-position menus implemented; Windows full build/launch, 132 checks and rendered UI smoke passed; local user acceptance remains required.

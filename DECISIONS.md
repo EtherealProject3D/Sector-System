@@ -53,3 +53,9 @@ No original paths are moved or rewritten by the application. Original Local is a
 - D-034: Sidebar context menus edit the selected Sector shortcut, including icons, label/location/visibility/order via its options dialog. Hide/remove-custom never deletes files. Keep fixed anchors and Windows mappings unchanged.
 - D-035: Implement filesystem drag/drop using Windows StorageItems and IFileOperation. Ctrl copies, Shift moves; default follows volume boundaries. Existing destinations are preserved through keep-both incoming naming. Record native undo for user operations; quiet tests must not modify the user's undo history.
 - D-036: Preflight the full transfer selection before changes, reject recursive/overlapping/root transfers and decline reparse/offline/recall trees rather than blindly traversing or hydrating them. Native cancellation may be partial; do not advertise atomic rollback.
+
+
+## 2026-12-07 - UI feedback follow-up
+- D-037: Apply Sector accent to native checked/hover/pressed toggle and checkbox resources at application scope so popup dialogs share the palette. Keep disabled states native and choose contrasting on-accent text/glyphs.
+- D-038: Dual panes each expose a sidebar. Configuration remains shared; selections and navigation targets are independent. Hiding the right side preserves its controls/history.
+- D-039: Pointer-triggered XAML context menus use event coordinates relative to their target; keyboard requests retain anchored placement. Hide accelerator tooltips on the root while preserving keyboard commands.
