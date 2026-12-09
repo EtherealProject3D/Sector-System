@@ -28,6 +28,7 @@ public sealed partial class BrowserPane
 
     internal void RefreshOptions()
     {
+        UpdateDriveLayout();
         if (appliedDensity != options.Density)
         {
             appliedDensity = options.Density;
@@ -59,6 +60,65 @@ public sealed partial class BrowserPane
         }
         DetailsLayoutChanged?.Invoke();
         SizeIconPanel();
+    }
+
+    private ListViewBase DriveList => options.ClassicDriveLayout ? ClassicDriveList : DriveGrid;
+
+    private void UpdateDriveLayout()
+    {
+        bool showDrives = ViewModel.IsThisPc;
+        var visible = DriveList;
+        ListViewBase hidden = ReferenceEquals(visible, DriveGrid) ? ClassicDriveList : DriveGrid;
+        if (showDrives && hidden.Visibility == Visibility.Visible)
+        {
+            var selection = hidden.SelectedItem;
+            hidden.SelectedItem = null;
+            visible.SelectedItem = selection;
+        }
+        hidden.Visibility = Visibility.Collapsed;
+        visible.Visibility = showDrives ? Visibility.Visible : Visibility.Collapsed;
+        if (showDrives) UpdateFileControls();
+    }
+
+    internal async Task VerifyDriveLayoutsAsync()
+    {
+        var view = new MenuFlyout();
+        PopulateViewChoices(view.Items);
+        var choices = view.Items.OfType<MenuFlyoutSubItem>().Single(item => item.Text == "Drive layout");
+        if (choices.Items[0] is not RadioMenuFlyoutItem { IsChecked: true } ||
+            view.Items.Count != 2 || ViewModel.Entries.Count == 0 || ViewModel.Entries.Any(entry => !entry.IsDrive))
+            throw new InvalidOperationException("This PC must default to cards and offer two drives-only layouts.");
+
+        var originalWidth = MaxWidth;
+        var selectedDrive = ViewModel.Entries[0];
+        DriveGrid.SelectedItem = selectedDrive;
+        try
+        {
+            MaxWidth = 260;
+            options.ClassicDriveLayout = true;
+            RefreshOptions();
+            ClassicDriveList.ScrollIntoView(selectedDrive);
+            await Task.Delay(120);
+            UpdateLayout();
+
+            var row = ClassicDriveList.ContainerFromIndex(0);
+            if (DriveGrid.Visibility != Visibility.Collapsed || ClassicDriveList.Visibility != Visibility.Visible ||
+                ClassicDriveList.Items.Count != ViewModel.Entries.Count || !ReferenceEquals(ClassicDriveList.SelectedItem, selectedDrive) ||
+                row is null || !Find<TextBlock>(row).Any(text => text.Text == selectedDrive.Name && text.TextWrapping == TextWrapping.Wrap) ||
+                !Find<TextBlock>(row).Any(text => text.Text == selectedDrive.Detail && text.TextWrapping == TextWrapping.Wrap) ||
+                !Find<ProgressBar>(row).Any(bar => bar.ActualHeight >= 8 && bar.ActualWidth > 0))
+                throw new InvalidOperationException("Classic This PC did not render a selected drive, wrapped labels, and capacity at narrow width.");
+        }
+        finally
+        {
+            options.ClassicDriveLayout = false;
+            MaxWidth = originalWidth;
+            RefreshOptions();
+        }
+
+        if (DriveGrid.Visibility != Visibility.Visible || ClassicDriveList.Visibility != Visibility.Collapsed ||
+            !ReferenceEquals(DriveGrid.SelectedItem, selectedDrive))
+            throw new InvalidOperationException("Switching back to cards did not retain the selected drive.");
     }
 
     internal async Task VerifyDetailsLayoutAsync()

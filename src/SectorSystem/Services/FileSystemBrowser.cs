@@ -103,17 +103,20 @@ public static class FileSystemBrowser
         foreach (var drive in DriveInfo.GetDrives())
         {
             token.ThrowIfCancellationRequested();
+            var letter = drive.Name.TrimEnd(Path.DirectorySeparatorChar);
+            var fallback = $"Drive ({letter})";
             try
             {
-                if (!drive.IsReady) { entries.Add(new(drive.Name, drive.Name, true, "Drive", "Not ready", 0, true)); continue; }
+                if (!drive.IsReady) { entries.Add(new(fallback, drive.Name, true, "Drive", "Not ready", 0, true)); continue; }
                 var total = drive.TotalSize;
                 var free = drive.AvailableFreeSpace;
-                var label = string.IsNullOrEmpty(drive.VolumeLabel) ? drive.Name : $"{drive.VolumeLabel} ({drive.Name})";
+                var volume = drive.VolumeLabel;
+                var label = string.IsNullOrWhiteSpace(volume) ? fallback : $"{volume} ({letter})";
                 entries.Add(new(label, drive.Name, true, "Drive",
                     $"{FormatBytes(free)} free of {FormatBytes(total)}", total == 0 ? 0 : Math.Clamp(100d * (total - free) / total, 0, 100), true));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { entries.Add(new(drive.Name, drive.Name, true, "Drive", ex.Message, 0, true)); }
+            { entries.Add(new(fallback, drive.Name, true, "Drive", ex.Message, 0, true)); }
         }
         return entries;
     }

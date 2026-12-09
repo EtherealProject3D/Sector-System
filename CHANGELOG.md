@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-dev.7 — Pane transfers and drive layouts
+
+- Copy or move selected files and folders to the other pane from the source pane's command overflow. Windows handles the operation, progress, and collisions. Both listings refresh afterward.
+- Switch This PC between Cards and Classic list from View > Drive layout. The choice applies across panes and persists across launches. Both layouts show drives only, with capacity text and wrapping for longer labels.
+
 ## 0.5.0-dev.6 — Search cancellation
 
 - Stop clears the running state immediately and prevents late results from canceled directory reads.

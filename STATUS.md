@@ -1,9 +1,9 @@
 # Current status
 
-Updated: 2026-12-08 (America/Los_Angeles).
+Updated: 2026-12-09 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: Paused after the verified 0.5.0-dev.6 search build.
+Scope: 0.5.0-dev.7 implements Pass 3 pane transfers and This PC layouts.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -285,3 +285,9 @@ Development is paused at the user's request while they return to 01C for brainst
 Pass 3 has shipped the tab actions, middle-click folder opening, and recursive pane search on the feature branch. Classic drive layout and copy or move to the other pane remain on the roadmap. Explorer menu preference inheritance is still blocked on a supported Shell API. Pane layouts (SP-015) were removed from active scope by the user. The 150% DPI and 32:9 desktop checks and integration review remain open.
 
 Resume with `sync`, review any decisions from 01C, then wait for an approved scope and `sector it`.
+
+## 0.5.0-dev.7 — Pane transfers and This PC layouts
+
+SP-024 adds Copy to other pane and Move to other pane to the dual-pane command overflow. Transfers use the existing Windows operation, with collision handling, progress, and refresh of the open listings. SP-013 adds a persistent choice of Cards or Classic list under This PC > View > Drive layout. Both show the same drives and capacity information.
+
+The Windows smoke suite covers copy and move in both directions across the pair, a collision, an unavailable destination, the hidden pane, and the rendered drive layouts. Verification results are tracked in TESTING.md. Explorer menu preference inheritance, the 150% DPI and 32:9 desktop checks, and integration review remain open.

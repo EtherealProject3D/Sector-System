@@ -120,13 +120,13 @@
         <SymbolIcon Symbol="Cancel"/>
       </Button>
     </Grid>
-    <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
+    <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="Collapsed" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.Header>
         <TextBlock Foreground="{ThemeResource SectorTextBrush}" Margin="8,2,0,8" Text="Devices and drives" FontSize="18" FontWeight="SemiBold"/>
       </GridView.Header>
       <GridView.ItemsPanel>
         <ItemsPanelTemplate>
-          <ItemsWrapGrid Orientation="Horizontal" ItemWidth="300" ItemHeight="104" />
+          <ItemsWrapGrid Orientation="Horizontal" ItemWidth="300" ItemHeight="128" />
         </ItemsPanelTemplate>
       </GridView.ItemsPanel>
       <GridView.ItemContainerStyle>
@@ -145,19 +145,55 @@
             </Grid.ColumnDefinitions>
             <local:ShellIcon Path="{Binding FullPath}" IsDirectory="True" FallbackGlyph="{Binding IconGlyph}" Width="40" Height="40" AutomationProperties.AccessibilityView="Raw" />
             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
-              <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
               <ProgressBar Foreground="{ThemeResource SectorAccentBrush}" Minimum="0" Maximum="100" Value="{Binding UsedPercent}" AutomationProperties.Name="Drive space used" MinHeight="10" Height="10">
                 <ProgressBar.Resources>
                   <x:Double x:Key="ProgressBarTrackHeight">10</x:Double>
                   <x:Double x:Key="ProgressBarIndicatorHeight">10</x:Double>
                 </ProgressBar.Resources>
               </ProgressBar>
-              <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" FontSize="12" Opacity="0.75" />
+              <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Detail}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="12" />
             </StackPanel>
           </Grid>
         </DataTemplate>
       </GridView.ItemTemplate>
     </GridView>
+    <ListView x:Name="ClassicDriveList" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="Collapsed"
+              SelectionMode="Single" AutomationProperties.Name="Devices and drives"
+              DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested"
+              CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver"
+              Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
+      <ListView.Header>
+        <TextBlock Foreground="{ThemeResource SectorTextBrush}" Margin="8,2,0,8" Text="Devices and drives" FontSize="18" FontWeight="SemiBold"/>
+      </ListView.Header>
+      <ListView.ItemContainerStyle>
+        <Style TargetType="ListViewItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Padding" Value="8,4"/>
+        </Style>
+      </ListView.ItemContainerStyle>
+      <ListView.ItemTemplate>
+        <DataTemplate>
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="24"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <local:ShellIcon Path="{Binding FullPath}" IsDirectory="True" FallbackGlyph="{Binding IconGlyph}" Width="24" Height="24" AutomationProperties.AccessibilityView="Raw"/>
+            <StackPanel Grid.Column="1" Spacing="3" MaxWidth="360" HorizontalAlignment="Left">
+              <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Name}" TextWrapping="Wrap"/>
+              <ProgressBar Foreground="{ThemeResource SectorAccentBrush}" Minimum="0" Maximum="100" Value="{Binding UsedPercent}" AutomationProperties.Name="Drive space used" Height="8">
+                <ProgressBar.Resources>
+                  <x:Double x:Key="ProgressBarTrackHeight">8</x:Double>
+                  <x:Double x:Key="ProgressBarIndicatorHeight">8</x:Double>
+                </ProgressBar.Resources>
+              </ProgressBar>
+              <TextBlock Foreground="{ThemeResource SectorTextBrush}" Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12"/>
+            </StackPanel>
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
     <GridView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsPhotoView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Extended" AutomationProperties.Name="Folder icons and photo thumbnails" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" x:Name="IconGrid" Loaded="IconGrid_Loaded" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.ItemsPanel>
         <ItemsPanelTemplate>

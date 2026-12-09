@@ -743,7 +743,9 @@ try
     densitySettings = densityService.Load();
     Check(densityService.Warning is not null && densitySettings.Density == InterfaceDensity.Standard && !densitySettings.RememberWindow,
         "invalid spacing recovers without discarding other preferences");
+    Check(!densitySettings.ClassicDriveLayout, "legacy settings default to drive cards");
     var spacingDraft = new SettingsDraft(densitySettings);
+    densitySettings.ClassicDriveLayout = true;
     spacingDraft.Values.Density = InterfaceDensity.Compact;
     try { spacingDraft.Apply(densitySettings, _ => throw new IOException("Write failed")); }
     catch (IOException) { }
@@ -751,6 +753,8 @@ try
     spacingDraft.Apply(densitySettings, densityService.Save);
     Check(densitySettings.Density == InterfaceDensity.Compact && densityService.Load().Density == InterfaceDensity.Compact,
         "applying a spacing draft updates the live and saved preference");
+    Check(densitySettings.ClassicDriveLayout && densityService.Load().ClassicDriveLayout,
+        "a drive layout change survives an already-open Settings draft and application restart");
 
     var iconModes = new[] { ItemView.SmallIcons, ItemView.MediumIcons, ItemView.LargeIcons, ItemView.ExtraLargeIcons };
     Check(iconModes.Select((mode, step) => ViewMetrics.IconStep(mode) == step && ViewMetrics.IconViewAt(step) == mode).All(matches => matches),

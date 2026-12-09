@@ -255,7 +255,11 @@ public sealed partial class MainWindow : Window
                     await Task.Delay(60);Root.UpdateLayout();
                     var pair=paneViews[tab];
                     if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||Math.Abs(Tabs.ActualHeight-Root.RowDefinitions[0].ActualHeight)>2||rightSidebars[tab.Right].ActualHeight<Root.RowDefinitions[0].ActualHeight-100||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar must fill the window viewport; divider resize/snap must remain usable.");
-                    if (i == 0) await VerifyPaneChromeAsync(tab, accent);
+                    if (i == 0)
+                    {
+                        await VerifyPaneChromeAsync(tab, accent);
+                        await pair.Left.VerifyOtherPaneTransferAsync(pair.Right);
+                    }
                     if (!tab.DualPane && (!ReferenceEquals(tab.ActivePane, tab.Left) ||
                         PaneAccent(pair.Left).Visibility != Visibility.Collapsed ||
                         PaneAccent(pair.Right).Visibility != Visibility.Collapsed))
@@ -277,6 +281,7 @@ public sealed partial class MainWindow : Window
             await pane.VerifyContextAndRefreshAsync();
             await model.NavigateAsync(FileSystemBrowser.ThisPc);
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("This PC must offer View without filesystem actions.");
+            await pane.VerifyDriveLayoutsAsync();
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
             await VerifyDialogAccentAsync(accent);
             var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
@@ -580,7 +585,7 @@ public sealed partial class MainWindow : Window
             var drives = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None);
             if (browserClosing || request != driveLabelRequest) return;
             sidebarDrives = drives.Select(drive => new SidebarLocation(
-                drive.Name == drive.FullPath ? $"Drive ({Path.TrimEndingDirectorySeparator(drive.FullPath).TrimEnd('\\')})" : drive.Name,
+                drive.Name,
                 drive.FullPath, SidebarGroup.Drives)).ToArray();
             RefreshSidebar();
         }
@@ -637,7 +642,16 @@ public sealed partial class MainWindow : Window
         sidebar.ApplyDensity(settings.Density);
     }
     private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    { if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar(); }
+    {
+        if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar();
+        if (e.PropertyName is not (nameof(PaneViewModel.Location) or nameof(PaneViewModel.CanRefresh) or nameof(PaneViewModel.IsSearchOpen))) return;
+
+        foreach (var (tab, panes) in paneViews)
+        {
+            if (ReferenceEquals(sender, tab.Left)) panes.Right.UpdateOtherPaneCommands();
+            if (ReferenceEquals(sender, tab.Right)) panes.Left.UpdateOtherPaneCommands();
+        }
+    }
     private void ActivateLeftSidebar(object source)
     {
         if (!LeftSidebar.IsWindowCommand(source) && SelectedTab is { } tab) tab.Activate(tab.Left);
@@ -659,6 +673,8 @@ public sealed partial class MainWindow : Window
         if (!paneViews.TryGetValue(tab, out var panes)) return;
         panes.Left.SetActivePane(tab.DualPane && ReferenceEquals(tab.ActivePane, tab.Left));
         panes.Right.SetActivePane(tab.DualPane && ReferenceEquals(tab.ActivePane, tab.Right));
+        panes.Left.SetOtherPaneVisible(tab.DualPane);
+        panes.Right.SetOtherPaneVisible(tab.DualPane);
     }
     private void UnwatchTab(TabViewModel model)
     {
@@ -753,6 +769,8 @@ public sealed partial class MainWindow : Window
             browser.OperationMessage += SetStatus;
             browser.OpenFolderInBackground += OpenBackgroundFolder;
         }
+        left.PairWith(right);
+        right.PairWith(left);
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         void TrackPaneInteraction(UIElement element, PaneViewModel pane)
         {

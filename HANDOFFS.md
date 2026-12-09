@@ -388,3 +388,7 @@ Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 20
 - **Verified work** — Tab reordering and actions, per-tab Shell icons and session-only names, middle-click folder opening in background tabs, and case-insensitive recursive file and folder name search. Ctrl+F opens search in the active pane, which shows result paths and applies the hidden and protected item settings. Stop discards late results and Back restores the original listing. Windows CI passed all 202 core checks, launch, rendered UI and window persistence. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071)
 - **Still open** — SP-024 Copy or Move to the other pane and SP-013 classic drive layout. Explorer's modern or full context-menu preference remains open pending a supported Windows API. The user removed SP-015 pane layouts from active scope. The 150% DPI and 32:9 desktop checks and integration review are still open.
 - **Start the next session** — The user is switching to 01C for brainstorming. Start the resumed development chat with `sync`, read the decisions from 01C, and wait for approved scope and `sector it` before implementing.
+
+## 2026-12-09 — Pass 3 pane transfers and This PC layouts
+
+The user resumed development and approved SP-024 and SP-013 together. The feature checkout is at the 0.5.0-dev.7 implementation. See STATUS.md and TESTING.md for verification and remaining checks. Keep the two original untracked Logo files. The approved rollback checkpoint is v0.4.0 at 42a5389.

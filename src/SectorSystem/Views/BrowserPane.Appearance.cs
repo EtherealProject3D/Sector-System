@@ -16,6 +16,7 @@ public sealed partial class BrowserPane
         ItemChrome.Track(ItemsList, () => roundedSelection, ShadeDetailsRow);
         ItemChrome.Track(IconGrid, () => roundedSelection);
         ItemChrome.Track(DriveGrid, () => roundedSelection);
+        ItemChrome.Track(ClassicDriveList, () => roundedSelection);
         ItemsList.SelectionChanged += (_, _) => ItemChrome.Refresh(ItemsList, roundedSelection, ShadeDetailsRow);
     }
 
@@ -29,6 +30,7 @@ public sealed partial class BrowserPane
         ItemChrome.Refresh(ItemsList, roundedSelection, ShadeDetailsRow);
         ItemChrome.Refresh(IconGrid, roundedSelection);
         ItemChrome.Refresh(DriveGrid, roundedSelection);
+        ItemChrome.Refresh(ClassicDriveList, roundedSelection);
     }
 
     internal async Task VerifyItemAppearanceAsync()

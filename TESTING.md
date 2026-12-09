@@ -465,3 +465,10 @@ On the local Windows desktop, icon-view folders in both panes, both sidebar driv
 - Stop a running search, submit a different query, then use Back and confirm the original listing and history return. Open a folder result and check normal navigation resumes.
 - Verify that hidden and protected item preferences apply to results and traversal, and that unavailable or linked subfolders are skipped.
 - The local Windows build passed all 202 core checks. On the desktop, Ctrl+F found a nested filename in a narrow dual-pane session, the other pane remained at This PC, and the Back button restored the original folder. Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 202 core checks, launch, rendered search and window checks, and placement persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071)
+
+## 0.5.0-dev.7 — Pane transfers and This PC layouts
+
+- In dual-pane mode, open distinct folders with disposable files. Use the source pane's command overflow to copy a multi-selection, including a filename collision. Verify the original and incoming files are retained. Move a file back from the other pane and verify both listings refresh.
+- Verify both commands are unavailable for the same folder or This PC and are absent in single-pane mode.
+- In This PC, use View > Drive layout to switch between Cards and Classic list. Verify the selected drive is retained, drive names and capacities wrap at narrow widths, and both panes follow the preference. Reopen Sector to confirm the chosen layout persists.
+- The core suite checks preference round-tripping and preservation when an unrelated Settings draft is saved. The rendered Windows smoke suite exercises the actual pane pair and native file transfers, as well as drive layout and selection at a constrained width.

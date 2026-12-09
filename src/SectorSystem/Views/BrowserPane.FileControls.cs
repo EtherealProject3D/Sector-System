@@ -15,7 +15,7 @@ public sealed partial class BrowserPane
     private static string? cutFormat;
     private bool creatingOrTransferring;
     private HashSet<string>? refreshSelection;
-    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultList : ViewModel.IsThisPc ? DriveGrid : ViewModel.IsPhotoView ? IconGrid : ItemsList;
+    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultList : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
     public event Action? SummaryChanged;
     public event Action<string>? OperationMessage;
@@ -89,7 +89,7 @@ public sealed partial class BrowserPane
         sorting.Opening += (_, _) => PopulateSortChoices(sorting.Items);
         SortButton.Flyout = sorting;
 
-        foreach (var list in new ListViewBase[] { DriveGrid, IconGrid, ItemsList })
+        foreach (var list in new ListViewBase[] { DriveGrid, ClassicDriveList, IconGrid, ItemsList })
             list.SelectionChanged += (_, _) => UpdateFileControls();
         UpdateBreadcrumbs();
         UpdateFileControls();
@@ -125,6 +125,7 @@ public sealed partial class BrowserPane
             try { PasteButton.IsEnabled = Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
             catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
         }
+        UpdateOtherPaneCommands();
         SummaryChanged?.Invoke();
     }
 
@@ -241,7 +242,8 @@ public sealed partial class BrowserPane
             return FileCommands.Visibility == Visibility.Collapsed &&
                 DriveCommands.Visibility == Visibility.Visible &&
                 DriveViewButton.Flyout is MenuFlyout &&
-                views.Items.SingleOrDefault() is MenuFlyoutSubItem { Text: "Spacing" } spacing &&
+                views.Items.OfType<MenuFlyoutSubItem>().SingleOrDefault(item => item.Text == "Drive layout")?.Items.Count == 2 &&
+                views.Items.OfType<MenuFlyoutSubItem>().SingleOrDefault(item => item.Text == "Spacing") is { } spacing &&
                 spacing.Items.OfType<RadioMenuFlyoutItem>().Count() == Enum.GetValues<InterfaceDensity>().Length;
         }
         if (breadcrumbPaths.LastOrDefault() != ViewModel.Location || ViewModel.Entries.Count == 0) return false;
@@ -502,6 +504,7 @@ public sealed partial class BrowserPane
         if (creatingOrTransferring || !ViewModel.CanRefresh || !CanChooseFolderView) return;
         creatingOrTransferring = true;
         UpdateFileControls();
+        otherPane?.UpdateOtherPaneCommands();
         modal?.Invoke(true);
         try { FileCommandStatus(await action()); }
         catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { FileCommandStatus(ex.Message); }
@@ -512,6 +515,7 @@ public sealed partial class BrowserPane
             if (FilesTransferred is not null) FilesTransferred.Invoke();
             else await ViewModel.RefreshAsync();
             UpdateFileControls();
+            otherPane?.UpdateOtherPaneCommands();
         }
     }
 
@@ -532,6 +536,27 @@ public sealed partial class BrowserPane
                 items.Add(item);
             }
             items.Add(new MenuFlyoutSeparator());
+        }
+        else
+        {
+            var layout = new MenuFlyoutSubItem { Text = "Drive layout" };
+            foreach (var classic in new[] { false, true })
+            {
+                var item = new RadioMenuFlyoutItem
+                {
+                    Text = classic ? "Classic list" : "Cards",
+                    GroupName = "SectorDriveLayout",
+                    IsChecked = options.ClassicDriveLayout == classic
+                };
+                item.Click += (_, _) =>
+                {
+                    if (options.ClassicDriveLayout == classic) return;
+                    options.ClassicDriveLayout = classic;
+                    OptionsChanged?.Invoke();
+                };
+                layout.Items.Add(item);
+            }
+            items.Add(layout);
         }
         var spacing = new MenuFlyoutSubItem { Text = "Spacing" };
         foreach (var density in Enum.GetValues<InterfaceDensity>())

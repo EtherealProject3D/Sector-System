@@ -38,6 +38,7 @@ public sealed class AppSettings
     public bool ShowHiddenItems { get; set; }
     public bool ShowProtectedSystemItems { get; set; }
     public InterfaceDensity Density { get; set; } = InterfaceDensity.Standard;
+    public bool ClassicDriveLayout { get; set; }
     public bool DualPane { get; set; }
     public List<KnownFolder> Folders { get; set; } = KnownFolderService.Defaults();
     public StartupMode Startup { get; set; } = StartupMode.ThisPc;

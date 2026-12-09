@@ -22,14 +22,14 @@ public sealed partial class BrowserPane : UserControl
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
         DialogAccent.Apply(SearchBox);
-        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, SearchResultList })
+        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList })
             list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Items_PointerPressed), true);
         InitializeItemAppearance();
         RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
         model.PropertyChanged+=ModelChanged;
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
-        Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();UpdateBreadcrumbs();UpdateFileControls();};
+        Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();UpdateDriveLayout();UpdateBreadcrumbs();UpdateFileControls();};
     }
     internal void SetActivePane(bool active)
     {
@@ -103,6 +103,7 @@ public sealed partial class BrowserPane : UserControl
         if (e.PropertyName == nameof(PaneViewModel.Location))
         {
             ShowSearchEditor(false);
+            UpdateDriveLayout();
             UpdateBreadcrumbs();
         }
         if (e.PropertyName is nameof(PaneViewModel.View) or nameof(PaneViewModel.Location) or nameof(PaneViewModel.Message) or nameof(PaneViewModel.CanRefresh))
