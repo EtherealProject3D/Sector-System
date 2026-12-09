@@ -31,7 +31,7 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" Spacing="2">
+        <StackPanel x:Name="NavigationButtons" Orientation="Horizontal" Spacing="2">
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoBack}" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
             <SymbolIcon Symbol="Back" />
           </Button>

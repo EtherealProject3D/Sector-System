@@ -50,6 +50,7 @@ public sealed partial class SidebarPanel : UserControl
     private readonly Microsoft.UI.Input.InputSystemCursor resizeCursor =
         Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
     private string? selection;
+    private InterfaceDensity? appliedDensity;
 
     internal ListView Locations => Items;
     internal bool ShowsLabels => labels;
@@ -99,6 +100,46 @@ public sealed partial class SidebarPanel : UserControl
         if (host is not null) host.SizeChanged -= HostSizeChanged;
         host = null;
         ResetTreeReads();
+    }
+
+    internal void ApplyDensity(InterfaceDensity density)
+    {
+        if (appliedDensity == density) return;
+        appliedDensity = density;
+        var spacing = DensityMetrics.For(density);
+        Items.ItemContainerStyle = new Style(typeof(ListViewItem))
+        {
+            Setters =
+            {
+                new Setter(MinHeightProperty, spacing.RowHeight),
+                new Setter(Control.PaddingProperty, new Thickness(4, 0, 4, 0)),
+                new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
+                new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)
+            }
+        };
+        CollapseButton.MinHeight = TreeButton.MinHeight = spacing.SidebarButtonHeight;
+    }
+
+    internal async Task VerifyDensityAsync()
+    {
+        var original = appliedDensity ?? InterfaceDensity.Standard;
+        var location = roots.First();
+        try
+        {
+            foreach (var preset in Enum.GetValues<InterfaceDensity>())
+            {
+                ApplyDensity(preset);
+                Items.ScrollIntoView(location);
+                await Task.Delay(90);
+                Items.UpdateLayout();
+                var spacing = DensityMetrics.For(preset);
+                if (Items.ContainerFromItem(location) is not ListViewItem row ||
+                    row.MinHeight != spacing.RowHeight || row.ActualHeight < spacing.RowHeight - 0.5 ||
+                    CollapseButton.ActualHeight < spacing.SidebarButtonHeight - 0.5)
+                    throw new InvalidOperationException($"The sidebar did not apply {preset} spacing.");
+            }
+        }
+        finally { ApplyDensity(original); }
     }
 
     internal void ApplyLayout()

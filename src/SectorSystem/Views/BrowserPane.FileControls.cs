@@ -101,7 +101,9 @@ public sealed partial class BrowserPane
             PopulateViewChoices(views.Items);
             return CreateFolderButton.Visibility == Visibility.Collapsed &&
                 SortButton.Visibility == Visibility.Collapsed &&
-                ViewButton.Visibility == Visibility.Visible && views.Items.SingleOrDefault() is ToggleMenuFlyoutItem;
+                ViewButton.Visibility == Visibility.Visible &&
+                views.Items.SingleOrDefault() is MenuFlyoutSubItem { Text: "Spacing" } spacing &&
+                spacing.Items.OfType<RadioMenuFlyoutItem>().Count() == Enum.GetValues<InterfaceDensity>().Length;
         }
         if (breadcrumbPaths.LastOrDefault() != ViewModel.Location || ViewModel.Entries.Count == 0) return false;
         ActiveList.SelectedItem = ViewModel.Entries[0];
@@ -396,13 +398,22 @@ public sealed partial class BrowserPane
             }
             items.Add(new MenuFlyoutSeparator());
         }
-        var compact = new ToggleMenuFlyoutItem { Text = "Compact spacing", IsChecked = options.CompactSpacing };
-        compact.Click += (_, _) =>
+        var spacing = new MenuFlyoutSubItem { Text = "Spacing" };
+        foreach (var density in Enum.GetValues<InterfaceDensity>())
         {
-            options.CompactSpacing = compact.IsChecked;
-            OptionsChanged?.Invoke();
-        };
-        items.Add(compact);
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = density.ToString(), GroupName = "SectorSpacing", IsChecked = options.Density == density
+            };
+            item.Click += (_, _) =>
+            {
+                if (options.Density == density) return;
+                options.Density = density;
+                OptionsChanged?.Invoke();
+            };
+            spacing.Items.Add(item);
+        }
+        items.Add(spacing);
     }
 
     private void PopulateSortChoices(IList<MenuFlyoutItemBase> items)

@@ -21,6 +21,7 @@ public sealed partial class BrowserPane : UserControl
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
+        RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
         model.PropertyChanged+=ModelChanged;
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
@@ -35,13 +36,47 @@ public sealed partial class BrowserPane : UserControl
     }
 
     public void VerifyTemplates() { var previous=ViewModel.View; try { foreach(var mode in Enum.GetValues<ItemView>()) { ViewModel.View=mode;ApplyView(); } } finally { ViewModel.View=previous;ApplyView(); } }
-    public bool VerifyCompactRows()
+    internal async Task VerifyDensityAsync()
     {
-        IconGrid.UpdateLayout();
-        if(IconGrid.ContainerFromIndex(0) is not GridViewItem row)return false;
-        var presenter=Find<ContentPresenter>(row).FirstOrDefault();
-        return row.ActualHeight>=32 && presenter is not null && presenter.DesiredSize.Height<=row.ActualHeight+0.5;
+        var originalDensity = options.Density;
+        var originalView = ViewModel.View;
+        try
+        {
+            foreach (var preset in Enum.GetValues<InterfaceDensity>())
+            {
+                options.Density = preset;
+                RefreshOptions();
+                var spacing = Spacing;
+                foreach (var view in new[] { ItemView.SmallIcons, ItemView.List, ItemView.Details })
+                {
+                    ViewModel.View = view;
+                    var list = ActiveList;
+                    list.ScrollIntoView(ViewModel.Entries[0]);
+                    await Task.Delay(90);
+                    list.UpdateLayout();
+                    var row = list.ContainerFromIndex(0) as FrameworkElement;
+                    var presenter = row is null ? null : Find<ContentPresenter>(row).FirstOrDefault();
+                    var minimum = view == ItemView.Details ? spacing.RowHeight : spacing.ListTileHeight;
+                    if (row is null || row.ActualHeight + 0.5 < minimum ||
+                        presenter is null || presenter.DesiredSize.Height > row.ActualHeight + 0.5)
+                        throw new InvalidOperationException($"Row layout for {preset} {view}: height={row?.ActualHeight}, minimum={minimum}, content={presenter?.DesiredSize.Height}.");
+                }
+
+                UpdateLayout();
+                if (NavigationToolbar.ActualHeight + 0.5 < spacing.NavigationHeight ||
+                    FileCommands.ActualHeight + 0.5 < spacing.CommandHeight ||
+                    NavigationButtons.Children.OfType<Button>().Any(button => button.ActualHeight + 0.5 < spacing.NavigationButtonSize))
+                    throw new InvalidOperationException($"Toolbar layout did not apply {preset} spacing.");
+            }
+        }
+        finally
+        {
+            options.Density = originalDensity;
+            ViewModel.View = originalView;
+            RefreshOptions();
+        }
     }
+
     private static IEnumerable<T> Find<T>(DependencyObject root) where T:DependencyObject
     {
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(root);i++){var child=VisualTreeHelper.GetChild(root,i);if(child is T value)yield return value;foreach(var nested in Find<T>(child))yield return nested;}
@@ -59,7 +94,7 @@ public sealed partial class BrowserPane : UserControl
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;
         var orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;
         double width=compact?240:mode==ItemView.Tiles?288:size+40;
-        double height=compact?(options.CompactSpacing?32:40):mode==ItemView.Tiles?88:size+64;
+        double height=compact?Spacing.ListTileHeight:mode==ItemView.Tiles?88:size+64;
         if(panel.Orientation!=orientation)panel.Orientation=orientation;
         if(panel.ItemWidth!=width)panel.ItemWidth=width;
         if(panel.ItemHeight!=height)panel.ItemHeight=height;
@@ -74,16 +109,20 @@ public sealed partial class BrowserPane : UserControl
         string body=compact?$"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>":tiles?$"<StackPanel Orientation='Horizontal' Spacing='10' Width='260'>{icon}<StackPanel Width='190'>{name}/><TextBlock Text='{{Binding Kind}}' Opacity='0.7'/><TextBlock Text='{{Binding SizeText}}' Opacity='0.7'/></StackPanel></StackPanel>":$"<StackPanel Width='{size+24}' Padding='6' Spacing='6'>{icon}{name} TextWrapping='Wrap' MaxLines='2' TextAlignment='Center'/></StackPanel>";
         IconGrid.ItemTemplate=Template(body);
         IconGrid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
-        if(IconGrid.ItemsPanelRoot is ItemsWrapGrid panel){panel.Orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;panel.ItemWidth=compact?240:tiles?288:size+40;panel.ItemHeight=compact?(options.CompactSpacing?32:40):tiles?88:size+64;}
+        SizeIconPanel();
         ScrollViewer.SetHorizontalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
         ScrollViewer.SetHorizontalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
         ScrollViewer.SetVerticalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
-        string contentRow = "<StackPanel Orientation='Horizontal' Spacing='16' Padding='8'><local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48'/><StackPanel><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}'/><TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></StackPanel>";
-        ItemsList.ItemTemplate = mode == ItemView.Content ? Template(contentRow) : (DataTemplate)Resources["DetailsRowTemplate"];
+        ItemsList.ItemTemplate = mode == ItemView.Content ? ContentRowTemplate() : (DataTemplate)Resources["DetailsRowTemplate"];
         ItemsList.Header = null;
         if (mode == ItemView.Details) BuildDetailsHeader();
     }
+    private DataTemplate ContentRowTemplate() => Template(
+        "<StackPanel Orientation='Horizontal' Spacing='16' Padding='8," + Spacing.ContentVerticalPadding +
+        "'><local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48'/>" +
+        "<StackPanel><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}'/>" +
+        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></StackPanel>");
     private static DataTemplate Template(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;

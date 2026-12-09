@@ -37,7 +37,7 @@ public sealed class AppSettings
     public SidebarLayout RightSidebar { get; set; } = new();
     public bool ShowHiddenItems { get; set; }
     public bool ShowProtectedSystemItems { get; set; }
-    public bool CompactSpacing { get; set; }
+    public InterfaceDensity Density { get; set; } = InterfaceDensity.Standard;
     public bool DualPane { get; set; }
     public List<KnownFolder> Folders { get; set; } = KnownFolderService.Defaults();
     public StartupMode Startup { get; set; } = StartupMode.ThisPc;
@@ -69,9 +69,19 @@ public sealed class SettingsService
         try
         {
             if (!File.Exists(path)) return new();
-            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path))
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            var settings = document.Deserialize<AppSettings>()
                 ?? throw new JsonException("Settings document is null.");
             var repaired = settings.LeftSidebar is null || settings.RightSidebar is null;
+            if (!document.RootElement.TryGetProperty(nameof(AppSettings.Density), out _) &&
+                document.RootElement.TryGetProperty("CompactSpacing", out var legacySpacing) &&
+                legacySpacing.ValueKind == JsonValueKind.True)
+                settings.Density = InterfaceDensity.Compact;
+            if (!Enum.IsDefined(settings.Density))
+            {
+                settings.Density = InterfaceDensity.Standard;
+                repaired = true;
+            }
             settings.LeftSidebar ??= new();
             settings.RightSidebar ??= new();
             repaired |= settings.LeftSidebar.Repair();
@@ -210,7 +220,7 @@ public sealed class SettingsDraft
             StartupFolder = current.StartupFolder,
             RememberWindow = current.RememberWindow,
             DualPane = current.DualPane,
-            CompactSpacing = current.CompactSpacing,
+            Density = current.Density,
             ShowHiddenItems = current.ShowHiddenItems,
             ShowProtectedSystemItems = current.ShowProtectedSystemItems,
             DefaultFolderView = current.DefaultFolderView,
@@ -237,7 +247,11 @@ public sealed class SettingsDraft
 
         if (Values.RememberWindow != baseline.RememberWindow) candidate.RememberWindow = Values.RememberWindow;
         if (Values.DualPane != baseline.DualPane) candidate.DualPane = Values.DualPane;
-        if (Values.CompactSpacing != baseline.CompactSpacing) candidate.CompactSpacing = Values.CompactSpacing;
+        if (Values.Density != baseline.Density)
+        {
+            if (!Enum.IsDefined(Values.Density)) throw new ArgumentException("Choose a supported spacing preset.");
+            candidate.Density = Values.Density;
+        }
         if (Values.ShowHiddenItems != baseline.ShowHiddenItems) candidate.ShowHiddenItems = Values.ShowHiddenItems;
         if (Values.ShowProtectedSystemItems != baseline.ShowProtectedSystemItems)
             candidate.ShowProtectedSystemItems = Values.ShowProtectedSystemItems;
@@ -255,7 +269,7 @@ public sealed class SettingsDraft
         current.RememberWindow = candidate.RememberWindow;
         current.Window = candidate.Window;
         current.DualPane = candidate.DualPane;
-        current.CompactSpacing = candidate.CompactSpacing;
+        current.Density = candidate.Density;
         current.ShowHiddenItems = candidate.ShowHiddenItems;
         current.ShowProtectedSystemItems = candidate.ShowProtectedSystemItems;
         current.DefaultFolderView = candidate.DefaultFolderView;

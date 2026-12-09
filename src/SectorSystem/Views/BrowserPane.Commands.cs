@@ -12,6 +12,8 @@ namespace SectorSystem.Views;
 public sealed partial class BrowserPane
 {
     private AppSettings options = new();
+    private InterfaceDensity? appliedDensity;
+    private DensityMetrics Spacing => DensityMetrics.For(options.Density);
     public event Action? OptionsChanged;
     internal event Action? DetailsLayoutChanged;
     internal DetailsColumn[] DetailsColumnOrder => options.DetailsColumnOrder;
@@ -26,15 +28,35 @@ public sealed partial class BrowserPane
 
     internal void RefreshOptions()
     {
-        ItemsList.ItemContainerStyle = new Style(typeof(ListViewItem))
+        if (appliedDensity != options.Density)
         {
-            Setters =
+            appliedDensity = options.Density;
+            var spacing = Spacing;
+            ItemsList.ItemContainerStyle = new Style(typeof(ListViewItem))
             {
-                new Setter(MinHeightProperty, options.CompactSpacing ? 28d : 40d),
-                new Setter(Control.PaddingProperty, new Thickness(0)),
-                new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch)
+                Setters =
+                {
+                    new Setter(MinHeightProperty, spacing.RowHeight),
+                    new Setter(Control.PaddingProperty, new Thickness(0)),
+                    new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
+                    new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)
+                }
+            };
+
+            NavigationToolbar.MinHeight = spacing.NavigationHeight;
+            NavigationToolbar.Padding = new Thickness(0, 0, 0, spacing.NavigationBottomPadding);
+            AddressField.MinHeight = spacing.AddressHeight;
+            foreach (var button in NavigationButtons.Children.OfType<Button>())
+            {
+                button.Width = button.Height = button.MinHeight = spacing.NavigationButtonSize;
+                button.Padding = new Thickness((spacing.NavigationButtonSize - 20) / 2);
             }
-        };
+            FileCommands.MinHeight = spacing.CommandHeight;
+            foreach (var command in FileCommands.PrimaryCommands.OfType<AppBarButton>())
+                command.MinHeight = spacing.CommandHeight;
+
+            if (ViewModel.View == ItemView.Content) ItemsList.ItemTemplate = ContentRowTemplate();
+        }
         DetailsLayoutChanged?.Invoke();
         SizeIconPanel();
     }

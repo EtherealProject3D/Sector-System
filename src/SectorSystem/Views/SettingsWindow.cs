@@ -241,7 +241,15 @@ internal sealed class SettingsWindow : Window
         choice.SelectionChanged += (_, _) => values.DefaultFolderView = (ItemView)choice.SelectedIndex;
         var panel = new StackPanel { Spacing = 12 };
         panel.Children.Add(choice);
-        panel.Children.Add(Check("Compact spacing", values.CompactSpacing, value => values.CompactSpacing = value));
+        var spacing = new ComboBox
+        {
+            Header = "Spacing", ItemsSource = Enum.GetNames<InterfaceDensity>(), SelectedIndex = (int)values.Density
+        };
+        spacing.SelectionChanged += (_, _) =>
+        {
+            if (spacing.SelectedIndex >= 0) values.Density = (InterfaceDensity)spacing.SelectedIndex;
+        };
+        panel.Children.Add(spacing);
         panel.Children.Add(Check(HiddenItemsLabel, values.ShowHiddenItems, value => values.ShowHiddenItems = value));
 
         var warning = new InfoBar
@@ -297,7 +305,7 @@ internal sealed class SettingsWindow : Window
                 break;
             case 3:
                 values.DefaultFolderView = defaults.DefaultFolderView;
-                values.CompactSpacing = defaults.CompactSpacing;
+                values.Density = defaults.Density;
                 values.ShowHiddenItems = defaults.ShowHiddenItems;
                 values.ShowProtectedSystemItems = defaults.ShowProtectedSystemItems;
                 break;
@@ -323,6 +331,13 @@ internal sealed class SettingsWindow : Window
             var hidden = panel.Children.OfType<CheckBox>().Single(check => Equals(check.Content, HiddenItemsLabel));
             var system = panel.Children.OfType<CheckBox>().Single(check => Equals(check.Content, ProtectedItemsLabel));
             var warning = panel.Children.OfType<InfoBar>().Single();
+            var spacing = panel.Children.OfType<ComboBox>().Single(choice => Equals(choice.Header, "Spacing"));
+            var originalDensity = values.Density;
+            spacing.SelectedIndex = (int)(originalDensity == InterfaceDensity.Comfortable
+                ? InterfaceDensity.Compact : InterfaceDensity.Comfortable);
+            if (spacing.Items.Count != 3 || values.Density == originalDensity || settings.Density != originalDensity)
+                return false;
+            spacing.SelectedIndex = (int)originalDensity;
 
             hidden.IsChecked = !originalHidden;
             if (values.ShowHiddenItems == originalHidden || system.IsChecked != originalProtected ||

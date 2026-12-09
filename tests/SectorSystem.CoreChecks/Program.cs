@@ -587,11 +587,11 @@ try
         try { ItemOperations.CreateFolder(root, invalid); throw new Exception("Unexpected invalid name success"); }
         catch (ArgumentException) { Check(true, "New folder rejects invalid child name"); }
     }
-    reopenedViews.CompactSpacing = true;
+    reopenedViews.Density = InterfaceDensity.Compact;
     reopenedViews.DetailsWidths = [450, 190, 170, 95];
     viewService.Save(reopenedViews);
     var layoutSettings = viewService.Load();
-    Check(layoutSettings.CompactSpacing && layoutSettings.DetailsWidths.SequenceEqual(reopenedViews.DetailsWidths), "Details widths and compact spacing survive restart");
+    Check(layoutSettings.Density == InterfaceDensity.Compact && layoutSettings.DetailsWidths.SequenceEqual(reopenedViews.DetailsWidths), "Details widths and compact spacing survive restart");
     var oldColumnsPath = Path.Combine(root, "legacy-columns.json");
     File.WriteAllText(oldColumnsPath, """{"DetailsWidths":[455,175,165,105]}""");
     var columnsService = new SettingsService(oldColumnsPath);
@@ -657,6 +657,31 @@ try
     var treeChildren = await FileSystemBrowser.ReadTreeFoldersAsync(treeRoot.FullName, false, false, CancellationToken.None);
     Check(treeChildren.Length == 1 && treeChildren[0].Name == "child" && treeChildren[0].CanExpand,
         "sidebar tree enumerates visible child directories only");
+    var densityFile = Path.Combine(root, "density-migration.json");
+    var densityService = new SettingsService(densityFile);
+    File.WriteAllText(densityFile, """{"CompactSpacing":true}""");
+    Check(densityService.Load().Density == InterfaceDensity.Compact, "legacy enabled compact spacing migrates to Compact");
+    File.WriteAllText(densityFile, """{"CompactSpacing":false}""");
+    Check(densityService.Load().Density == InterfaceDensity.Standard, "legacy disabled compact spacing migrates to Standard");
+    File.WriteAllText(densityFile, """{"Density":2,"CompactSpacing":true}""");
+    var densitySettings = densityService.Load();
+    Check(densitySettings.Density == InterfaceDensity.Comfortable, "explicit spacing preference takes precedence over a legacy value");
+    densityService.Save(densitySettings);
+    Check(densityService.Load().Density == InterfaceDensity.Comfortable &&
+        !File.ReadAllText(densityFile).Contains("CompactSpacing", StringComparison.Ordinal), "new spacing preferences round-trip without the legacy flag");
+    File.WriteAllText(densityFile, """{"Density":999,"RememberWindow":false}""");
+    densitySettings = densityService.Load();
+    Check(densityService.Warning is not null && densitySettings.Density == InterfaceDensity.Standard && !densitySettings.RememberWindow,
+        "invalid spacing recovers without discarding other preferences");
+    var spacingDraft = new SettingsDraft(densitySettings);
+    spacingDraft.Values.Density = InterfaceDensity.Compact;
+    try { spacingDraft.Apply(densitySettings, _ => throw new IOException("Write failed")); }
+    catch (IOException) { }
+    Check(densitySettings.Density == InterfaceDensity.Standard, "a failed Settings apply preserves the live spacing");
+    spacingDraft.Apply(densitySettings, densityService.Save);
+    Check(densitySettings.Density == InterfaceDensity.Compact && densityService.Load().Density == InterfaceDensity.Compact,
+        "applying a spacing draft updates the live and saved preference");
+
     var liveSettings = new AppSettings();
     var settingsDraft = new SettingsDraft(liveSettings);
     settingsDraft.Values.Appearance.Accent = "#225588";
@@ -665,7 +690,7 @@ try
         "unapplied appearance and sidebar changes stay in the settings draft");
 
     liveSettings.FolderViews[AppSettings.FolderViewKey(root)] = ItemView.Details;
-    liveSettings.CompactSpacing = true;
+    liveSettings.Density = InterfaceDensity.Comfortable;
     liveSettings.DetailsWidths[0] = 420;
     liveSettings.MoveDetailsColumn(DetailsColumn.Bytes, DetailsColumn.Name, after: false);
     liveSettings.SetDetailsColumnVisibility(DetailsColumn.Kind, false);
@@ -680,7 +705,7 @@ try
     var appliedSettings = viewService.Load();
     Check(appliedSettings.Appearance.Accent == "#225588" && appliedSettings.Folders[0].Name == "Draft shortcut",
         "Settings apply persists owned preferences together");
-    Check(appliedSettings.CompactSpacing && appliedSettings.DetailsWidths[0] == 420 &&
+    Check(appliedSettings.Density == InterfaceDensity.Comfortable && appliedSettings.DetailsWidths[0] == 420 &&
         appliedSettings.DetailsColumnOrder[0] == DetailsColumn.Bytes && !appliedSettings.IsDetailsColumnVisible(DetailsColumn.Kind) &&
         appliedSettings.ViewFor(root) == ItemView.Details && appliedSettings.SettingsWindowPlacement == separatePlacement,
         "Settings apply preserves browser edits and independent Settings placement");

@@ -48,14 +48,14 @@ public sealed partial class MainWindow : Window
         windowState.CaptureSafely();
         var previousFolders = settings.Folders;
         var previousView = settings.DefaultFolderView;
-        bool previousCompact = settings.CompactSpacing;
+        var previousDensity = settings.Density;
         var previousVisibility = (settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         draft.Apply(settings, settingsService.Save);
         appearancePreview = null;
         ApplyAppearance();
         bool visibilityChanged = previousVisibility != (settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         if (!ReferenceEquals(previousFolders, settings.Folders) || visibilityChanged) RefreshSidebar();
-        if (previousCompact != settings.CompactSpacing) RefreshBrowserOptions();
+        if (previousDensity != settings.Density) RefreshBrowserOptions();
         bool defaultViewChanged = previousView != settings.DefaultFolderView;
         if (defaultViewChanged || visibilityChanged)
         {
@@ -261,8 +261,7 @@ public sealed partial class MainWindow : Window
             }
             finally{DualPaneToggle.IsChecked=originalDual;DualPane_Click(DualPaneToggle,new RoutedEventArgs());}
             await model.NavigateAsync(AppContext.BaseDirectory);
-            bool compact=true;
-            foreach(var view in new[]{ItemView.SmallIcons,ItemView.List}){model.View=view;await Task.Delay(100);fixture.UpdateLayout();compact &= pane.VerifyCompactRows();}
+            await pane.VerifyDensityAsync();
             model.View = ItemView.Details;
             await Task.Delay(100);
             fixture.UpdateLayout();
@@ -277,7 +276,7 @@ public sealed partial class MainWindow : Window
             var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
             await VerifySidebarLayoutAsync();
             var sidebars=rightSidebars.Count==paneViews.Count&&rightSidebars.All(pair=>ReferenceEquals(pair.Value.Locations.Tag,pair.Key)&&pair.Value.Locations.ItemsSource is not null&&Grid.GetColumn(pair.Value)==0);
-            if(!compact||!checkboxAccent||!toggleAccent||!sidebars)throw new InvalidOperationException($"UI polish smoke: compact={compact}, checkboxAccent={checkboxAccent}, toggleAccent={toggleAccent}, sidebars={sidebars}");
+            if(!checkboxAccent||!toggleAccent||!sidebars)throw new InvalidOperationException($"UI polish smoke: checkboxAccent={checkboxAccent}, toggleAccent={toggleAccent}, sidebars={sidebars}");
             return Root.KeyboardAcceleratorPlacementMode==KeyboardAcceleratorPlacementMode.Hidden;
         }
         finally{Root.Children.Remove(fixture);settings.Appearance.Accent=original;ApplyThemeColors();}
@@ -316,6 +315,7 @@ public sealed partial class MainWindow : Window
                 throw new InvalidOperationException("Expanding the icon rail must restore its saved width.");
             await right.VerifyTreeAndGroupsAsync(folder);
             await right.VerifyIconsAcrossGroupTogglesAsync(folder);
+            await right.VerifyDensityAsync();
         }
         finally
         {
@@ -589,7 +589,7 @@ public sealed partial class MainWindow : Window
             Save();
         };
         sidebar.StatusChanged += SetStatus;
-        ApplySidebarSpacing(list);
+        sidebar.ApplyDensity(settings.Density);
     }
     private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar(); }
@@ -758,18 +758,8 @@ public sealed partial class MainWindow : Window
             pair.Left.RefreshOptions();
             pair.Right.RefreshOptions();
         }
-        ApplySidebarSpacing(LeftSidebar.Locations);
-        foreach (var sidebar in rightSidebars.Values) ApplySidebarSpacing(sidebar.Locations);
-    }
-
-    private void ApplySidebarSpacing(ListView sidebar)
-    {
-        sidebar.ItemContainerStyle = new Style(typeof(ListViewItem)) { Setters =
-        {
-            new Setter(FrameworkElement.MinHeightProperty, settings.CompactSpacing ? 28d : 40d),
-            new Setter(Control.PaddingProperty, new Thickness(4,0,4,0)),
-            new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch)
-        }};
+        LeftSidebar.ApplyDensity(settings.Density);
+        foreach (var sidebar in rightSidebars.Values) sidebar.ApplyDensity(settings.Density);
     }
 
     private void Save()
