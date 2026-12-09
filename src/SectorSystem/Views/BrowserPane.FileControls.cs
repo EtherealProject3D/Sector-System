@@ -137,13 +137,16 @@ public sealed partial class BrowserPane
             FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count() != 3)
             throw new InvalidOperationException($"Command bar layout: x={start.X}, width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, separators={FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count()}.");
 
-        var originalWidth = CommandToolbar.MaxWidth;
+        const double narrowCommandWidth = 220;
+        var originalWidth = MaxWidth;
+        var panePadding = ((Grid)Content).Padding;
         try
         {
-            CommandToolbar.MaxWidth = 220;
+            MaxWidth = narrowCommandWidth + panePadding.Left + panePadding.Right;
             await Task.Delay(100);
             UpdateLayout();
-            if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
+            if (Math.Abs(CommandToolbar.ActualWidth - narrowCommandWidth) > 1 ||
+                !SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
                 !FileCommands.HasVisibleOverflow)
                 throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, More visible={FileCommands.HasVisibleOverflow}.");
 
@@ -158,7 +161,7 @@ public sealed partial class BrowserPane
             if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || !FileCommands.HasVisibleOverflow)
                 throw new InvalidOperationException("Returning from This PC must restore folder-command overflow.");
         }
-        finally { CommandToolbar.MaxWidth = originalWidth; }
+        finally { MaxWidth = originalWidth; }
     }
 
     internal void VerifyCommandStart()
