@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: SP-007 grouped, left-aligned pane command bar and integrated View.
+Scope: SP-021 editable breadcrumb address field and long-path handling.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -148,3 +148,13 @@ The pane command bar now starts on the left and groups New folder, Cut/Copy/Past
 The user reported SP-001 working in local use. SP-021 address bar, SP-003 active-pane indication, SP-004 Details columns, and SP-022 hidden/system visibility are the remaining Pass 1 proposals.
 
 Windows CI built and launched `b1bce1394706ad3cd3a6e9ed339047e92d3025f4` and passed all 156 core checks. The rendered command bar check verified left alignment and group separators, Sort/View in overflow with New folder still visible at 220 logical pixels, and Compact spacing on This PC. Pointer and keyboard use from the More menu at 150% remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48172670614)
+
+## SP-021 — Editable breadcrumb address field
+
+SP-007 local feedback: the user confirmed the grouped command bar looks and feels good and shared the Documents view. Individual narrow-width and 150% overflow gestures were not reported.
+
+The address field has a visible border. Click its open space or the current breadcrumb, or press Ctrl+L, to select and edit the full path. Enter opens the address and Escape returns to breadcrumbs. Long labels trim with full-name tooltips, and WinUI's breadcrumb overflow keeps earlier folders available. The separate pencil button is replaced by the field's edit area.
+
+Next Pass 1 item is SP-003, active-pane indication and aligned pane toolbar heights.
+
+Windows CI built and launched `e42e1ddecd75500892e8a2bf7bdaa008f5dd20dd`, passed all 156 core checks, and passed the rendered address bar check at 260 logical pixels. It verified the click target beside the breadcrumbs, full-path selection and draft re-selection, cancel and submit behavior, and ancestor navigation through pane history. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48193492525)

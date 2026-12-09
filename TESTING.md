@@ -324,3 +324,11 @@ The user reported SP-001 working in local use. SP-021 address bar, SP-003 active
 Desktop checks: use two folders with different view and sort choices. Open the View and Sort menus in each pane, resize until More appears, and reopen both from overflow. Check the folder background View submenu at narrow width and This PC’s Compact spacing. Check pointer and keyboard access at 150%.
 
 Windows CI built and launched `b1bce1394706ad3cd3a6e9ed339047e92d3025f4` and passed all 156 core checks. The rendered command bar check verified left alignment and group separators, Sort/View in overflow with New folder still visible at 220 logical pixels, and Compact spacing on This PC. Pointer and keyboard use from the More menu at 150% remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48172670614)
+
+## SP-021 — Editable breadcrumb address field
+
+Desktop acceptance at 150%: click blank space and the current breadcrumb to edit, then use Ctrl+L, Enter, Escape, and click outside. In a narrow dual-pane layout, open the breadcrumb overflow, choose a hidden ancestor, and confirm that only the owning pane navigates. Try entering an unavailable path and confirm the existing error and current listing.
+
+Windows CI built and launched `e42e1ddecd75500892e8a2bf7bdaa008f5dd20dd`, passed all 156 core checks, and passed the rendered address bar check at 260 logical pixels. It verified the click target beside the breadcrumbs, full-path selection and draft re-selection, cancel and submit behavior, and ancestor navigation through pane history. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48193492525)
+
+Local verification used `dotnet restore` with the local package cache, Visual Studio 2022 MSBuild Debug x64, and `dotnet run --project tests/SectorSystem.CoreChecks --no-restore`. The local WinUI build and all 156 checks passed. The desktop gestures above remain for acceptance.
