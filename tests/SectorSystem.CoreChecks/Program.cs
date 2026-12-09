@@ -682,6 +682,32 @@ try
     Check(densitySettings.Density == InterfaceDensity.Compact && densityService.Load().Density == InterfaceDensity.Compact,
         "applying a spacing draft updates the live and saved preference");
 
+    var iconModes = new[] { ItemView.SmallIcons, ItemView.MediumIcons, ItemView.LargeIcons, ItemView.ExtraLargeIcons };
+    Check(iconModes.Select((mode, step) => ViewMetrics.IconStep(mode) == step && ViewMetrics.IconViewAt(step) == mode).All(matches => matches),
+        "the slider and wheel share all four native icon presets");
+    Check(ViewMetrics.IconViewAt(-1) == ItemView.SmallIcons && ViewMetrics.IconViewAt(4) == ItemView.ExtraLargeIcons &&
+        ViewMetrics.IconStep(ItemView.Details) == null && ViewMetrics.IconStep(ItemView.List) == null,
+        "icon sizing stops at both ends and preserves other view modes");
+    Check(new[] { 0x202020u, 0xfafafau, 0x808080u, 0x117788u }.All(color =>
+        ColorContrast.Ratio(ColorContrast.ReadableOn(color), color) >= 4.5),
+        "accent foreground has readable contrast across light, dark and accent backgrounds");
+    Check(ColorContrast.Ensure(0x117788, 0xffffff, 3) == 0x117788 &&
+        ColorContrast.Ratio(ColorContrast.Ensure(0x222222, 0x202020, 3), 0x202020) >= 3,
+        "focus keeps a usable accent and falls back for a low-contrast custom theme");
+    var appearanceService = new SettingsService(Path.Combine(root, "appearance.json"));
+    var selectionSettings = appearanceService.Load();
+    Check(selectionSettings.Appearance.RoundedSelection && !selectionSettings.Appearance.AlternateDetailsRows,
+        "selection corners and optional Details shading have compatible defaults");
+    var selectionDraft = new SettingsDraft(selectionSettings);
+    selectionDraft.Values.Appearance.RoundedSelection = false;
+    selectionDraft.Values.Appearance.AlternateDetailsRows = true;
+    Check(selectionSettings.Appearance.RoundedSelection && !selectionSettings.Appearance.AlternateDetailsRows,
+        "editing selection appearance leaves saved settings alone until apply");
+    selectionDraft.Apply(selectionSettings, appearanceService.Save);
+    var savedAppearance = appearanceService.Load().Appearance;
+    Check(!savedAppearance.RoundedSelection && savedAppearance.AlternateDetailsRows,
+        "selection corner and Details shading preferences survive a settings round trip");
+
     var liveSettings = new AppSettings();
     var settingsDraft = new SettingsDraft(liveSettings);
     settingsDraft.Values.Appearance.Accent = "#225588";

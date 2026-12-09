@@ -390,3 +390,11 @@ Desktop acceptance at 150%: switch among the three presets in a narrow dual-pane
 Windows CI built and launched `134299f37bc73cdeec5930f52584608e1beb4261` and passed all 186 core checks. The rendered checks verified the three presets in a 400-DIP pane, including Small icons, List, Details, the navigation and command toolbars, the sidebar and the Settings selector. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48238996588)
 
 Local Visual Studio 2022 MSBuild Debug x64 and all 186 core checks passed. The local test window reported 120 DPI (125%) and did not complete its smoke run. The 150% desktop check remains pending.
+
+## Pass 2 — Accent, icon views and status bar
+
+- In Settings → Appearance, try an accent preset and a custom accent in both Light and Dark. Tab through controls. Compare selection, focus rings, disabled commands, the address field and the icon-size slider. Toggle rounded selection and alternating Details rows. Check the draft preview, Apply, Cancel and restart.
+- Open a folder with long filenames and portrait and landscape photos. Hover a clipped name and compare Small through Extra large. Use Ctrl+wheel and the slider. Enter another folder and revisit the first after restarting Sector.
+- At 150% display scale, narrow a dual-pane window and switch focus between panes. Try Details, List and Icons. Confirm the active side, item and selection counts, selected size and operation message remain available. Confirm the folder shortcuts are disabled on This PC.
+
+Windows verification and the 150% desktop review are pending.

@@ -118,18 +118,6 @@ public sealed partial class MainWindow : Window
         statusTimer.Start();
     }
 
-    private void UpdateSelectionStatus()
-    {
-        var tab = SelectedTab;
-        if (tab == null || !paneViews.TryGetValue(tab, out var pair))
-        {
-            SelectionStatus.Text = "";
-            return;
-        }
-        bool right = ReferenceEquals(tab.ActivePane, tab.Right);
-        SelectionStatus.Text = (tab.DualPane ? (right ? "Right  ·  " : "Left  ·  ") : "") + (right ? pair.Right : pair.Left).Summary;
-    }
-
     private void ClipboardChanged(object? sender, object e)
     {
         Root.DispatcherQueue.TryEnqueue(() =>
@@ -266,6 +254,7 @@ public sealed partial class MainWindow : Window
             await Task.Delay(100);
             fixture.UpdateLayout();
             await pane.VerifyDetailsLayoutAsync();
+            await pane.VerifyItemAppearanceAsync();
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             await pane.VerifyCommandBarAsync();
             await pane.VerifyAddressBarAsync(accent);
@@ -346,11 +335,14 @@ public sealed partial class MainWindow : Window
                 throw new InvalidOperationException("Could not focus the left pane address button.");
             await Task.Delay(80);
             VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
+            VerifyStatusViews(tab.Left);
 
             if (!rightSidebars[tab.Right].Locations.Focus(FocusState.Keyboard))
                 throw new InvalidOperationException("Could not focus the right pane sidebar.");
             await Task.Delay(80);
             VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
+            if (StatusDetailsButton.IsEnabled || StatusIconSize.IsEnabled)
+                throw new InvalidOperationException("This PC should not offer folder view shortcuts.");
 
             await FocusActivePaneAddress();
             var rightEditor = (TextBox)pair.Right.FindName("Address");
@@ -511,7 +503,13 @@ public sealed partial class MainWindow : Window
         Root.RequestedTheme = appearance.Theme switch { ThemeMode.Light => ElementTheme.Light, ThemeMode.Dark => ElementTheme.Dark, _ => ElementTheme.Default };
         ApplyThemeColors();
         ShellIcon.Configure(appearance);
-        foreach (var tab in paneViews.Keys) tab.Left.PhotoThumbnails = tab.Right.PhotoThumbnails = appearance.PhotoThumbnails;
+        foreach (var pair in paneViews.Values)
+        {
+            pair.Left.SetItemAppearance(appearance);
+            pair.Right.SetItemAppearance(appearance);
+        }
+        foreach (var sidebar in rightSidebars.Values.Prepend(LeftSidebar))
+            sidebar.SetRoundedSelection(appearance.RoundedSelection);
     }
     private void ApplyThemeColors()
     {
@@ -524,10 +522,24 @@ public sealed partial class MainWindow : Window
         Brush("SectorTextBrush", appearance.Text == "" ? dark ? "#F3F3F3" : "#202020" : appearance.Text);
         var accent = (SolidColorBrush)Application.Current.Resources["SectorAccentBrush"];
         accent.Color = appearance.Accent == "" ? new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent) : AppearanceSettingsPage.Parse(appearance.Accent);
-        var onAccent=(SolidColorBrush)Application.Current.Resources["SectorOnAccentBrush"];
-        var color=accent.Color;
-        onAccent.Color=(color.R*299+color.G*587+color.B*114)>150000?Microsoft.UI.Colors.Black:Microsoft.UI.Colors.White;
-        UpdateTitleBarColors(((SolidColorBrush)Application.Current.Resources["SectorBackgroundBrush"]).Color);
+        var background = ((SolidColorBrush)Application.Current.Resources["SectorBackgroundBrush"]).Color;
+        var text = ((SolidColorBrush)Application.Current.Resources["SectorTextBrush"]).Color;
+        var color = accent.Color;
+        static uint Rgb(Windows.UI.Color value) => ((uint)value.R << 16) | ((uint)value.G << 8) | value.B;
+        static Windows.UI.Color FromRgb(uint rgb) => Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+        static byte Muted(byte foreground, byte below) => (byte)Math.Round(foreground * 0.55 + below * 0.45);
+        void SetColor(string key, Windows.UI.Color value) => ((SolidColorBrush)Application.Current.Resources[key]).Color = value;
+        var focus = ColorContrast.Ensure(Rgb(color), Rgb(background), 3);
+        var faded = Windows.UI.Color.FromArgb(255, Muted(text.R, background.R), Muted(text.G, background.G), Muted(text.B, background.B));
+        SetColor("SectorOnAccentBrush", FromRgb(ColorContrast.ReadableOn(Rgb(color))));
+        SetColor("SectorFocusBrush", FromRgb(focus));
+        SetColor("SectorFocusOuterBrush", FromRgb(ColorContrast.ReadableOn(focus)));
+        SetColor("SectorDisabledBrush", FromRgb(ColorContrast.Ensure(Rgb(faded), Rgb(background), 3)));
+        SetColor("SectorSelectionBrush", Windows.UI.Color.FromArgb(52, color.R, color.G, color.B));
+        SetColor("SectorSelectionHoverBrush", Windows.UI.Color.FromArgb(80, color.R, color.G, color.B));
+        byte stripe = ColorContrast.ReadableOn(Rgb(background)) == 0xffffff ? (byte)255 : (byte)0;
+        SetColor("SectorAlternateRowBrush", Windows.UI.Color.FromArgb(15, stripe, stripe, stripe));
+        UpdateTitleBarColors(background);
     }
     private async Task RefreshDriveLabelsAsync()
     {
@@ -581,6 +593,7 @@ public sealed partial class MainWindow : Window
         list.Drop += Sidebar_Drop;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, pane is null ? "Left sidebar" : "Right sidebar");
         sidebar.Configure(layout, host, column, pane is not null);
+        sidebar.SetRoundedSelection((appearancePreview ?? settings.Appearance).RoundedSelection);
         sidebar.PreferencesChanged += () =>
         {
             if (pane is not null)
@@ -664,6 +677,7 @@ public sealed partial class MainWindow : Window
         foreach (var browser in new[] {left, right})
         {
             browser.ConfigureOptions(settings);
+            browser.SetItemAppearance(appearancePreview ?? settings.Appearance);
             browser.OptionsChanged += ApplyBrowserOptions;
             browser.SummaryChanged += UpdateSelectionStatus;
             browser.OperationMessage += SetStatus;

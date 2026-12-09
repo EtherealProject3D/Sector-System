@@ -22,6 +22,8 @@ internal sealed class AppearanceSettingsPage : StackPanel
         HorizontalAlignment = HorizontalAlignment.Left;
         Children.Add(theme);
         var blue=new CheckBox { Content="Use Sector blue for ordinary folders",IsChecked=current.BlueFolders };
+        var rounded = new CheckBox { Content = "Round item selection corners", IsChecked = current.RoundedSelection };
+        var alternating = new CheckBox { Content = "Shade alternating rows in Details", IsChecked = current.AlternateDetailsRows };
         var photos=new CheckBox { Content="Show photo thumbnails",IsChecked=current.PhotoThumbnails };
         for(var index=0;index<4;index++) {
             var i=index;
@@ -33,6 +35,25 @@ internal sealed class AppearanceSettingsPage : StackPanel
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button,labels[i]+" color");
             ToolTipService.SetToolTip(button,"Choose "+labels[i].ToLowerInvariant()+" color");
             Grid.SetColumn(button,1); row.Children.Add(button);Children.Add(row);
+            if (i == 0)
+            {
+                var presets = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                presets.Children.Add(new TextBlock { Text = "Accent presets", VerticalAlignment = VerticalAlignment.Center });
+                foreach (var (name, color) in new[] { ("Sector blue", "#246EBB"), ("Teal", "#00796B"), ("Violet", "#7353BA"), ("Amber", "#A85E00") })
+                {
+                    var preset = new Button
+                    {
+                        Padding = new Thickness(4),
+                        Content = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(3), Background = new SolidColorBrush(Parse(color)) }
+                    };
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(preset, name + " accent");
+                    ToolTipService.SetToolTip(preset, name);
+                    preset.Click += (_, _) => { values[0] = color; Changed(); };
+                    presets.Children.Add(preset);
+                }
+                Children.Add(presets);
+            }
+
             var picker=new ColorPicker { IsAlphaEnabled=false,MaxWidth=360 };
             var defaults=new Button { Content="Use theme default" };
             var flyoutPanel=new StackPanel { Spacing=10 };flyoutPanel.Children.Add(picker);flyoutPanel.Children.Add(defaults);
@@ -47,11 +68,16 @@ internal sealed class AppearanceSettingsPage : StackPanel
         Children.Add(reset);
         Children.Add(blue);
         Children.Add(photos);
+        Children.Add(rounded);
+        Children.Add(alternating);
         theme.SelectionChanged += (_, _) => Changed();
         blue.Checked += (_, _) => Changed();
         blue.Unchecked += (_, _) => Changed();
-        photos.Checked += (_, _) => Changed();
-        photos.Unchecked += (_, _) => Changed();
+        foreach (var option in new[] { photos, rounded, alternating })
+        {
+            option.Checked += (_, _) => Changed();
+            option.Unchecked += (_, _) => Changed();
+        }
         ActualThemeChanged += (_, _) => Update();
         Update();
 
@@ -64,6 +90,8 @@ internal sealed class AppearanceSettingsPage : StackPanel
             current.Text = values[3];
             current.BlueFolders = blue.IsChecked == true;
             current.PhotoThumbnails = photos.IsChecked == true;
+            current.RoundedSelection = rounded.IsChecked == true;
+            current.AlternateDetailsRows = alternating.IsChecked == true;
             preview(current);
             Update();
         }

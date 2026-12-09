@@ -21,6 +21,7 @@ public sealed partial class BrowserPane : UserControl
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
+        InitializeItemAppearance();
         RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
         model.PropertyChanged+=ModelChanged;
@@ -110,10 +111,10 @@ public sealed partial class BrowserPane : UserControl
         if(appliedView==ViewModel.View){SizeIconPanel();return;}
         appliedView=ViewModel.View;
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
-        string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis'";
-        string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}'/>";
-        string body=compact?$"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>":tiles?$"<StackPanel Orientation='Horizontal' Spacing='10' Width='260'>{icon}<StackPanel Width='190'>{name}/><TextBlock Text='{{Binding Kind}}' Opacity='0.7'/><TextBlock Text='{{Binding SizeText}}' Opacity='0.7'/></StackPanel></StackPanel>":$"<StackPanel Width='{size+24}' Padding='6' Spacing='6'>{icon}{name} TextWrapping='Wrap' MaxLines='2' TextAlignment='Center'/></StackPanel>";
-        IconGrid.ItemTemplate=Template(body);
+        string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
+        string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
+        string body=compact?$"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>":tiles?$"<StackPanel Orientation='Horizontal' Spacing='10' Width='260'>{icon}<StackPanel Width='190' VerticalAlignment='Center'>{name} TextWrapping='Wrap' MaxLines='2'/><TextBlock Text='{{Binding Kind}}' Opacity='0.7'/><TextBlock Text='{{Binding SizeText}}' Opacity='0.7'/></StackPanel></StackPanel>":$"<StackPanel Width='{size+24}' Padding='6' Spacing='6'>{icon}{name} TextWrapping='Wrap' MaxLines='2' TextAlignment='Center'/></StackPanel>";
+        IconGrid.ItemTemplate=LoadItemTemplate(body);
         IconGrid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
         SizeIconPanel();
         ScrollViewer.SetHorizontalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
@@ -124,12 +125,13 @@ public sealed partial class BrowserPane : UserControl
         ItemsList.Header = null;
         if (mode == ItemView.Details) BuildDetailsHeader();
     }
-    private DataTemplate ContentRowTemplate() => Template(
-        "<StackPanel Orientation='Horizontal' Spacing='16' Padding='8," + Spacing.ContentVerticalPadding +
-        "'><local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48'/>" +
-        "<StackPanel><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}'/>" +
-        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></StackPanel>");
-    private static DataTemplate Template(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
+    private DataTemplate ContentRowTemplate() => LoadItemTemplate(
+        "<Grid ColumnSpacing='16' Padding='8," + Spacing.ContentVerticalPadding +
+        "'><Grid.ColumnDefinitions><ColumnDefinition Width='48'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
+        "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
+        "<StackPanel Grid.Column='1'><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'/>" +
+        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></Grid>");
+    private static DataTemplate LoadItemTemplate(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;
     private void Items_DragCompleted(object sender,DragItemsCompletedEventArgs args){if(args.DropResult!=Windows.ApplicationModel.DataTransfer.DataPackageOperation.None){if(FilesTransferred is not null)FilesTransferred.Invoke();else _=ViewModel.RefreshAsync();}}

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using SectorSystem.Services;
 using SectorSystem.Models;
 
@@ -7,7 +8,7 @@ namespace SectorSystem.Views;
 
 public sealed class ShellIcon : UserControl
 {
-    private readonly Image image = new();
+    private readonly Image image = new() { Stretch = Stretch.Uniform };
     private readonly FontIcon fallback = new() { Glyph = "\uE8B7", FontSize = 20 };
     private long request;
     private bool live;

@@ -209,3 +209,9 @@ Windows CI built and launched `ddd05cccbc0b8c96d32f7fe95e6ba358e8898a48` and pas
 Choose Compact, Standard, or Comfortable under Settings → Folder views → Spacing, or from View → Spacing in a pane. The setting applies across tabs and both panes. It adjusts Small icons and List rows, Details rows, Content padding, sidebar rows and controls, and the navigation and command toolbars. The old enabled Compact setting becomes Compact. A disabled or missing flag becomes Standard, and an explicitly saved preset takes precedence.
 
 Windows compilation, launch and all 186 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48238996588)
+
+## Pass 2 — Accent, icon views and status bar
+
+- Add four accent presets, contrast-aware focus and disabled states, rounded selection and optional alternating Details rows.
+- Show full names on hover, preserve thumbnail proportions and add Ctrl+wheel icon sizing.
+- Add Details, List, Icons and icon sizing to the shared status bar. The controls follow the active pane and save explicit folder view changes.

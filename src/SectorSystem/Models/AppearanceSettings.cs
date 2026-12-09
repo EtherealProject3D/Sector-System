@@ -10,6 +10,8 @@ public sealed class AppearanceSettings
     public string Sidebar { get; set; } = "";
     public string Text { get; set; } = "";
     public bool BlueFolders { get; set; } = true;
+    public bool RoundedSelection { get; set; } = true;
+    public bool AlternateDetailsRows { get; set; }
     public bool PhotoThumbnails { get; set; } = true;
     public ItemView View { get; set; } = ItemView.LargeIcons;
     public AppearanceSettings Clone() => (AppearanceSettings)MemberwiseClone();

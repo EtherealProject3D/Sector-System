@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: SP-008 Compact, Standard and Comfortable spacing presets.
+Scope: Pass 2 visual refinement (SP-014 including SP-019, SP-006 and SP-018).
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -216,3 +216,13 @@ The user confirmed the sidebar icons were restored after reopening groups.
 Choose Compact, Standard, or Comfortable under Settings → Folder views → Spacing, or from View → Spacing in a pane. The setting applies across tabs and both panes. It adjusts Small icons and List rows, Details rows, Content padding, sidebar rows and controls, and the navigation and command toolbars. The old enabled Compact setting becomes Compact. A disabled or missing flag becomes Standard, and an explicitly saved preset takes precedence.
 
 Windows CI built and launched `134299f37bc73cdeec5930f52584608e1beb4261` and passed all 186 core checks. The rendered checks verified the three presets in a 400-DIP pane, including Small icons, List, Details, the navigation and command toolbars, the sidebar and the Settings selector. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48238996588)
+
+## Pass 2 — Accent, icon views and status bar
+
+The user accepted the spacing presets and requested one batch for SP-014 (including SP-019), SP-006 and SP-018.
+
+- **Appearance.** Settings → Appearance offers four accent presets alongside the custom picker. Selected items and the status slider use the chosen accent. Keyboard focus and disabled commands use contrast-aware brushes. Rounded selection is enabled by default and alternating Details rows are optional. Appearance changes preview and follow the existing Apply and Cancel behavior.
+- **Folder views.** Hover a filename for the full name. Icon views preserve thumbnail proportions and support Ctrl+wheel to switch between Small, Medium, Large and Extra large icons. A folder keeps the view explicitly chosen for it.
+- **Status bar.** Details, List and Icons shortcuts act on the active pane. The size slider is available in icon views. The active pane, item and selection totals, selected file size and operation feedback stay in the status area as it wraps. This PC keeps its drives view.
+
+Windows verification and the 150% desktop review are pending.

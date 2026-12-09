@@ -10,7 +10,7 @@
             <local:DetailsGrid HorizontalAlignment="Left" Padding="0,2">
               <Grid Margin="8,0,12,0" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}" Width="20" Height="20"/>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" ToolTipService.ToolTip="{Binding Name}" VerticalAlignment="Center" Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis"/>
               </Grid>
               <TextBlock Grid.Column="1" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding ModifiedText}" TextTrimming="CharacterEllipsis"/>
               <TextBlock Grid.Column="2" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding Kind}" TextTrimming="CharacterEllipsis"/>

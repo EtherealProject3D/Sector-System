@@ -26,14 +26,52 @@ public sealed partial class BrowserPane
             var selected = Selection;
             if (ViewModel.IsBusy || selected.Length == 0) return ViewModel.Message;
             double bytes = selected.Sum(item => (double)(item.Bytes ?? 0));
-            string size = bytes == 0 ? "" : $"  ·  {Math.Ceiling(bytes / 1024d):N0} KB";
+            string size = selected.Any(item => item.Bytes.HasValue) ? $"  ·  {FormatSelectionSize(bytes)}" : "";
             return $"{ViewModel.Entries.Count} items  ·  {selected.Length} selected{size}";
         }
+    }
+
+    private static string FormatSelectionSize(double bytes)
+    {
+        if (bytes >= 1L << 30) return $"{bytes / (1L << 30):N1} GB";
+        if (bytes >= 1L << 20) return $"{bytes / (1L << 20):N1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024:N1} KB";
+        return $"{bytes:N0} B";
+    }
+
+    internal bool CanChooseFolderView => ViewModel.IsFileSystem && ViewModel.Location.Length > 0;
+    internal int? IconStep => CanChooseFolderView ? ViewMetrics.IconStep(ViewModel.View) : null;
+
+    internal void ChooseView(ItemView view)
+    {
+        if (!CanChooseFolderView || ViewModel.View == view) return;
+        ViewModel.View = view;
+        rememberView?.Invoke(view);
+    }
+
+    internal void SetIconStep(int step)
+    {
+        if (IconStep.HasValue) ChooseView(ViewMetrics.IconViewAt(step));
+    }
+
+    private bool StepIcons(int direction)
+    {
+        if (IconStep is not int step || direction == 0) return false;
+        SetIconStep(step + direction);
+        return true;
+    }
+
+    private void IconGrid_Wheel(object sender, PointerRoutedEventArgs args)
+    {
+        if ((args.KeyModifiers & VirtualKeyModifiers.Control) == 0) return;
+        var delta = args.GetCurrentPoint(IconGrid).Properties.MouseWheelDelta;
+        if (StepIcons(Math.Sign(delta))) args.Handled = true;
     }
 
     private void InitializeFileControls()
     {
         DialogAccent.Apply(Address);
+        IconGrid.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(IconGrid_Wheel), true);
 
         FileCommands.Loaded += (_, _) =>
         {
@@ -389,11 +427,7 @@ public sealed partial class BrowserPane
                 {
                     Text = names[(int)value], GroupName = "SectorView", IsChecked = value == ViewModel.View
                 };
-                item.Click += (_, _) =>
-                {
-                    ViewModel.View = value;
-                    rememberView?.Invoke(value);
-                };
+                item.Click += (_, _) => ChooseView(value);
                 items.Add(item);
             }
             items.Add(new MenuFlyoutSeparator());

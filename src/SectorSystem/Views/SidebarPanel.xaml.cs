@@ -58,9 +58,18 @@ public sealed partial class SidebarPanel : UserControl
     internal event Action<string>? StatusChanged;
     internal event Action? LabelModeChanged;
 
+    private bool roundedSelection = true;
+
+    internal void SetRoundedSelection(bool rounded)
+    {
+        roundedSelection = rounded;
+        ItemChrome.Refresh(Items, rounded);
+    }
+
     public SidebarPanel()
     {
         InitializeComponent();
+        ItemChrome.Track(Items, () => roundedSelection);
         Items.ItemsSource = visibleRows;
         Items.ItemTemplateSelector = new RowTemplateSelector(
             (DataTemplate)Resources["SidebarHeadingTemplate"], (DataTemplate)Resources["SidebarLocationTemplate"]);
