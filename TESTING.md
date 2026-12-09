@@ -332,3 +332,13 @@ Desktop acceptance at 150%: click blank space and the current breadcrumb to edit
 Windows CI built and launched `e42e1ddecd75500892e8a2bf7bdaa008f5dd20dd`, passed all 156 core checks, and passed the rendered address bar check at 260 logical pixels. It verified the click target beside the breadcrumbs, full-path selection and draft re-selection, cancel and submit behavior, and ancestor navigation through pane history. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48193492525)
 
 Local verification used `dotnet restore` with the local package cache, Visual Studio 2022 MSBuild Debug x64, and `dotnet run --project tests/SectorSystem.CoreChecks --no-restore`. The local WinUI build and all 156 checks passed. The desktop gestures above remain for acceptance.
+
+### SP-021 address editor accent
+
+The address editor uses Sector’s shared accent brush for focus and text selection. The rendered smoke check verifies the focused TextBox border and selection brush after a custom accent is applied to an existing pane.
+
+For desktop acceptance, select a custom accent, click the address field, and check both the underline and text selection. Repeat with Ctrl+L in either pane.
+
+Windows CI built and launched `34554ebfc6827751467969e2440ba08d0eeac06b`, passed 156 core checks, and verified that the address editor’s focused border and text selection brush matched the configured accent. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48203147976)
+
+Visual Studio 2022 MSBuild Debug x64 and all 156 core checks also passed locally.

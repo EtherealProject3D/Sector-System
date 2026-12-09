@@ -167,3 +167,9 @@ Windows CI built and launched `b1bce1394706ad3cd3a6e9ed339047e92d3025f4` and pas
 The address field has a visible border. Click its open space or the current breadcrumb, or press Ctrl+L, to select and edit the full path. Enter opens the address and Escape returns to breadcrumbs. Long labels trim with full-name tooltips, and WinUI's breadcrumb overflow keeps earlier folders available. The separate pencil button is replaced by the field's edit area.
 
 Windows compilation, launch and the 156 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48193492525)
+
+### SP-021 address editor accent
+
+The focused address field and selected path text use the accent chosen in Sector.
+
+Windows CI built and launched `34554ebfc6827751467969e2440ba08d0eeac06b`, passed 156 core checks, and verified that the address editor’s focused border and text selection brush matched the configured accent. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48203147976)
