@@ -21,6 +21,8 @@ public sealed partial class BrowserPane : UserControl
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
+        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid })
+            list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Items_PointerPressed), true);
         InitializeItemAppearance();
         RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
@@ -154,6 +156,18 @@ public sealed partial class BrowserPane : UserControl
     private async void Entry_Click(object sender,ItemClickEventArgs e){if(e.ClickedItem is FileEntry entry)await Open(entry);}
     private async Task Open(FileEntry entry){try{if(entry.IsDirectory)await ViewModel.NavigateAsync(entry.FullPath);else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(entry.FullPath){UseShellExecute=true});}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception){await Error(ex.Message);}}
     private static FileEntry? Entry(object? source){for(var item=source as DependencyObject;item is not null;item=VisualTreeHelper.GetParent(item))if(item is FrameworkElement {DataContext:FileEntry entry})return entry;return null;}
+    internal event Action<string>? OpenFolderInBackground;
+    private void Items_PointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        if (!IsMiddlePress((UIElement)sender, args) || Entry(args.OriginalSource) is not { IsDirectory: true } folder)
+            return;
+        args.Handled = true;
+        OpenFolderInBackground?.Invoke(folder.FullPath);
+    }
+
+    internal static bool IsMiddlePress(UIElement target, PointerRoutedEventArgs args) =>
+        args.GetCurrentPoint(target).Properties.PointerUpdateKind == Microsoft.UI.Input.PointerUpdateKind.MiddleButtonPressed;
+
     private async void Items_DoubleTapped(object sender,DoubleTappedRoutedEventArgs e){if(Entry(e.OriginalSource) is {} entry){e.Handled=true;await Open(entry);}}
     private async void Items_KeyDown(object sender,KeyRoutedEventArgs e){if(e.Key==Windows.System.VirtualKey.Enter && sender is ListViewBase {SelectedItem:FileEntry entry}){e.Handled=true;await Open(entry);}}
     private async void Items_ContextRequested(UIElement sender,ContextRequestedEventArgs e)

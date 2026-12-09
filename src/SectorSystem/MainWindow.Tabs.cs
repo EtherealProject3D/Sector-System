@@ -202,5 +202,18 @@ public sealed partial class MainWindow
         CloseNeighborTabs(initial, rightOnly: false);
         if (Tabs.TabItems.Count != 1 || !ReferenceEquals(Tabs.SelectedItem, initial))
             throw new InvalidOperationException("Close other tabs must keep its target selected.");
+
+        var original = (TabViewModel)initial.Tag;
+        var originalLocation = original.ActivePane.Location;
+        var background = await OpenTabAsync(backgroundFolder: AppContext.BaseDirectory);
+        created.Add(background);
+        var backgroundModel = (TabViewModel)background.Tag;
+        if (!ReferenceEquals(Tabs.SelectedItem, initial) || original.ActivePane.Location != originalLocation ||
+            !Tabs.TabItems.Contains(background) || backgroundModel.Left.Location != Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))
+            throw new InvalidOperationException("Opening a folder in a background tab must preserve the selected tab and its location.");
+
+        var unavailable = await OpenTabAsync(backgroundFolder: Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
+        if (!ReferenceEquals(Tabs.SelectedItem, initial) || Tabs.TabItems.Contains(unavailable))
+            throw new InvalidOperationException("An unavailable background folder must leave the selected tab and remove its failed tab.");
     }
 }

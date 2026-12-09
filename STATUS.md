@@ -267,3 +267,7 @@ The feature branch moves from 0.1.0-preview.1 to 0.4.0. Version.props is authori
 ## Pass 3 — Tab workflows
 
 Tabs support drag reordering, location icons, and actions for New, Duplicate, Rename, Use folder name, Move left or right, Close, Close other tabs, and Close to the right. A duplicate owns separate panes and starts at the source tab's locations with its layout, views, active pane, and optional name. Tab names and order remain session-only. The Windows Debug x64 build and all 195 core checks passed locally. Windows CI verified the clean 0.5.0-dev.3 build at `348fe5e`. All 195 core checks passed, along with launch, the rendered tab and title-bar checks, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48257290930)
+
+## 0.5.0-dev.4 — Middle-click folder tabs
+
+Middle-click opens a folder in a background tab from either pane or sidebar. The new tab opens the folder on the left and keeps the usual tab defaults. Files and blank space retain their existing behavior. The user removed pane layouts (SP-015) from the active roadmap. Windows verification is tracked in TESTING.md.

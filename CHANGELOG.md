@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0-dev.4 — Middle-click folder tabs
+
+- Middle-click a folder in either pane or sidebar to open it in a background tab.
+- Keep the current pane active and report inaccessible locations without leaving a failed tab open.
+- Remove pane layouts from the active Pass 3 roadmap.
+
 ## 0.5.0-dev.3 — Tab icon rendering during moves
 
 - Keep the selected pane mounted when a tab changes position. Recreate Shell icon controls for headers that are reattached.

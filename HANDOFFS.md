@@ -369,3 +369,7 @@ Use `42a5389a42b603baef5da7cc7ddafc0564c5c751` for the 0.4.0 acceptance build. T
 The first Pass 3 batch covers SP-009, SP-010, and SP-020. The tab menu is in MainWindow.Tabs.cs, tab creation and pane ownership are in MainWindow.xaml.cs, and the icon binding and rendered checks are in MainWindow.TitleBar.cs and MainWindow.Tabs.cs. Duplicate opens independent panes without copying navigation history. Names and order are session-only. See TESTING.md for Windows and desktop evidence. The other Pass 3 items remain on ROADMAP.md.
 
 Windows CI verified the clean 0.5.0-dev.3 build at `348fe5e`. All 195 core checks passed, along with launch, the rendered tab and title-bar checks, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48257290930) The tab batch is ready for desktop review. Classic drives, other-pane transfers, pane layouts, and search remain in Pass 3. The native modern Shell menu preference remains open.
+
+## 0.5.0-dev.4 — Background folder opening
+
+The middle-button route uses BrowserPane for folder entries and the existing sidebar row resolver for shortcuts. MainWindow creates a background tab without changing selection and closes that tab on a failed open. The active Pass 3 roadmap no longer includes pane layouts. Continue from the current feature branch and see TESTING.md for the folder gestures.

@@ -452,3 +452,9 @@ Keep the selected tab in the collection during a move. Verify ordinary blue fold
 Windows CI verified the clean 0.5.0-dev.3 build at `348fe5e`. All 195 core checks passed, along with launch, the rendered tab and title-bar checks, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48257290930)
 
 On the desktop, mouse drag changed the order while keeping the selected folder and blue artwork visible. The neighboring This PC icon returned after its header was reattached. Right-click and Shift+F10 opened the tab menu. Duplicate and Rename kept the source intact. Close tabs to the right kept its target open, and Ctrl+W on the last tab opened a fresh tab. The 150% and 32:9 checks remain open.
+
+## 0.5.0-dev.4 — Middle-click folder tabs
+
+Middle-click folders in icons, Details, and both sidebars, including a folder tree child. Confirm the current tab keeps its selection and active pane, then select the new tab and verify its location. Middle-click a file and blank space and confirm the tab count stays the same. Try an unavailable shortcut and confirm the selected tab remains open with an error. The rendered Windows suite verifies successful and failed background opens without switching away from the selected tab.
+
+On the local Windows desktop, an icon-view folder, both sidebar drive shortcuts, and a right-pane drive card opened background tabs. The original tab and active pane remained in place. Middle-clicking a file opened no tab. The Debug x64 build and all 195 core checks passed. Full Windows CI is pending.

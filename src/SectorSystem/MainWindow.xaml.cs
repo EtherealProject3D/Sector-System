@@ -198,7 +198,10 @@ public sealed partial class MainWindow : Window
         LeftSidebar.ShowWindowCommands(DualPane_Click, Settings_Click);
         LeftSidebar.GotFocus += (_, args) => ActivateLeftSidebar(args.OriginalSource);
         LeftSidebar.AddHandler(UIElement.PointerPressedEvent,
-            new PointerEventHandler((_, args) => ActivateLeftSidebar(args.OriginalSource)), true);
+            new PointerEventHandler((_, args) =>
+            {
+                if (!BrowserPane.IsMiddlePress(LeftSidebar, args)) ActivateLeftSidebar(args.OriginalSource);
+            }), true);
         RefreshSidebar();
         _ = RefreshDriveLabelsAsync();
         AddTab();
@@ -609,6 +612,7 @@ public sealed partial class MainWindow : Window
         var list = sidebar.Locations;
         list.Tag = pane;
         list.ItemClick += Sidebar_Click;
+        list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Sidebar_PointerPressed), true);
         list.ContextRequested += Sidebar_ContextRequested;
         list.DragOver += Sidebar_DragOver;
         list.Drop += Sidebar_Drop;
@@ -656,7 +660,7 @@ public sealed partial class MainWindow : Window
     }
     private async void AddTab() => await OpenTabAsync();
 
-    private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null)
+    private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null, string? backgroundFolder = null)
     {
         var model = new TabViewModel
         {
@@ -679,9 +683,26 @@ public sealed partial class MainWindow : Window
         SetTabActions(item, model);
         item.Content = MakePanes(model);
         Tabs.TabItems.Insert(insertAt ?? Tabs.TabItems.Count, item);
-        Tabs.SelectedItem = item;
+        if (backgroundFolder is null) Tabs.SelectedItem = item;
 
         var startup = StartupPolicy.Resolve(settings);
+        if (backgroundFolder is not null)
+        {
+            await model.Left.NavigateAsync(backgroundFolder);
+            if (!paneViews.ContainsKey(model)) return item;
+            if (model.Left.Location.Length == 0)
+            {
+                var error = model.Left.Message;
+                CloseTab(item);
+                SetStatus(error);
+            }
+            else
+            {
+                await OpenStartupAsync(model, model.Right, startup.Location);
+            }
+            return item;
+        }
+
         if (source is null && startup.Warning is not null) Status.Text = startup.Warning;
         await Task.WhenAll(OpenPaneAsync(model.Left, source?.Left), OpenPaneAsync(model.Right, source?.Right));
         return item;
@@ -723,12 +744,16 @@ public sealed partial class MainWindow : Window
             browser.OptionsChanged += ApplyBrowserOptions;
             browser.SummaryChanged += UpdateSelectionStatus;
             browser.OperationMessage += SetStatus;
+            browser.OpenFolderInBackground += OpenBackgroundFolder;
         }
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
         void TrackPaneInteraction(UIElement element, PaneViewModel pane)
         {
             element.GotFocus += (_, _) => model.Activate(pane);
-            element.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => model.Activate(pane)), true);
+            element.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, args) =>
+            {
+                if (!BrowserPane.IsMiddlePress(element, args)) model.Activate(pane);
+            }), true);
         }
         TrackPaneInteraction(left, model.Left);
         TrackPaneInteraction(right, model.Right);
@@ -787,6 +812,24 @@ public sealed partial class MainWindow : Window
         if (!model.DualPane && hadRightFocus) views.Left.FocusContents();
         Save();
     }
+    private async void OpenBackgroundFolder(string path) => await OpenTabAsync(backgroundFolder: path);
+
+    private void Sidebar_PointerPressed(object sender, PointerRoutedEventArgs args)
+    {
+        if (!BrowserPane.IsMiddlePress((UIElement)sender, args) ||
+            SidebarLocation(args.OriginalSource) is not { } location || location.Path == FileSystemBrowser.ThisPc)
+            return;
+        args.Handled = true;
+        try
+        {
+            OpenBackgroundFolder(location.Folder is null ? location.Path : knownFolders.Resolve(location.Folder));
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        {
+            SetStatus($"Cannot open '{location.Name}': {ex.Message}");
+        }
+    }
+
     private async void Sidebar_Click(object sender, ItemClickEventArgs e)
     {
         if (SidebarPanel.GetLocation(e.ClickedItem) is not { } location || SelectedTab is not { } model)
