@@ -9,6 +9,12 @@
 ## Branch and ownership rules
 Keep main stable. Use dev as the integration line and feature/FM-specific branches for implementation. No force pushes or main changes without explicit promotion authorization and passing checks. Use PRs into dev, then a separately reviewed stable promotion. Before edits read these documents and any nested AGENTS.md. Reconcile remote heads immediately before push. Use non-overlapping ownership if multiple environments are active; record owner/scope in STATUS. Do not assume a previous chat's uncommitted files exist here.
 
+## Application versioning
+
+Before implementation on each `sector it`, choose the version change and update `src/SectorSystem/Version.props`. Use MAJOR.MINOR.PATCH. Major is for major releases or significant architectural changes. Minor is for substantial feature groups, including pre-1.0 work. Patch is for accepted fixes and smaller refinements. Use `-dev.N`, `-preview.N`, or `-rc.N` for intermediate builds and advance the counter within the same prerelease stage. Documentation-only changes keep the application version.
+
+Keep application metadata and future package versions derived from Version.props. Record application changes under their version in CHANGELOG.md. Run Verify.ps1 and record its application version, Git commit, and source state. Use clean, verified builds for release acceptance. Preserve rollback commits and create milestone tags only after explicit approval. Never move or overwrite a tag or promote changes to main without separate approval.
+
 ## Product constraints
 Windows 11 x64; C#, WinUI 3, XAML, MVVM and Windows Shell/Win32/COM services. Standalone application: never modify or replace stock Explorer, change Known Folder registry paths, force OneDrive changes, require admin, collect telemetry or persist browsing history. Settings belong only to Sector System.
 

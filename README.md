@@ -2,7 +2,7 @@
 
 A standalone Windows 11 x64 file manager using C#, WinUI 3, Windows App SDK, XAML and MVVM.
 
-Version target: **0.1.0**. Current implementation is a **compiled and smoke-launched WinUI foundation**, not a released application.
+Sector uses semantic versioning, introduced with the 0.4.0 desktop acceptance build. Open **Settings → About Sector** for the running version, Git revision, channel, architecture, or a copyable build report.
 
 Browse with independent tabs and single/dual panes, Back/Forward/Up/Refresh, and This PC drive capacity/Known Folder listings. Use **Startup and window** to choose This PC or a custom startup folder and enable window memory. Unavailable startup folders fall back to This PC. Preferences and window geometry persist; browsing history and workspace tabs do not.
 
@@ -16,5 +16,11 @@ Open `SectorSystem.sln` in Visual Studio 2022, select Debug/x64, or run:
 ```
 
 Requires .NET SDK 9.0.319, Windows SDK 10.0.26100.0 and Windows App SDK C# tooling. NuGet restore needs network access. Initial deployment is unpackaged and carries Windows App SDK runtime files.
+
+## Versioning
+
+`src/SectorSystem/Version.props` is the application version source. The .NET SDK derives the numeric assembly and Windows file versions. Product Version combines the semantic version and Git commit. A dirty checkout adds `.dirty.<build ID>`. A source archive without Git metadata gets an explicit unversioned identity. Clean versions without a prerelease suffix use the Release channel label. Desktop approval and tagging remain separate.
+
+Future distribution projects should import Version.props, using `Version` for SemVer packages and the derived four-part numeric version for Windows packages that require one. Git is required to verify a checkout build. The acceptance procedure and tag rules are in [AGENTS.md](AGENTS.md) and [TESTING.md](TESTING.md).
 
 See [STATUS.md](STATUS.md), [ROADMAP.md](ROADMAP.md), [TESTING.md](TESTING.md) and [HANDOFFS.md](HANDOFFS.md). No stock Explorer replacement, registry redirection, administrator requirement, telemetry or browsing-history persistence.

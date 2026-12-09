@@ -76,3 +76,8 @@ No original paths are moved or rewritten by the application. Original Local is a
 ## SP-022 — Hidden and protected system items
 
 Sector uses separate listing preferences for Hidden and System attributes. System takes precedence when both attributes are present. Reparse points follow the attributes returned for the entry itself. Filtering applies to folder contents and preserves direct navigation.
+
+## Version management
+
+- D-045 — The user approved 0.4.0 as the current version and MAJOR.MINOR.PATCH for future development, with numbered prerelease builds when needed. The earlier milestones are retrospective classifications. No historical release records or tags are created for them.
+- D-046 — Version.props is authoritative. Windows file and assembly versions use the numeric core. Product Version adds the source commit and a unique marker for each dirty or unversioned build. About Sector reads the compiled assembly metadata. Approval is required before tagging a milestone or promoting to main.

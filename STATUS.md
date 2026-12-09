@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: Desktop stabilization and preview build identification.
+Scope: VER-001 through VER-006, version management and 0.4.0 desktop acceptance.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -257,3 +257,7 @@ Desktop acceptance at 150% and on a 32:9 display is pending, along with approval
 The stabilization pass is complete on `feature/fm-000-foundation`. Windows CI verified `eb26e8b` and `bfeb867` recorded the evidence. The D: checkout carries the handoff on top of those commits. When this handoff was written, the local Debug executable still reported `0.1.0-preview.1+4c1abbc`, the build used for the live toolbar check. Rebuild the feature branch before desktop acceptance.
 
 The next work is preview acceptance at 150% and 32:9 using TESTING.md, followed by the preview tag after explicit user approval. Pass 3 feature work requires a new approved scope and `sector it`. The native full Shell menu remains in use, and Explorer's modern menu and preference inheritance remain open.
+
+## 0.4.0 version management
+
+The feature branch moves from 0.1.0-preview.1 to 0.4.0. Version.props is authoritative for the application and future distribution projects. About Sector shows the embedded identity and copies it for troubleshooting. The local Windows build passed all 195 existing core checks and the executable identity checks. The versioning build launched locally and its About fields matched the copied report. Clean Windows CI evidence and desktop acceptance are tracked in TESTING.md. The 0.4.0 tag awaits explicit approval. Pass 3 remains pending.

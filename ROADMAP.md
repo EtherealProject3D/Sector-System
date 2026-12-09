@@ -20,8 +20,18 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 
 | FM-011 | Filesystem drag/drop and sidebar item options | Native copy/move engine, deferred payloads, preflight, keep-both collisions and selected shortcut context options implemented; pointer/external app acceptance pending |
 
-## v0.1.0 target
-Native window/icon/system themes, drives, sidebar, address bar, basic browsing, independent tabs, single/dual panes and settings persistence. Initial distribution unpackaged. Version number in the project is a development target, not release evidence.
+## Version milestones
+
+The first three entries classify historical development. The current feature branch targets 0.4.0 for desktop acceptance. Initial distribution is unpackaged.
+
+| Version | Milestone |
+|---|---|
+| 0.1.0 | Initial application foundation |
+| 0.2.0 | Core browsing, tabs, dual panes, and customization |
+| 0.3.0 | Native icons, thumbnails, file operations, and Explorer-style interactions |
+| 0.4.0 | UI polish Passes 1 and 2, dedicated Settings, desktop stabilization, and version management |
+| 0.5.0 | Planned Pass 3 advanced usability features |
+| 1.0.0 | First fully accepted stable release |
 
 ## FM-000 exit gates
 - Shared docs and feature/dev branch workflow established.

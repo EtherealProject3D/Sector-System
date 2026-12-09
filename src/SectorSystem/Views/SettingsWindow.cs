@@ -1,11 +1,11 @@
 using Microsoft.UI.Windowing;
-using System.Reflection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using SectorSystem.Models;
 using SectorSystem.Services;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 
 namespace SectorSystem.Views;
@@ -198,25 +198,62 @@ internal sealed class SettingsWindow : Window
                 "Alt+Left / Alt+Right     Back or forward", "Alt+Up     Parent folder",
                 "F5     Refresh", "Ctrl+Shift+N     New folder"),
             7 => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history."),
-            _ => Info("Sector System", VersionText, "A Windows file browser with tabs, independent panes, and folder shortcuts.")
+            _ => AboutPage()
         };
         page.Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 
-    private static string VersionText
+    private UIElement AboutPage()
     {
-        get
+        var build = BuildInformation.Current;
+        var logo = new Image
         {
-            var assembly = typeof(SettingsWindow).Assembly;
-            string version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-                ?? assembly.GetName().Version?.ToString() ?? "unavailable";
-            return $"Version {version}";
-        }
+            Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/SectorLogo.png")),
+            Width = 48,
+            Height = 48
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAccessibilityView(logo,
+            Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        brand.Children.Add(logo);
+        brand.Children.Add(new TextBlock
+        {
+            Text = build.Product,
+            FontSize = 22,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        var body = Info([build.Tagline, .. build.Details]);
+        body.Children.Insert(0, brand);
+        var copy = new Button { Content = "Copy build information" };
+        copy.Click += (_, _) =>
+        {
+            try
+            {
+                var data = new DataPackage();
+                data.SetText(build.ClipboardText);
+                Clipboard.SetContent(data);
+                Clipboard.Flush();
+                message.Text = "Build information copied.";
+            }
+            catch (System.Runtime.InteropServices.COMException)
+            {
+                message.Text = "Could not copy build information. Try again.";
+            }
+        };
+        body.Children.Add(copy);
+        return body;
     }
 
-    internal bool VerifyAboutVersion() =>
-        page.Content is ScrollViewer { Content: StackPanel body } &&
-        body.Children.OfType<TextBlock>().Any(text => text.Text == VersionText && text.Text != "Version unavailable");
+    internal bool VerifyAboutVersion()
+    {
+        var build = BuildInformation.Current;
+        return page.Content is ScrollViewer { Content: StackPanel body } &&
+            body.Children.OfType<TextBlock>().Select(text => text.Text).SequenceEqual([build.Tagline, .. build.Details]) &&
+            body.Children.OfType<Button>().Any(button => Equals(button.Content, "Copy build information")) &&
+            build.Architecture.Equals(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
+                StringComparison.OrdinalIgnoreCase);
+    }
 
     private UIElement GeneralPage()
     {

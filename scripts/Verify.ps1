@@ -3,22 +3,54 @@ $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
-    dotnet restore src/SectorSystem/SectorSystem.csproj --configfile NuGet.Config -p:Platform=x64
+    $project = 'src/SectorSystem/SectorSystem.csproj'
+    $buildProperties = '/p:Configuration=Debug', '/p:Platform=x64'
+    dotnet restore $project --configfile NuGet.Config -p:Platform=x64
     if ($LASTEXITCODE -ne 0) { throw 'Application restore failed.' }
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
     if (!(Test-Path -LiteralPath $vswhere)) { throw 'Visual Studio Installer/vswhere is required for WinUI MSBuild tasks.' }
     $msbuild = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.Component.MSBuild -find 'MSBuild/**/Bin/MSBuild.exe' | Select-Object -First 1
     if (!$msbuild) { throw 'Visual Studio 2022 MSBuild was not found.' }
-    & $msbuild src/SectorSystem/SectorSystem.csproj /t:Build /p:Configuration=Debug /p:Platform=x64 /verbosity:minimal /nologo
+    & $msbuild $project /t:Build @buildProperties /verbosity:minimal /nologo
     if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
+    $application = & $msbuild $project @buildProperties /getProperty:TargetPath /nologo
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot locate the built application.' }
+    $assembly = Get-Item -LiteralPath $application
+    $exe = Get-Item -LiteralPath ([IO.Path]::ChangeExtension($assembly.FullName, '.exe'))
+    $identity = $exe.VersionInfo.ProductVersion
+    $pattern = '^(?<version>(?<numeric>[0-9]+\.[0-9]+\.[0-9]+)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)\+(?<commit>[0-9a-f]{40}|[0-9a-f]{64}|unknown)(?:\.(?<state>dirty|unversioned)\.[0-9a-f]{32})?$'
+    if ($identity -cnotmatch $pattern) { throw "Invalid executable product version: $identity" }
+    $version = $Matches.version
+    $numericVersion = "$($Matches.numeric).0"
+    $commit = $Matches.commit
+    $state = if ($Matches.state) { $Matches.state } else { 'clean' }
+    $native = $exe.VersionInfo
+    if ($native.FileVersion -ne $numericVersion -or
+        $assembly.VersionInfo.FileVersion -ne $numericVersion -or
+        $assembly.VersionInfo.ProductVersion -cne $identity -or
+        [Reflection.AssemblyName]::GetAssemblyName($assembly.FullName).Version.ToString() -ne $numericVersion) {
+        throw "Build version mismatch between the assembly and Windows executable: $identity"
+    }
+    if ($commit -ne 'unknown') {
+        $head = git --no-optional-locks rev-parse --verify HEAD
+        if ($LASTEXITCODE -ne 0 -or $head -cne $commit) { throw "Embedded commit does not match Git HEAD: $commit" }
+        $changes = @(git --no-optional-locks status --porcelain --untracked-files=normal)
+        if ($LASTEXITCODE -ne 0 -or (($changes.Count -gt 0) -ne ($state -eq 'dirty'))) {
+            throw "Embedded source state does not match the Git working tree: $state"
+        }
+    } elseif ($state -ne 'unversioned') {
+        throw 'The application has no Git revision and is missing the unversioned build marker.'
+    }
+    if ($env:GITHUB_ACTIONS -eq 'true' -and ($env:GITHUB_SHA -cne $commit -or $state -ne 'clean')) {
+        throw "CI expected a clean build of $env:GITHUB_SHA. Found $identity."
+    }
+    Write-Host "Verified build: Sector System $version | commit $commit | $state | Windows file version $numericVersion"
+    Write-Host "Product version: $identity"
     dotnet restore tests/SectorSystem.CoreChecks --configfile NuGet.Config
     if ($LASTEXITCODE -ne 0) { throw 'Core check restore failed.' }
     dotnet run --project tests/SectorSystem.CoreChecks --no-restore
     if ($LASTEXITCODE -ne 0) { throw 'Core checks failed.' }
     if ($Launch) {
-        $exe = Get-ChildItem src/SectorSystem/bin -Recurse -Filter SectorSystem.exe |
-            Where-Object FullName -Match 'Debug' | Select-Object -First 1
-        if (!$exe) { throw 'Build output executable not found.' }
         $launchStarted = [DateTime]::UtcNow
         $previewReport = $null
         $previousPreviewReport = $env:SECTOR_VERIFY_PREVIEWS
