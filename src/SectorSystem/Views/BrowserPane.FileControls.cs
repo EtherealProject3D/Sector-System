@@ -78,9 +78,12 @@ public sealed partial class BrowserPane
             Selection.Select(item => item.FullPath).ToHashSet(StringComparer.Ordinal);
         ViewModel.AfterListingRefresh += RestoreRefreshSelection;
 
-        var views = new MenuFlyout();
-        views.Opening += (_, _) => PopulateViewChoices(views.Items);
-        ViewButton.Flyout = views;
+        foreach (var button in new[] { ViewButton, DriveViewButton })
+        {
+            var views = new MenuFlyout();
+            views.Opening += (_, _) => PopulateViewChoices(views.Items);
+            button.Flyout = views;
+        }
         var sorting = new MenuFlyout();
         sorting.Opening += (_, _) => PopulateSortChoices(sorting.Items);
         SortButton.Flyout = sorting;
@@ -134,10 +137,10 @@ public sealed partial class BrowserPane
             FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count() != 3)
             throw new InvalidOperationException($"Command bar layout: x={start.X}, width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, separators={FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count()}.");
 
-        var originalWidth = FileCommands.MaxWidth;
+        var originalWidth = CommandToolbar.MaxWidth;
         try
         {
-            FileCommands.MaxWidth = 220;
+            CommandToolbar.MaxWidth = 220;
             await Task.Delay(100);
             UpdateLayout();
             if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
@@ -155,18 +158,21 @@ public sealed partial class BrowserPane
             if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || !FileCommands.HasVisibleOverflow)
                 throw new InvalidOperationException("Returning from This PC must restore folder-command overflow.");
         }
-        finally { FileCommands.MaxWidth = originalWidth; }
+        finally { CommandToolbar.MaxWidth = originalWidth; }
     }
 
     internal void VerifyCommandStart()
     {
-        var first = ViewModel.IsThisPc ? ViewButton : CreateFolderButton;
-        if (!FileCommands.PrimaryItemsAreAligned)
-            throw new InvalidOperationException("The pane command template did not align its primary items.");
-        if (ViewModel.IsFileSystem && first.IsInOverflow && FileCommands.HasVisibleOverflow) return;
+        var first = ViewModel.IsThisPc ? DriveViewButton : CreateFolderButton;
+        if (ViewModel.IsFileSystem)
+        {
+            if (!FileCommands.PrimaryItemsAreAligned)
+                throw new InvalidOperationException("The pane command template did not align its primary items.");
+            if (first.IsInOverflow && FileCommands.HasVisibleOverflow) return;
+        }
         var start = first.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
         if (first.ActualWidth <= 0 || first.IsInOverflow || start.X < 0 || start.X > 24)
-            throw new InvalidOperationException($"Pane command '{first.Label}' must start at the left inset or have a visible overflow button: x={start.X}, bar width={FileCommands.ActualWidth}, command width={first.ActualWidth}, overflow={first.IsInOverflow}.");
+            throw new InvalidOperationException($"Pane command '{first.Label}' must start at the left inset or have a visible overflow button: x={start.X}, bar width={CommandToolbar.ActualWidth}, command width={first.ActualWidth}, overflow={first.IsInOverflow}.");
     }
 
     internal async Task VerifyContextAndRefreshAsync()
@@ -228,9 +234,9 @@ public sealed partial class BrowserPane
         {
             var views = new MenuFlyout();
             PopulateViewChoices(views.Items);
-            return CreateFolderButton.Visibility == Visibility.Collapsed &&
-                SortButton.Visibility == Visibility.Collapsed &&
-                ViewButton.Visibility == Visibility.Visible &&
+            return FileCommands.Visibility == Visibility.Collapsed &&
+                DriveCommands.Visibility == Visibility.Visible &&
+                DriveViewButton.Flyout is MenuFlyout &&
                 views.Items.SingleOrDefault() is MenuFlyoutSubItem { Text: "Spacing" } spacing &&
                 spacing.Items.OfType<RadioMenuFlyoutItem>().Count() == Enum.GetValues<InterfaceDensity>().Length;
         }

@@ -392,7 +392,7 @@ public sealed partial class MainWindow : Window
             Root.UpdateLayout();
             pair.Left.VerifyCommandStart();
             pair.Right.VerifyCommandStart();
-            foreach (var name in new[] { "NavigationToolbar", "FileCommands" })
+            foreach (var name in new[] { "NavigationToolbar", "CommandToolbar" })
             {
                 var left = (FrameworkElement)pair.Left.FindName(name);
                 var right = (FrameworkElement)pair.Right.FindName(name);

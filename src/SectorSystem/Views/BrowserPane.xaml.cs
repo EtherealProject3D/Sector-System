@@ -70,7 +70,7 @@ public sealed partial class BrowserPane : UserControl
 
                 UpdateLayout();
                 if (NavigationToolbar.ActualHeight + 0.5 < spacing.NavigationHeight ||
-                    FileCommands.ActualHeight + 0.5 < spacing.CommandHeight ||
+                    CommandToolbar.ActualHeight + 0.5 < spacing.CommandHeight ||
                     NavigationButtons.Children.OfType<Button>().Any(button => button.ActualHeight + 0.5 < spacing.NavigationButtonSize))
                     throw new InvalidOperationException($"Toolbar layout did not apply {preset} spacing.");
             }

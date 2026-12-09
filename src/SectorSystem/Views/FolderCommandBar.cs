@@ -10,7 +10,7 @@ public sealed class FolderCommandBar : CommandBar
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
-        // Keep the same left inset in both WinUI overflow states, including the View-only drive page.
+        // Apply the folder overflow layout from the first template pass.
         if (GetTemplateChild("ContentControlColumnDefinition") is ColumnDefinition contentColumn)
             contentColumn.Width = GridLength.Auto;
         if (GetTemplateChild("PrimaryItemsControlColumnDefinition") is ColumnDefinition primaryColumn)

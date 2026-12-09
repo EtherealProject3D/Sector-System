@@ -51,7 +51,7 @@ public sealed partial class BrowserPane
                 button.Width = button.Height = button.MinHeight = spacing.NavigationButtonSize;
                 button.Padding = new Thickness((spacing.NavigationButtonSize - 20) / 2);
             }
-            FileCommands.MinHeight = spacing.CommandHeight;
+            CommandToolbar.MinHeight = DriveViewButton.MinHeight = spacing.CommandHeight;
             foreach (var command in FileCommands.PrimaryCommands.OfType<AppBarButton>())
                 command.MinHeight = spacing.CommandHeight;
 
