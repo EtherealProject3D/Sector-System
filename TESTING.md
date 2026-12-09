@@ -366,3 +366,11 @@ Desktop acceptance at 150%: use a disposable folder with normal, Hidden, System,
 Windows CI built and launched `94cc468dbb03585656ac95adc7bad127baa00b11`, passed all 174 core checks, and verified the separate checkboxes and protected-item warning in the Settings window. Tests cover the four attribute combinations, two panes, hidden shortcuts, pending navigation, and saved preferences. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48228344413)
 
 Local Visual Studio 2022 MSBuild Debug x64 compilation and all 174 core checks also passed. Desktop acceptance is pending.
+
+## SP-002 — Sidebar sizing and folder trees
+
+Desktop acceptance at 150%: resize each sidebar with mouse and keyboard, collapse either to icons, expand groups, and open a folder branch. Switch tabs and return, restart Sector, check drive labels and both pane selections, and try a file drop onto a sidebar folder.
+
+Windows CI built and launched `5b4e85ae411f2d23146aaa40c31758e8b2c54bff`, passed all 179 core checks, and verified independent sidebar widths, icon mode restoring the expanded width, lazy folder loading, group collapse and selection restoration. The existing dual-pane, divider and title-bar smoke checks also passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48231216151)
+
+The Work environment disconnected before local verification could finish. Mouse resizing, physical file drops into the sidebar, and visual acceptance at 150% remain desktop checks.

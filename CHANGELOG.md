@@ -191,3 +191,9 @@ Windows compilation, launch and all 160 core checks passed. [Windows verificatio
 Settings → Folder views offers Show hidden items and Show protected system items, both off by default. Items with the System attribute follow the protected setting, including items also marked Hidden. Items marked only Hidden follow the ordinary hidden setting. Legacy junctions follow their own attributes. Sector updates open folder listings when the preferences are applied and saves the preferences locally. Addresses, history, and configured shortcuts to hidden folders such as AppData work as before.
 
 Windows compilation, launch and all 174 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48228344413)
+
+## SP-002 — Sidebar sizing and folder trees
+
+The left and right sidebars have independent saved widths, icon-only mode, folder-tree mode, and collapsed Browse, Quick access, and Drives groups. Drag the divider on the sidebar’s right edge or focus it and use arrow keys. Home restores the default width. The top menu button switches between labels and an icon rail, and the folder button enables optional tree expansion. Narrow layouts use the icon rail temporarily and restore the requested width as room returns. Volume labels appear beside drive letters when available.
+
+Windows compilation, launch and all 179 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48231216151)
