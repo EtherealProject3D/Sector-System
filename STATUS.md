@@ -271,3 +271,5 @@ Tabs support drag reordering, location icons, and actions for New, Duplicate, Re
 ## 0.5.0-dev.4 — Middle-click folder tabs
 
 Middle-click opens a folder in a background tab from either pane or sidebar. The new tab opens the folder on the left and keeps the usual tab defaults. Files and blank space retain their existing behavior. The user removed pane layouts (SP-015) from the active roadmap. Windows verification is tracked in TESTING.md.
+
+Windows CI passed for the clean 0.5.0-dev.4 build at `8f08971`, including all 195 core checks, launch, the rendered tab tests, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48258847181)

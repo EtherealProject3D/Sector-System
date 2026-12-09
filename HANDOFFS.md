@@ -373,3 +373,5 @@ Windows CI verified the clean 0.5.0-dev.3 build at `348fe5e`. All 195 core check
 ## 0.5.0-dev.4 — Background folder opening
 
 The middle-button route uses BrowserPane for folder entries and the existing sidebar row resolver for shortcuts. MainWindow creates a background tab without changing selection and closes that tab on a failed open. The active Pass 3 roadmap no longer includes pane layouts. Continue from the current feature branch and see TESTING.md for the folder gestures.
+
+Windows CI passed for the clean 0.5.0-dev.4 build at `8f08971`, including all 195 core checks, launch, the rendered tab tests, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48258847181)
