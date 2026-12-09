@@ -827,17 +827,17 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            if(item.Path=FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{if (settingsWindow is {} window) window.EditShortcut(editor => editor.AddCustom(item.Name, item.Path));
+            if (item.Path != FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{if (settingsWindow is {} window) window.EditShortcut(editor => editor.AddCustom(item.Name, item.Path));
                 else { var editor = new SidebarEditor(settings.Folders); editor.AddCustom(item.Name, item.Path); editor.Commit(settings, settingsService.Save); RefreshSidebar(); }});
             Command("Sidebar folders...",()=>OpenSettings(2));
         }
         BrowserPane.ShowContextMenu(menu,(FrameworkElement)sender,args);
     }
-    private void Sidebar_DragOver(object sender, DragEventArgs args)=>DragDropSupport.Over(args,SidebarLocation(args.OriginalSource)?.IconPath);
+    private void Sidebar_DragOver(object sender, DragEventArgs args)=>DragDropSupport.Over(args,SidebarLocation(args.OriginalSource)?.Path);
     private async void Sidebar_Drop(object sender, DragEventArgs args)
     {
         args.Handled=true;var deferral=args.GetDeferral();
-        try{var destination=SidebarLocation(args.OriginalSource)?.IconPath;if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args,destination,WinRT.Interop.WindowNative.GetWindowHandle(this),active=>dialogOpen=active))RefreshOpenPanes();}
+        try{var destination=SidebarLocation(args.OriginalSource)?.Path;if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args,destination,WinRT.Interop.WindowNative.GetWindowHandle(this),active=>dialogOpen=active))RefreshOpenPanes();}
         catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){Status.Text="Transfer could not finish: "+ex.Message;}
         finally{deferral.Complete();}
     }

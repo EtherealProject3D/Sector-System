@@ -229,7 +229,7 @@ public sealed partial class SidebarPanel : UserControl
         if (row.Location is not { CanExpand: true } location) return;
         row.SetPresentation(labels, settings.ShowFolderTree && labels, !row.Expanded);
         UpdateRows();
-        if (!row.Expanded || row.Children is not null || row.Loading) return;
+        if (!row.Expanded || row.Loading) return;
 
         treeReads ??= new CancellationTokenSource();
         var token = treeReads.Token;
@@ -238,10 +238,15 @@ public sealed partial class SidebarPanel : UserControl
         {
             var children = await FileSystemBrowser.ReadTreeFoldersAsync(location.Path, showHidden, showProtected, token);
             if (token.IsCancellationRequested) return;
-            row.Children = children.Select(child => new Row(child.Name, row.Group,
-                new SidebarLocation(child.Name, child.Path, SidebarGroup.QuickAccess, CanExpand: child.CanExpand),
-                row.Depth + 1)).ToArray();
+            var previous = (row.Children ?? []).ToDictionary(child => child.Location!);
+            row.Children = children.Select(child =>
+            {
+                var entry = new SidebarLocation(child.Name, child.Path, SidebarGroup.QuickAccess, CanExpand: child.CanExpand);
+                return previous.TryGetValue(entry, out var existing) ? existing : new Row(child.Name, row.Group, entry, row.Depth + 1);
+            }).ToArray();
             UpdateRows();
+            if (row.Expanded && children.Length == 0)
+                StatusChanged?.Invoke("No visible subfolders in " + location.Name + ".");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -313,7 +318,7 @@ public sealed partial class SidebarPanel : UserControl
                 Notify(nameof(ActionLabel));
             }
             Set(ref labelVisibility, labels ? Visibility.Visible : Visibility.Collapsed, nameof(LabelVisibility));
-            Set(ref treeVisibility, tree && Location?.CanExpand == true && Children is not { Length: 0 }
+            Set(ref treeVisibility, tree && Location?.CanExpand == true
                 ? Visibility.Visible : Visibility.Collapsed, nameof(TreeVisibility));
         }
     }

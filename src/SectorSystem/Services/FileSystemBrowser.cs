@@ -21,7 +21,8 @@ public static class FileSystemBrowser
             if (IsVisible(attributes, showHidden, showProtected))
                 folders.Add((entry.Name, entry.FullName, (attributes & FileAttributes.ReparsePoint) == 0));
         }
-        return folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        return folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(folder => folder.Name, StringComparer.Ordinal).ToArray();
     }, token);
 
     public static Task<IReadOnlyList<FileEntry>> ReadAsync(string location, CancellationToken token)
