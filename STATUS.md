@@ -297,3 +297,7 @@ The verified application source is f2d67f815af30c475358000020d0c66a8ad0b909. Loc
 ## 0.5.7 — Stable checkpoint
 
 The approved [v0.5.7](https://github.com/EtherealProject3D/Sector-System/tree/v0.5.7) checkpoint points to db5a6fe82e39270e8624e633f9fa3adae965c9da on main. Pull request #1 integrated the feature branch into dev, and pull request #2 promoted the same content to main. Windows CI verified the exact tagged source. The earlier v0.4.0 tag remains available for rollback. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)
+
+## v0.5.7 Windows x64 prerelease ZIP
+
+The portable ZIP is publicly downloadable from the [GitHub prerelease](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7). It was built from the existing tag at db5a6fe82e39270e8624e633f9fa3adae965c9da and bundles .NET and Windows App SDK. The extracted app launched on the Windows development desktop and displayed the clean tagged identity in About Sector. All 204 tagged-source core checks passed. The download matches the tested archive byte for byte.

@@ -398,3 +398,7 @@ Windows CI passed the clean build, all 204 core checks, launch, rendered pane tr
 ## 2026-12-09 — v0.5.7 stable checkpoint
 
 Stable main and the annotated [v0.5.7](https://github.com/EtherealProject3D/Sector-System/tree/v0.5.7) tag point to db5a6fe82e39270e8624e633f9fa3adae965c9da. Integration dev was merged at 4b098b9710e2fd9e0073499833acf16322db3f26. The final Windows x64 build, 204 core checks, launch, rendered UI, and window persistence passed on the exact tagged commit. Resume feature development from the existing checkout after sync. The 150% DPI and 32:9 desktop checks and supported Explorer context-menu preference remain open. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)
+
+## v0.5.7 Windows x64 prerelease ZIP
+
+Published the portable Windows 11 x64 archive using the existing stable checkpoint tag. See TESTING.md for the package layout, smoke evidence, and SHA-256. The uploaded executable is unsigned. The tag remains the clean stable reference and development documentation continues on the feature branch. [GitHub prerelease](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7)
