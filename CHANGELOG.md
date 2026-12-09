@@ -197,3 +197,9 @@ Windows compilation, launch and all 174 core checks passed. [Windows verificatio
 The left and right sidebars have independent saved widths, icon-only mode, folder-tree mode, and collapsed Browse, Quick access, and Drives groups. Drag the divider on the sidebar’s right edge or focus it and use arrow keys. Home restores the default width. The top menu button switches between labels and an icon rail, and the folder button enables optional tree expansion. Narrow layouts use the icon rail temporarily and restore the requested width as room returns. Volume labels appear beside drive letters when available.
 
 Windows compilation, launch and all 179 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48231216151)
+
+### SP-002 sidebar icon recycling fix
+
+Fixed missing and mismatched sidebar icons after collapsing and reopening a group.
+
+Windows CI built and launched `ddd05cccbc0b8c96d32f7fe95e6ba358e8898a48` and passed all 179 core checks. The render check verified matching icon inputs and a visible image source for This PC, a PNG shortcut and a drive before and after repeated Quick access and Drives collapse and reopen cycles. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48234668175)

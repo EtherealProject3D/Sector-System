@@ -297,3 +297,9 @@ The left and right sidebars have independent saved widths, icon-only mode, folde
 Trees load child directories only when expanded. They follow Sector’s hidden and protected item settings. Listed reparse-point children remain selectable as paths, with tree expansion stopped at those entries. Tree branches are transient and sidebar layout preferences persist by side across restarts.
 
 Windows CI built and launched `5b4e85ae411f2d23146aaa40c31758e8b2c54bff`, passed all 179 core checks, and verified independent sidebar widths, icon mode restoring the expanded width, lazy folder loading, group collapse and selection restoration. The existing dual-pane, divider and title-bar smoke checks also passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48231216151)
+
+### SP-002 sidebar icon recycling fix
+
+The user reported generic, missing, or mismatched icons after reopening sidebar groups. When a sidebar row is recycled or loaded again, Sector now creates the icon control with the current row’s path, custom icon, and fallback glyph together. The sidebar keeps native drive and This PC icons and the user’s custom shortcut icons when rows are reused.
+
+Windows CI built and launched `ddd05cccbc0b8c96d32f7fe95e6ba358e8898a48` and passed all 179 core checks. The render check verified matching icon inputs and a visible image source for This PC, a PNG shortcut and a drive before and after repeated Quick access and Drives collapse and reopen cycles. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48234668175)

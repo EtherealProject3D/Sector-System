@@ -374,3 +374,11 @@ Desktop acceptance at 150%: resize each sidebar with mouse and keyboard, collaps
 Windows CI built and launched `5b4e85ae411f2d23146aaa40c31758e8b2c54bff`, passed all 179 core checks, and verified independent sidebar widths, icon mode restoring the expanded width, lazy folder loading, group collapse and selection restoration. The existing dual-pane, divider and title-bar smoke checks also passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48231216151)
 
 The Work environment disconnected before local verification could finish. Mouse resizing, physical file drops into the sidebar, and visual acceptance at 150% remain desktop checks.
+
+### SP-002 sidebar icon recycling fix
+
+Repeatedly collapse and reopen Quick access and Drives on the desktop. Confirm the rendered icons still match This PC, shortcut and drive rows in both label and tree modes.
+
+Windows CI built and launched `ddd05cccbc0b8c96d32f7fe95e6ba358e8898a48` and passed all 179 core checks. The render check verified matching icon inputs and a visible image source for This PC, a PNG shortcut and a drive before and after repeated Quick access and Drives collapse and reopen cycles. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48234668175)
+
+The local WinUI Debug x64 build also compiled. The user’s reported desktop configuration remains to be retested after update.
