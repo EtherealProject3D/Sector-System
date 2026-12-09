@@ -1,0 +1,604 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+using SectorSystem.Models;
+using SectorSystem.Services;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
+
+namespace SectorSystem.Views;
+
+public sealed partial class BrowserPane
+{
+    private List<string> breadcrumbPaths = [];
+    private static string? cutFormat;
+    private bool creatingOrTransferring;
+    private HashSet<string>? refreshSelection;
+    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultList : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
+    private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
+    public event Action? SummaryChanged;
+    public event Action<string>? OperationMessage;
+
+    public string Summary
+    {
+        get
+        {
+            if (ViewModel.IsSearchOpen) return ViewModel.SearchStatus;
+            var selected = Selection;
+            if (ViewModel.IsBusy || selected.Length == 0) return ViewModel.Message;
+            double bytes = selected.Sum(item => (double)(item.Bytes ?? 0));
+            string size = selected.Any(item => item.Bytes.HasValue) ? $"  ·  {FormatSelectionSize(bytes)}" : "";
+            return $"{ViewModel.Entries.Count} items  ·  {selected.Length} selected{size}";
+        }
+    }
+
+    private static string FormatSelectionSize(double bytes)
+    {
+        if (bytes >= 1L << 30) return $"{bytes / (1L << 30):N1} GB";
+        if (bytes >= 1L << 20) return $"{bytes / (1L << 20):N1} MB";
+        if (bytes >= 1024) return $"{bytes / 1024:N1} KB";
+        return $"{bytes:N0} B";
+    }
+
+    internal bool CanChooseFolderView => !ViewModel.IsSearchOpen && ViewModel.IsFileSystem && ViewModel.Location.Length > 0;
+    internal int? IconStep => CanChooseFolderView ? ViewMetrics.IconStep(ViewModel.View) : null;
+
+    internal void ChooseView(ItemView view)
+    {
+        if (!CanChooseFolderView || ViewModel.View == view) return;
+        ViewModel.View = view;
+        rememberView?.Invoke(view);
+    }
+
+    internal void SetIconStep(int step)
+    {
+        if (IconStep.HasValue) ChooseView(ViewMetrics.IconViewAt(step));
+    }
+
+    private bool StepIcons(int direction)
+    {
+        if (IconStep is not int step || direction == 0) return false;
+        SetIconStep(step + direction);
+        return true;
+    }
+
+    private void IconGrid_Wheel(object sender, PointerRoutedEventArgs args)
+    {
+        if ((args.KeyModifiers & VirtualKeyModifiers.Control) == 0) return;
+        var delta = args.GetCurrentPoint(IconGrid).Properties.MouseWheelDelta;
+        if (StepIcons(Math.Sign(delta))) args.Handled = true;
+    }
+
+    private void InitializeFileControls()
+    {
+        DialogAccent.Apply(Address);
+        IconGrid.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(IconGrid_Wheel), true);
+
+        ViewModel.BeforeListingRefresh += () => refreshSelection =
+            Selection.Select(item => item.FullPath).ToHashSet(StringComparer.Ordinal);
+        ViewModel.AfterListingRefresh += RestoreRefreshSelection;
+
+        foreach (var button in new[] { ViewButton, DriveViewButton })
+        {
+            var views = new MenuFlyout();
+            views.Opening += (_, _) => PopulateViewChoices(views.Items);
+            button.Flyout = views;
+        }
+        var sorting = new MenuFlyout();
+        sorting.Opening += (_, _) => PopulateSortChoices(sorting.Items);
+        SortButton.Flyout = sorting;
+
+        foreach (var list in new ListViewBase[] { DriveGrid, ClassicDriveList, IconGrid, ItemsList })
+            list.SelectionChanged += (_, _) => UpdateFileControls();
+        UpdateBreadcrumbs();
+        UpdateFileControls();
+    }
+
+    private void RestoreRefreshSelection()
+    {
+        var saved = refreshSelection;
+        refreshSelection = null;
+        if (saved is not { Count: > 0 }) return;
+
+        var list = ActiveList;
+        foreach (var entry in ViewModel.Entries.Where(item => saved.Contains(item.FullPath)))
+        {
+            if (list.SelectionMode == ListViewSelectionMode.Single)
+            {
+                list.SelectedItem = entry;
+                break;
+            }
+            list.SelectedItems.Add(entry);
+        }
+    }
+
+    internal void UpdateFileControls()
+    {
+        bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
+        int count = Selection.Length;
+        CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
+        RenameButton.IsEnabled = ready && count == 1;
+        PasteButton.IsEnabled = false;
+        if (ready)
+        {
+            try { PasteButton.IsEnabled = Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
+            catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
+        }
+        UpdateOtherPaneCommands();
+        SummaryChanged?.Invoke();
+    }
+
+
+    internal async Task VerifyCommandBarAsync()
+    {
+        UpdateLayout();
+        var start = CreateFolderButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point(0, 0));
+        if (start.X > 24 || CreateFolderButton.IsInOverflow ||
+            ViewButton.Flyout is not MenuFlyout || SortButton.Flyout is not MenuFlyout ||
+            FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count() != 3)
+            throw new InvalidOperationException($"Command bar layout: x={start.X}, width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, separators={FileCommands.PrimaryCommands.OfType<AppBarSeparator>().Count()}.");
+
+        const double narrowCommandWidth = 220;
+        var originalWidth = MaxWidth;
+        var panePadding = ((Grid)Content).Padding;
+        try
+        {
+            MaxWidth = narrowCommandWidth + panePadding.Left + panePadding.Right;
+            await Task.Delay(100);
+            UpdateLayout();
+            if (Math.Abs(CommandToolbar.ActualWidth - narrowCommandWidth) > 1 ||
+                !SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
+                !FileCommands.HasVisibleOverflow)
+                throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, More visible={FileCommands.HasVisibleOverflow}.");
+
+            await ViewModel.NavigateAsync(FileSystemBrowser.ThisPc);
+            await Task.Delay(80);
+            UpdateLayout();
+            VerifyCommandStart();
+
+            await ViewModel.BackAsync();
+            await Task.Delay(80);
+            UpdateLayout();
+            if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || !FileCommands.HasVisibleOverflow)
+                throw new InvalidOperationException("Returning from This PC must restore folder-command overflow.");
+        }
+        finally { MaxWidth = originalWidth; }
+    }
+
+    internal void VerifyCommandStart()
+    {
+        var first = ViewModel.IsThisPc ? DriveViewButton : CreateFolderButton;
+        if (ViewModel.IsFileSystem)
+        {
+            if (!FileCommands.PrimaryItemsAreAligned)
+                throw new InvalidOperationException("The pane command template did not align its primary items.");
+            if (first.IsInOverflow && FileCommands.HasVisibleOverflow) return;
+        }
+        var start = first.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
+        if (first.ActualWidth <= 0 || first.IsInOverflow || start.X < 0 || start.X > 24)
+            throw new InvalidOperationException($"Pane command '{first.Label}' must start at the left inset or have a visible overflow button: x={start.X}, bar width={CommandToolbar.ActualWidth}, command width={first.ActualWidth}, overflow={first.IsInOverflow}.");
+    }
+
+    internal async Task VerifyContextAndRefreshAsync()
+    {
+        var location = ViewModel.Location;
+        var folder = Directory.CreateTempSubdirectory("Sector-Selection-").FullName;
+        var firstPath = Path.Combine(folder, "alpha.txt");
+        var secondPath = Path.Combine(folder, "beta.txt");
+        var thirdPath = Path.Combine(folder, "gamma.txt");
+        try
+        {
+            File.WriteAllText(firstPath, "one");
+            File.WriteAllText(secondPath, "two");
+            File.WriteAllText(thirdPath, "three");
+            await ViewModel.NavigateAsync(folder);
+            ViewModel.View = ItemView.Details;
+            var first = ViewModel.Entries.Single(item => item.FullPath == firstPath);
+            var second = ViewModel.Entries.Single(item => item.FullPath == secondPath);
+            var third = ViewModel.Entries.Single(item => item.FullPath == thirdPath);
+            ItemsList.ScrollIntoView(first);
+            await Task.Delay(125);
+            UpdateLayout();
+            if (ItemsList.ContainerFromItem(second) is not FrameworkElement row || row.ActualHeight <= 0 ||
+                ContextMenuPoint(ItemsList, first, null).Y >= ContextMenuPoint(ItemsList, second, null).Y)
+                throw new InvalidOperationException("Keyboard menu placement must follow the target row.");
+
+            ItemsList.SelectedItems.Add(first);
+            ItemsList.SelectedItems.Add(second);
+            if (!ContextItems(ItemsList, second).Select(item => item.FullPath).ToHashSet().SetEquals([firstPath, secondPath]) ||
+                Selection.Length != 2)
+                throw new InvalidOperationException("Opening the context menu on a selected row must keep the whole selection.");
+            if (!ContextItems(ItemsList, third).SequenceEqual([third]) || !Selection.SequenceEqual([third]))
+                throw new InvalidOperationException("Opening the context menu on an unselected row must target that row.");
+
+            ItemsList.SelectedItems.Clear();
+            ItemsList.SelectedItems.Add(first);
+            ItemsList.SelectedItems.Add(second);
+            File.AppendAllText(firstPath, " refreshed");
+            File.Delete(secondPath);
+            await ViewModel.RefreshAsync();
+            if (Selection is not [var current] || current.FullPath != firstPath ||
+                current.Bytes != new FileInfo(firstPath).Length)
+                throw new InvalidOperationException("Refresh must preserve surviving selections with current metadata.");
+        }
+        finally
+        {
+            await ViewModel.NavigateAsync(location);
+            File.Delete(firstPath);
+            File.Delete(secondPath);
+            File.Delete(thirdPath);
+            Directory.Delete(folder);
+        }
+    }
+
+    internal bool VerifyFileControls()
+    {
+        UpdateFileControls();
+        if (ViewModel.IsThisPc)
+        {
+            var views = new MenuFlyout();
+            PopulateViewChoices(views.Items);
+            return FileCommands.Visibility == Visibility.Collapsed &&
+                DriveCommands.Visibility == Visibility.Visible &&
+                DriveViewButton.Flyout is MenuFlyout &&
+                views.Items.OfType<MenuFlyoutSubItem>().SingleOrDefault(item => item.Text == "Drive layout")?.Items.Count == 2 &&
+                views.Items.OfType<MenuFlyoutSubItem>().SingleOrDefault(item => item.Text == "Spacing") is { } spacing &&
+                spacing.Items.OfType<RadioMenuFlyoutItem>().Count() == Enum.GetValues<InterfaceDensity>().Length;
+        }
+        if (breadcrumbPaths.LastOrDefault() != ViewModel.Location || ViewModel.Entries.Count == 0) return false;
+        ActiveList.SelectedItem = ViewModel.Entries[0];
+        bool ready = CreateFolderButton.IsEnabled && RenameButton.IsEnabled && CopyButton.IsEnabled
+            && DeleteButton.IsEnabled && Summary.Contains("1 selected", StringComparison.Ordinal);
+        ActiveList.SelectedItem = null;
+        return ready && !RenameButton.IsEnabled && !CopyButton.IsEnabled && !DeleteButton.IsEnabled;
+    }
+
+    private void UpdateBreadcrumbs()
+    {
+        var path = ViewModel.Location;
+        var paths = new Stack<string>();
+        for (string? current = path; !string.IsNullOrEmpty(current) && current != FileSystemBrowser.ThisPc;
+             current = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(current)))
+            paths.Push(current);
+        breadcrumbPaths = [FileSystemBrowser.ThisPc, .. paths];
+        Breadcrumbs.ItemsSource = breadcrumbPaths.Select(item =>
+        {
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(item));
+            return string.IsNullOrEmpty(name) ? item : name;
+        }).ToArray();
+    }
+
+    private async void Breadcrumb_Click(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
+        => await OpenBreadcrumbAsync(args.Index);
+
+    private Task OpenBreadcrumbAsync(int index)
+    {
+        if (index < 0 || index >= breadcrumbPaths.Count) return Task.CompletedTask;
+        if (index < breadcrumbPaths.Count - 1) return ViewModel.NavigateAsync(breadcrumbPaths[index]);
+
+        FocusAddress();
+        return Task.CompletedTask;
+    }
+
+    private void EditAddress_Click(object sender, RoutedEventArgs e) => FocusAddress();
+
+    public void FocusAddress()
+    {
+        if (Address.Visibility != Visibility.Visible)
+        {
+            Address.Text = ViewModel.Location;
+            Address.Visibility = Visibility.Visible;
+        }
+
+        if (!Address.Focus(FocusState.Programmatic))
+        {
+            EndAddressEdit();
+            return;
+        }
+
+        Breadcrumbs.Visibility = Visibility.Collapsed;
+        EditAddressSpace.Visibility = Visibility.Collapsed;
+        Address.SelectAll();
+    }
+
+    private async void Address_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is not (VirtualKey.Enter or VirtualKey.Escape)) return;
+        e.Handled = true;
+        await FinishAddressEditAsync(e.Key == VirtualKey.Enter);
+    }
+
+    internal void FocusContents() => ActiveList.Focus(FocusState.Programmatic);
+
+    private Task FinishAddressEditAsync(bool navigate)
+    {
+        var path = Address.Text;
+        EndAddressEdit();
+        FocusContents();
+        return navigate ? ViewModel.NavigateAsync(path) : Task.CompletedTask;
+    }
+
+    private void Address_LostFocus(object sender, RoutedEventArgs e) => EndAddressEdit();
+
+    private void EndAddressEdit()
+    {
+        Address.Visibility = Visibility.Collapsed;
+        Breadcrumbs.Visibility = Visibility.Visible;
+        EditAddressSpace.Visibility = Visibility.Visible;
+    }
+
+    internal async Task VerifyAddressBarAsync(Windows.UI.Color accent)
+    {
+        var initialPath = ViewModel.Location;
+        var originalWidth = AddressField.MaxWidth;
+        var fixture = Directory.CreateTempSubdirectory("SectorAddress-").FullName;
+        var parent = Path.Combine(fixture, "An ancestor with a long folder name");
+        var leafName = "A long folder name that needs to be shortened";
+        var leaf = Path.Combine(parent, leafName);
+        try
+        {
+            Directory.CreateDirectory(leaf);
+            AddressField.MaxWidth = 260;
+            await ViewModel.NavigateAsync(leaf);
+            UpdateLayout();
+
+            var visibleLeaf = Find<TextBlock>(Breadcrumbs).FirstOrDefault(text => text.Text == leafName);
+            if (visibleLeaf is null || visibleLeaf.ActualWidth > 157 ||
+                Breadcrumbs.ActualWidth > AddressField.ActualWidth - 29 ||
+                !breadcrumbPaths.TakeLast(2).SequenceEqual(new[] { parent, leaf }))
+                throw new InvalidOperationException("The narrow address field must fit the current breadcrumb and retain the ancestor paths.");
+
+            // The reserved trailing area must hit the address button even when crumbs overflow.
+            var target = EditAddressSpace.TransformToVisual(null).TransformPoint(
+                new Windows.Foundation.Point(EditAddressSpace.ActualWidth - 10, EditAddressSpace.ActualHeight / 2));
+            if (!VisualTreeHelper.FindElementsInHostCoordinates(target, AddressField).Contains(EditAddressSpace))
+                throw new InvalidOperationException("Blank address space is outside the edit button hit target.");
+
+            EditAddress_Click(EditAddressSpace, new RoutedEventArgs());
+            if (Address.Visibility != Visibility.Visible || Address.Text != leaf || Address.SelectedText != leaf ||
+                Breadcrumbs.Visibility != Visibility.Collapsed || EditAddressSpace.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException("Blank address space must open and select the full path.");
+
+            await Task.Delay(120);
+            var focusedBorder = Find<Border>(Address).FirstOrDefault(border => border.Name == "BorderElement");
+            if (Address.FocusState == FocusState.Unfocused ||
+                focusedBorder?.BorderBrush is not SolidColorBrush focusBrush || focusBrush.Color != accent ||
+                Address.SelectionHighlightColor.Color != accent)
+                throw new InvalidOperationException($"Address editor accent did not apply to both focus and selection (focus state: {Address.FocusState}).");
+
+            Address.Text = parent;
+            FocusAddress();
+            if (Address.SelectedText != parent)
+                throw new InvalidOperationException("Ctrl+L must select the current edit without discarding it.");
+            await FinishAddressEditAsync(false);
+            if (ViewModel.Location != leaf || Address.Visibility != Visibility.Collapsed || Breadcrumbs.Visibility != Visibility.Visible)
+                throw new InvalidOperationException("Cancel must restore the breadcrumbs without navigating.");
+
+            FocusAddress();
+            Address.Text = parent;
+            await FinishAddressEditAsync(true);
+            if (ViewModel.Location != parent || breadcrumbPaths.LastOrDefault() != parent)
+                throw new InvalidOperationException("Submitting an address must navigate and update the breadcrumbs.");
+            await ViewModel.BackAsync();
+            await OpenBreadcrumbAsync(breadcrumbPaths.Count - 2);
+            if (ViewModel.Location != parent || !ViewModel.CanGoBack)
+                throw new InvalidOperationException("Selecting an ancestor must navigate through the pane's history.");
+        }
+        finally
+        {
+            AddressField.MaxWidth = originalWidth;
+            EndAddressEdit();
+            await ViewModel.NavigateAsync(initialPath);
+            foreach (var directory in new[] { leaf, parent, fixture })
+                if (Directory.Exists(directory)) Directory.Delete(directory);
+        }
+    }
+
+    private void FileCommandStatus(string message) => OperationMessage?.Invoke(message);
+
+    private void Cut_Click(object sender, RoutedEventArgs e) => CopySelection(true);
+    private void Copy_Click(object sender, RoutedEventArgs e) => CopySelection(false);
+
+    private void CopySelection(bool move)
+    {
+        if (ViewModel.IsThisPc || !ViewModel.CanRefresh || creatingOrTransferring) return;
+        var selection = Selection;
+        if (selection.Length == 0) return;
+        try
+        {
+            var package = new DataPackage();
+            DragDropSupport.Configure(package, selection.Select(item => item.FullPath).ToArray(),
+                move ? DataPackageOperation.Move : DataPackageOperation.Copy);
+            var format = move ? "SectorSystem.Cut." + Guid.NewGuid().ToString("N") : null;
+            if (format != null) package.SetData(format, "cut");
+            Clipboard.SetContent(package);
+            cutFormat = format;
+            FileCommandStatus(move ? "Cut to clipboard" : "Copied to clipboard");
+            UpdateFileControls();
+        }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { FileCommandStatus(ex.Message); }
+    }
+
+    private async void Paste_Click(object sender, RoutedEventArgs e)
+    {
+        var destination = ViewModel.Location;
+        await RunFileCommand(async () =>
+        {
+            var data = Clipboard.GetContent();
+            var items = await data.GetStorageItemsAsync();
+            var paths = items.Select(item => item.Path).ToArray();
+            if (paths.Any(string.IsNullOrEmpty)) throw new ArgumentException("Choose filesystem items to paste.");
+            bool move = data.RequestedOperation == DataPackageOperation.Move;
+            var plan = await Task.Run(() => TransferService.Prepare(paths, destination, move));
+            bool completed = TransferService.Execute(plan, owner);
+            if (completed && move && cutFormat is { } format && data.Contains(format))
+            {
+                if (Clipboard.GetContent().Contains(format)) Clipboard.Clear();
+                cutFormat = null;
+            }
+            return completed ? (move ? "Move complete" : "Copy complete") : "Paste stopped";
+        });
+    }
+
+    private async void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        var paths = Selection.Select(item => item.FullPath).ToArray();
+        if (paths.Length == 0 || ViewModel.IsThisPc || !ViewModel.CanRefresh) return;
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot, Title = paths.Length == 1 ? "Delete selected item?" : $"Delete {paths.Length} items?",
+            PrimaryButtonText = "Delete", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Close,
+            Content = "Windows uses the Recycle Bin where available and asks before permanent deletion."
+        };
+        DialogAccent.Apply(dialog);
+        ContentDialogResult answer;
+        modal?.Invoke(true);
+        try { answer = await dialog.ShowAsync(); }
+        finally { modal?.Invoke(false); }
+        if (answer == ContentDialogResult.Primary)
+            await RunFileCommand(() => Task.FromResult(TransferService.Delete(paths, owner) ? "Delete complete" : "Delete stopped"));
+    }
+
+    private async void Rename_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selection is [var entry] && !ViewModel.IsThisPc && ViewModel.CanRefresh)
+            await RenameEntryAsync(entry);
+    }
+
+    private async Task RenameEntryAsync(FileEntry entry)
+    {
+        var name = new TextBox { Text = entry.Name, Header = "Name" };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(name);
+        panel.Children.Add(error);
+        var dialog = new ContentDialog
+        {
+            Title = "Rename", XamlRoot = XamlRoot, Content = panel,
+            PrimaryButtonText = "Rename", CloseButtonText = "Cancel", DefaultButton = ContentDialogButton.Primary
+        };
+        DialogAccent.Apply(dialog);
+        DialogAccent.Apply(name);
+        dialog.Opened += (_, _) => { name.Focus(FocusState.Programmatic); name.SelectAll(); };
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            try { ItemOperations.Rename(entry.FullPath, name.Text); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            { error.Text = ex.Message; args.Cancel = true; }
+        };
+        modal?.Invoke(true);
+        ContentDialogResult result;
+        try { result = await dialog.ShowAsync(); }
+        finally { modal?.Invoke(false); }
+        if (result == ContentDialogResult.Primary)
+        {
+            await ViewModel.RefreshAsync();
+            FileCommandStatus("Renamed");
+            FilesTransferred?.Invoke();
+        }
+    }
+
+    private async Task RunFileCommand(Func<Task<string>> action)
+    {
+        if (creatingOrTransferring || !ViewModel.CanRefresh || !CanChooseFolderView) return;
+        creatingOrTransferring = true;
+        UpdateFileControls();
+        otherPane?.UpdateOtherPaneCommands();
+        modal?.Invoke(true);
+        try { FileCommandStatus(await action()); }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { FileCommandStatus(ex.Message); }
+        finally
+        {
+            modal?.Invoke(false);
+            creatingOrTransferring = false;
+            if (FilesTransferred is not null) FilesTransferred.Invoke();
+            else await ViewModel.RefreshAsync();
+            UpdateFileControls();
+            otherPane?.UpdateOtherPaneCommands();
+        }
+    }
+
+
+    private void PopulateViewChoices(IList<MenuFlyoutItemBase> items)
+    {
+        items.Clear();
+        if (!ViewModel.IsThisPc)
+        {
+            string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
+            foreach (var value in Enum.GetValues<ItemView>())
+            {
+                var item = new RadioMenuFlyoutItem
+                {
+                    Text = names[(int)value], GroupName = "SectorView", IsChecked = value == ViewModel.View
+                };
+                item.Click += (_, _) => ChooseView(value);
+                items.Add(item);
+            }
+            items.Add(new MenuFlyoutSeparator());
+        }
+        else
+        {
+            var layout = new MenuFlyoutSubItem { Text = "Drive layout" };
+            foreach (var classic in new[] { false, true })
+            {
+                var item = new RadioMenuFlyoutItem
+                {
+                    Text = classic ? "Classic list" : "Cards",
+                    GroupName = "SectorDriveLayout",
+                    IsChecked = options.ClassicDriveLayout == classic
+                };
+                item.Click += (_, _) =>
+                {
+                    if (options.ClassicDriveLayout == classic) return;
+                    options.ClassicDriveLayout = classic;
+                    OptionsChanged?.Invoke();
+                };
+                layout.Items.Add(item);
+            }
+            items.Add(layout);
+        }
+        var spacing = new MenuFlyoutSubItem { Text = "Spacing" };
+        foreach (var density in Enum.GetValues<InterfaceDensity>())
+        {
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = density.ToString(), GroupName = "SectorSpacing", IsChecked = options.Density == density
+            };
+            item.Click += (_, _) =>
+            {
+                if (options.Density == density) return;
+                options.Density = density;
+                OptionsChanged?.Invoke();
+            };
+            spacing.Items.Add(item);
+        }
+        items.Add(spacing);
+    }
+
+    private void PopulateSortChoices(IList<MenuFlyoutItemBase> items)
+    {
+        items.Clear();
+        foreach (var (label, key) in new[] { ("Name", "Name"), ("Date modified", "Modified"), ("Type", "Kind"), ("Size", "Bytes") })
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, IsChecked = sort == key, GroupName = "SortColumn" };
+            item.Click += (_, _) => ApplySort(key, descending);
+            items.Add(item);
+        }
+        items.Add(new MenuFlyoutSeparator());
+        foreach (bool reverse in new[] { false, true })
+        {
+            var item = new RadioMenuFlyoutItem { Text = reverse ? "Descending" : "Ascending", IsChecked = reverse == descending, GroupName = "SortDirection" };
+            item.Click += (_, _) => ApplySort(sort, reverse);
+            items.Add(item);
+        }
+    }
+
+    private void ApplySort(string key, bool reverse)
+    {
+        sort = key;
+        descending = reverse;
+        ViewModel.SortEntries(key, reverse);
+        if (ViewModel.View == ItemView.Details) UpdateDetailsSortIndicators();
+    }
+}

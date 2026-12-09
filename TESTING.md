@@ -1,0 +1,482 @@
+# Testing
+
+## Commands
+```powershell
+./scripts/Verify.ps1
+./scripts/Verify.ps1 -Launch
+```
+Open SectorSystem.sln in Visual Studio 2022 with Debug/x64 as an alternative.
+
+## Actual local evidence — 2026-12-06
+- SDK detected: 9.0.319.
+- Initial restore: denied access to user NuGet configuration.
+- Retried with workspace APPDATA/NUGET_PACKAGES, explicit NuGet.Config and workload resolver disabled: NU1301, api.nuget.org DNS unavailable.
+- Core-check project restore succeeded (no external packages).
+- Core-check build with UseSharedCompilation=false: **passed, 0 warnings, 0 errors**.
+- Core execution: **9 checks passed**: pane listing, right-pane independence, tab independence, failed-location preservation, failed-listing preservation, parent navigation, custom path resolution, original-local resolution, unique default Known Folder IDs.
+- Local WinUI C#/XAML compilation and launch: **not reached** because of restore failure.
+
+## Windows CI evidence — 2026-12-06
+Commit: cba534d5e2ca3f29a06ca8e3d7285776c6a4e8ef.
+[Successful Windows build and launch run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47768694125).
+
+Initial CI attempt restored packages but plain dotnet build failed with MSB4062 loading Microsoft.Build.Packaging.Pri.Tasks. Verify.ps1 now locates Visual Studio 2022 MSBuild via vswhere.
+
+Final CI run:
+- Full WinUI C#/XAML application build: **passed**, output SectorSystem.dll and app executable.
+- Core checks: **9 passed**.
+- Actual launch: **smoke passed**; process 1904 remained alive and top-level window handle 196788 was detected, then the test closed it.
+- Runner: Windows Server 2022; this is not a Windows 11 visual/theme/scaling review.
+- PowerShell verification script syntax and XML well-formedness also checked locally.
+
+CI process/window detection establishes startup smoke only. The interactive checks below remain required.
+
+## Required interactive checks
+- Visible window opens without exceptions; light/dark theme, Mica fallback, keyboard focus, scaling and resize behave correctly.
+- Open two tabs; navigate both independently and close tabs, including the final tab.
+- Toggle dual pane, navigate each side, switch tabs and toggle layout; pane paths/listings remain independent.
+- Enter valid, missing, inaccessible, UNC and root paths; verify errors and parent handling.
+- Known Folders follow actual Windows redirection (including OneDrive when Windows uses it).
+- Change visibility, label, order and all three modes; restart and verify preferences; cancel leaves settings unchanged.
+- Missing original-local folders and invalid custom paths do not modify Windows or lose current listing.
+- Drive readiness/permission failures are visible and do not crash the application.
+- Confirm no stock Explorer changes and no browsing paths persisted.
+- Verify application icon once derivative integration is complete.
+
+Process-survival checks alone do not prove visible or usable UI. Record actual visible launch evidence before closing FM-000.
+
+## Navigation/tab increment — Windows CI passed
+No local application build or launch is performed while user migration is running. Source XML is well formed. Windows CI completed successfully: [run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47776754966), implementation commit 3b62ee02c32ed15d4073c4e05d26f250123ee82f. WinUI/XAML compilation passed, all 31 core checks passed, and launch smoke detected process 7288 with top-level window handle 131290 before closing it. Local application compilation/launch remain deliberately deferred during migration. Interactive checks below remain pending.
+
+New automated cases: history branching and bounds; failed Back/Forward target state; refresh/same-location behavior; empty address; pane independence; retained models/listings/history on layout toggle; folder tab titles; active-pane rules; stale request completion; close-during-load; This PC configured folder visibility/path and drive capacity bounds.
+
+New interactive checks after maintenance:
+- Ctrl+T opens one tab; Ctrl+W closes the selected tab and replaces the final tab safely.
+- Focus right pane, switch tabs and return; sidebar/keyboard actions still target that pane.
+- Toggle dual/single/dual: paths, history, control instances, selection and scroll remain stable where visible.
+- Navigate A/B/C, Back to B, open D: Forward disabled. Failed targets preserve cursor/listing.
+- Alt+Left/Right/Up, F5 and Ctrl+L work with list/address focus; application accelerators do not act behind the Known Folders dialog.
+- This PC shows visible configured folders and drive capacities, handles unready drives and participates in history.
+- Known Folder mode labels, enabled custom-path input, path preview, cancel and saved preferences behave correctly.
+
+## Startup/window increment — Windows CI passed
+No local compilation or launch during the user's Windows migration. XAML is well formed and verification PowerShell syntax passes. [Successful Windows CI run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47779160397), source commit 1259f16bb94625d224774035f616ee2aa6563d29: full WinUI compilation passed; all 59 core checks passed; launch smoke detected process 6612 with top-level window handle 196782; clean close and a freshly written settings file with normal bounds and DPI passed. The geometry invariant check covers 100 combinations. Native restart/restore, maximize/minimize sequences and physical monitor changes remain interactive checks; CI smoke does not establish those outcomes.
+
+New regression coverage: default/custom/invalid/unavailable startup; failed fallback and closed-tab guards; same/removed/negative-origin monitors; taskbar offsets; 150% DPI scaling; tiny screens; malformed scale/coordinates; 100 geometry combinations; settings round trip, opt-out, no history persistence, legacy schema and damaged-data preservation.
+
+Interactive checks after maintenance:
+- Save This PC/custom startup, restart and open new tabs; each starts at the configured location. Delete/disconnect custom target and verify visible fallback.
+- Cancel either settings dialog; preferences and current browsing remain unchanged. Keyboard tab commands must not act behind a dialog.
+- Move/resize, close/reopen; normal bounds return. Maximize then reopen; restoring down uses normal bounds.
+- Minimize a normal/maximized window and close it; reopening is visible, using the last normal/maximized choice.
+- Test 150% ultrawide scaling, a negative-origin secondary monitor, changed DPI/resolution, taskbar edges and unplugged monitors.
+- Disable window persistence; close/reopen uses safe default bounds. Confirm existing Known Folder/pane preferences remain intact.
+
+## Sidebar customization increment — Windows CI passed
+Source XAML/project XML is well formed. No local application build/launch is performed during migration. [Successful Windows CI run](https://github.com/EtherealProject3D/Sector-System/actions/runs/47781207585), source commit 935d47c3a443cf10c444178c2052cb7ec76c1cbd: full WinUI compilation passed; all 87 checks passed; launch smoke detected process 6796 with top-level window handle 196748; clean-close/fresh window-placement settings save passed. No interactive dialog or physical multi-monitor claims follow from these smoke results.
+
+New checks cover draft isolation/discard; add/remove/reorder bounds; reset independence; disconnected-path retention; validation; persistence failure rollback; saved identity/order/visibility; unrelated preference preservation; notification bindings; legacy/custom-data repair; This PC shortcut errors and retained listing on failed navigation.
+
+Interactive checks after maintenance:
+- Edit several entries, add/remove/reorder custom shortcuts and press Cancel: live sidebar and persisted settings remain unchanged.
+- Save changes and restart: labels, order, visibility, custom identity/path and unrelated startup/window preferences remain intact.
+- Reset a renamed/hidden/reordered Known Folder to Follow Windows: only location mode/path resets. Custom shortcuts cannot use this reset.
+- Remove a custom shortcut: its files remain. Hide/unhide built-in Known Folders. This PC and drive root sections remain available.
+- Enter invalid/blank paths and names: Save stays open with a clear validation error. Missing/disconnected absolute paths are allowed.
+- Try a disconnected UNC shortcut and an inaccessible folder: no UI-thread directory existence probe in the editor, async navigation error preserves listing/history.
+- Confirm sidebar and every open This PC pane refresh after Save and dialog keyboard focus behaves correctly at 150% scaling.
+
+
+## 2026-12-07 — local resume verification
+- Windows PowerShell 5.1: `scripts/Resume-Local.ps1 -CheckOnly` passed against the actual D: destination; no changes performed; both original Logo files hashed.
+- Current-source `dotnet build tests/SectorSystem.CoreChecks --no-restore` passed, zero warnings/errors; executing its newly rebuilt DLL passed all 87 checks.
+- `scripts/Verify.ps1 -Launch` failed at restore: access denied to the user's roaming NuGet configuration. No local WinUI compile/launch or interactive result is established.
+- The resume script's mutation/build path still needs local execution outside the session restriction. It preserves tracked work and original Logo, uses fast-forward Git updates, and leaves the visible application open for the manual matrix above.
+
+
+## Resume helper recursion correction
+The initial local setup failed before Git initialization: PowerShell resolved `git` to the case-insensitive `Git` function and recursed. Renamed the helper to Invoke-SectorGit and resolve the first git.exe application explicitly for every native call. Windows PowerShell 5.1 fixture verification passed for actual Git initialization, array argument forwarding, branch/status queries and nonzero-exit propagation. Read-only D: preflight passed again; original logos unchanged. Complete local restore/build/launch remains pending.
+
+
+## 2026-12-07 — user local foundation evidence
+Source 8871feca484c4c8996505263baf0808c09f05756 at D:\Chat-GPT\Sector System: user's transcript confirms full WinUI compile, 87 checks and launch smoke (process 8784, handle 460744). User screenshot confirms visible window with restored local folder paths. User confirms folder browsing, independent tabs and dual-pane browsing. Settings Save/Cancel/restart, maximized/normal restoration, physical monitor changes and all keyboard combinations remain separate checks.
+
+## Branding and sidebar polish
+Source 4f6f2ac83546fb5fbc5588525d9d498366f1bbcf. Current-source core build passed locally with zero warnings/errors; all 87 checks passed. Generate-BrandAssets.ps1 ran under Windows PowerShell 5.1, retained the original PNG hash, and generated nine ICO frames (16/20/24/32/40/48/64/128/256), all successfully decoded. XAML is well-formed XML. ICO and header PNG hashes are in ASSETS.md.
+
+Desktop automation could not initialize: "Managed execution requires a usable CODEX_CLI_PATH." No new automated UI interaction or physical monitor result is claimed. Local D: build remains user-executed because this session's write/Git scope excludes it.
+
+Interactive review of updated build:
+- Verify executable/title-bar/taskbar and command-bar branding; light/dark theme and 150% scaling remain readable.
+- Click a sidebar target, navigate Back/Forward/Up, switch tabs and focus each dual pane: highlight follows the active pane's exact location. A child folder has no misleading root selection. A failed navigation must retain the previous highlight.
+- Confirm folder/file/drive glyphs, compact rows and drive bars; no missing-icon/resource errors.
+- Rename/reorder/hide a folder in the sidebar dialog and Cancel: no live/persisted change. Save a change, restart and verify persistence, then restore the preferred setting.
+- Save a startup choice, close/reopen and verify new tabs; resize/move and restart, then maximize/restart/restore down. Review remaining multi-monitor edge cases in the earlier matrix.
+
+
+Windows CI passed for source 4f6f2ac83546fb5fbc5588525d9d498366f1bbcf: full WinUI compilation, all 87 core checks, top-level-window launch smoke (process 7756, handle 131702), clean close and fresh normal-bounds/DPI settings save. [Build/launch evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47986225922). This is automated startup/persistence evidence; updated interactive review remains pending.
+
+
+## Compact UI and Windows Shell icons — 2026-12-07
+Source 2bb52d027432838523ffd2245da2b670e9bf09f6. Local current-source core compilation passed with zero warnings/errors; all 92 checks passed. Coverage now asserts drives-only This PC content, ordinary folder/file listing retention, drive/filesystem view visibility and notifications. Real Windows Shell/GDI checks returned visible 32x32 RGBA icons for This PC's PIDL, a folder, an existing .txt file and a missing .txt association fallback. XAML parsed successfully. Both original Logo hashes remain unchanged.
+
+Former tests for folders/shortcuts in This PC were replaced because the user explicitly removed those entries from that view. Sidebar configuration and Known Folder resolution tests remain. Historical sections above describe superseded builds.
+
+Interactive review after update:
+- This PC contains only the available drives, with adaptive cards; Known Folders and saved shortcuts remain accessible in the left sidebar.
+- Compare Known Folder, drive and registered-file-type icons with Explorer. On icon-provider failure, fallback remains visible and browsing remains responsive. Rapid navigation/recycled rows must not display a previous item's icon.
+- Narrow/resize and toggle dual panes: drive cards wrap to each pane, address controls remain usable, plus creates an independent tab and the dual-pane control preserves state.
+- Open Settings (gear) > Startup and window / Sidebar folders; ensure both dialogs and Ctrl+T/Ctrl+W/Ctrl+L/Alt navigation remain usable. Review Save/Cancel/restart behavior from the earlier matrix.
+- Check the title bar follows Windows light/dark mode, readable focus/selection at 150% scaling, and keyboard access through the tab-strip controls.
+
+Desktop automation remains unavailable in this environment; no new visual approval is inferred from automated launch smoke.
+
+Windows CI passed for source 2bb52d027432838523ffd2245da2b670e9bf09f6: full WinUI compilation, all 92 checks (including actual Shell icon extraction), launch smoke (process 2112, handle 131566), clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47989423205). Updated visual approval remains pending.
+
+
+## Appearance, custom icons and photo previews — 2026-12-07
+Final source: 82b0bdf9d89730ecd04829e509c028552c8f018f. Local core compilation passed with zero warnings/errors and 107 checks. Added coverage for appearance defaults, detached drafts, normalized color persistence, draft reference isolation, invalid color rejection, failed-save rollback, custom icon persistence/invalid path/reset, photo extension policy, grid/list visibility and malformed preference recovery.
+
+Asset generator executed under Windows PowerShell 5.1. Visible source bounds were X=99/Y=324/1849x1400, with a two-pixel source margin and alpha threshold >8. Only derived files changed; both original hashes still match ASSETS.md. XAML XML and verification-script syntax checks passed.
+
+The WinUI launch smoke now opts into a temporary report for three real rendering-service checks: custom PNG decode, actual photo preview from a local PNG and Sector blue substitution for an ordinary folder. The temporary report is uniquely named, atomically written and deleted by the verification script. Normal app launches do not enable this probe. CI also checks all core behavior, top-level window, clean close and fresh normal-bounds/DPI settings save.
+
+Interactive acceptance pending:
+- Browse/Quick access/Drives headings and vertical/horizontal pane boundaries remain visible in light/dark themes; grouped selection follows active pane and keyboard navigation still works.
+- Sidebar folders uses "Show in sidebar" only. Set a PNG/JPEG/BMP/ICO custom icon, Save and restart; reset to default and Cancel drafts. Invalid/unavailable icon files should fall back without breaking browsing. Picker failures show an inline error and allow manual path input.
+- Appearance: System/Light/Dark; custom accent/window/sidebar/text colors; color picker, reset, Save, Cancel and restart. Save failures keep the dialog open and preserve prior live preferences. Colors affect Sector only.
+- Blue-folder option replaces ordinary Shell folders with approved blue artwork; specialized drive/Known Folder/custom Shell icons remain unless overridden. Disabling restores the native generic folder icon. Inspect taskbar/header crop at 150% scaling.
+- Open a local Pictures folder: image grid shows generated previews, names remain readable, non-images retain icons. Disable previews to restore the compact list. Rapid navigation must not show stale thumbnails; F5 clears the preview cache. Unavailable/offline/recall placeholders retain a file icon. HEIC/WebP/AVIF preview availability depends on installed Windows codecs; decode failures retain native file icons.
+
+Desktop automation remains unavailable; compile/launch and service probes do not constitute interactive visual approval.
+
+
+Windows CI passed for source 82b0bdf9d89730ecd04829e509c028552c8f018f: full WinUI compilation, all 107 core checks, launch smoke, actual custom PNG/photo preview/Sector blue-folder rendering, clean close and fresh window-placement/DPI settings save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47992325154). These checks do not establish visual, picker or physical monitor acceptance.
+
+
+## Explorer-style interaction revision — 2026-12-07
+Source 123485a5e951f579e67d615b6a121f2666758a55. Current core build passed locally with zero warnings/errors and 119 checks. New checks cover the eight view choices and relative sizes, pane/tab independence, default view persistence, Windows library reference normalization, actual file metadata, Shell image-factory results larger than 32px, resource-icon rasterization, native context-menu construction (no command invocation) and rename preservation/conflict/path confinement.
+
+The launch verification now also instantiates all eight view templates and the swatch Appearance dialog; the runtime probe must report ViewTemplates=true in addition to real PNG/photo/blue-folder results. Source artwork remains unchanged; the derived blue-folder PNG is now 512px for high-DPI/extra-large views.
+
+Manual review still required:
+- Each color row is a swatch: click, choose a color, reset that role, Cancel and Save/restart. Appearance Save must preserve the chosen default view.
+- Sidebar folders > Windows icons opens the standard Windows Change Icon dialog, showing the current library's icons; Browse selects other Windows libraries or ICO files. Custom image remains separate. Cancel keeps the draft icon; Save/restart retains a resource index or custom image. Reset restores the default.
+- Compare .lnk/.exe/file-association icons at 150% and extra-large view with Explorer; high-resolution sources should be used where the provider supplies them. Legacy artwork may still have limited resolution.
+- Check Extra large/Large/Medium/Small icons, top-to-bottom List, Details, Tiles and Content per pane; views must remain independent through dual-pane/tab changes, and the selected default should apply to new panes/relaunch. Check Details columns, size/date/type, sorting and horizontal scrolling at narrow widths.
+- Double-click or Enter opens a folder/file/shortcut; a single click selects. Right-click and Shift+F10 open a real classic Windows Shell item menu. Background right-click offers view choices. Exercise native actions and rename on disposable test items; verify rename Cancel, invalid input and existing-name conflict handling. No native command was invoked by automated tests.
+- Native item menus are the classic Show more options surface, not Windows 11's compact menu. Multi-selection command aggregation, reorderable/resizable Details columns and application-wide undo for Sector's rename prompt are not yet parity claims. View names/layout support does not establish full Explorer feature parity.
+
+
+Windows CI passed for source 123485a5e951f579e67d615b6a121f2666758a55: full WinUI compilation, all 119 core checks, launch smoke, custom PNG/photo/blue-folder rendering, all eight view templates and swatch-dialog construction, clean close and fresh window placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47996771976). Native menu/picker interaction and visual parity remain pending; no native command was invoked by automated tests.
+
+
+## Navigation crash regression — 2026-12-07
+Source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe. User-local failure: navigating several folders terminated Sector. WER signature: combase.dll / 0x80000013 (RO_E_CLOSED), matching two earlier failures. This is evidence of closed-object failure, not a managed stack identifying a single call site. Prior launch/template smoke did not exercise repeated real navigation and therefore did not establish navigation stability.
+
+Local current-source core build passed, zero warnings/errors, 123 checks. New tests verify disposal/cancellation/RO_E_CLOSED classify as recoverable image failures while OutOfMemoryException and AccessViolationException remain fatal.
+
+Image caches now store managed pixels/encoded bytes, with new WinUI sources per consumer. Unload invalidates active requests before detach/cleanup; unloaded controls are not updated. Unexpected XAML/runtime errors are logged locally without marking global unhandled exceptions handled.
+
+Extended WinUI smoke: 40 actual directory/view switches over two owned Temp subfolders, each containing 12 app-PNG copies and 12 generated text files, then restore the prior pane view/location. The fixture is intentionally retained because decoder work may still hold file handles. No user project or photo directories are part of the automated stress. The existing PNG/photo/blue-folder, eight-template, launch/clean-close and placement-save checks still run.
+
+User-local confirmation remains pending: repeat the previously crashing navigation, switch views and tabs with image folders loading, and close/reopen. If still failing, use the new local Diagnostics/crash.log plus WER/dumps to identify the exact failing call; do not infer resolution from this test alone.
+
+
+Windows CI passed for source 512caa5b10cee2cfae8b11724fdc680e7e30e2fe: full WinUI compilation, 123 checks, launch, PNG/photo/blue-folder rendering, eight view templates, NavigationStress=true for 40 real directory/view recycling cycles, clean close and fresh placement/DPI save. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/47998323234). User-local crash revalidation remains pending.
+
+
+## Drive bars, sidebar options and transfers — 2026-12-07
+Source 5355907c391b0ee6ac1b2dc8272760d8a824dd05. Local source build passed with zero warnings/errors and 132 core checks. Nine new checks cover default transfer effects, same-parent move/self-copy/overlap rejection, actual native copy preserving source bytes, keep-both collision behavior, directory/.git metadata copying and actual move preservation. All transfers use owned test fixtures; quiet operations disable undo-record flags and no user files are touched.
+
+WinUI runtime checks now also assert Back/Forward/Up/Refresh SymbolIcon values are present, every visible DeterminateProgressBarIndicator is at least 8 logical pixels high, a selected sidebar entry opens the matching draft, and a deferred DataPackage StorageItems provider round-trips a native file/folder pair. The 40 folder/view recycling cycles and all previous image/template/launch/persistence checks remain.
+
+Manual checks pending:
+- At 150% scaling, verify visible navigation arrows and thicker 10px capacity bars in normal/dual views.
+- Right-click or Shift+F10 a Known Folder/custom shortcut: options select that entry; icon/reset/reorder/hide work; removing a custom shortcut keeps its files. Save/Cancel and failed-save rollback still work. Fixed This PC/drive anchors retain their intended rules.
+- Drag disposable files/folders within a pane, between panes, onto a sidebar folder/drive and to/from Explorer. Ctrl copies; Shift moves; default same-volume move/cross-volume copy matches the displayed effect. Multi-selection drag should include all selected files.
+- Confirm conflicting names preserve both versions, including folders. Cancel a multi-item transfer and refresh/review partial results; native cancellation is not atomic rollback. Test unavailable destinations and link-containing folders for preflight rejection.
+- Verify source/destination listings after transfers; external drag completion refreshes the source view. Native undo is recorded for user transfers, but a Sector Ctrl+Z/background Undo interface remains outside this increment.
+- Windows blocks drag across differing process integrity levels (for example elevated Sector versus normal Explorer); use a normal user launch for interoperability checks. No OS security setting is changed by the application.
+
+No physical pointer gesture or external Explorer drop was simulated by CI. The runtime data-package check and native file-engine fixtures establish those components separately.
+
+
+Windows CI passed for source 5355907c391b0ee6ac1b2dc8272760d8a824dd05: full WinUI compilation, 132 checks including native copy/move/conflict/Git-metadata fixtures, launch, image/templates, 40 navigation cycles, navigation symbols, selected sidebar dialog, StorageItems drag round-trip and actual indicator heights of 10px. Clean close and fresh placement/DPI save passed. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48002450855). Physical pointer and external Explorer drag gestures remain manual acceptance.
+
+
+## 2026-12-07 - UI feedback follow-up
+Source: d54cdf63e5a0396c78e07d6fcb4acb4098735b14 on feature/fm-000-foundation. Custom accent brushes now supply checked/hover/pressed checkbox and pane-toggle states, including popup dialogs, with contrasting glyph/text colors. Disabled states retain native semantics. Compact Small icons/List containers use explicit zero minimum height, padding and centered content within 40px rows to avoid clipping. Dual-pane browsing has a separate right Quick access sidebar sharing configured entries but owning its own selection/navigation target; edits refresh both sides and hiding the right pane preserves its state. Pointer context menus in blank areas and sidebars pass their local event position to the flyout, while keyboard requests retain anchored placement. Root accelerator tooltips are hidden to prevent the spurious Ctrl+T badge; shortcuts remain active.
+
+Local 132 core checks and Windows full build/launch passed. Rendered custom checkbox/toggle accent, compact-row sizing and right-sidebar target checks passed (UiPolish=true); physical pointer positioning, both sidebars, 150% scaling and live color changes require user acceptance. Main and original Logo unchanged.
+
+Manual acceptance: set an obvious custom accent, Save, then inspect checked pane toggle, checked appearance/sidebar checkboxes and hover/press states in Light and Dark; Cancel must discard color edits. At 150% scale inspect Small icons and List at normal/maximized and dual-pane widths without vertical clipping. Use each sidebar to navigate to a different folder, right-click/edit/drop on each, hide/show the right pane and reopen a tab; selections and pane locations stay independent. Right-click blank space near each corner and in scrolled lists; menu opens beside pointer or shifts only to fit work area. Shift+F10 remains anchored and Ctrl+T still creates one tab without an accelerator badge.
+
+Direct workspace WinUI build was attempted with Visual Studio MSBuild; it remains blocked by NU1301 / api.nuget.org DNS resolution in this environment. Windows CI supplies full compilation and launch evidence. Local core execution completed all 132 checks.
+
+
+Windows CI passed for source d54cdf63e5a0396c78e07d6fcb4acb4098735b14: full WinUI compilation, 132 core checks, launch, rendered custom checkbox/toggle accent and compact Small icons/List layout (UiPolish=true), right-sidebar structure/target checks, 40 directory/view recycling cycles, navigation symbols, 10px drive indicators, StorageItems payload round-trip, clean close and placement/DPI persistence. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48005696320). Pointer placement, both sidebar gestures and 150% scale visual acceptance remain local checks.
+
+
+## 2026-12-07 - second-pane crash follow-up
+The user reports a crash when opening the second pane after the sidebar increment. Latest readable WER reports a native 0x8000FFFF / E_UNEXPECTED failure (StackHash), rather than the prior 0x80000013 image failure. No app crash.log was present at the normal LocalAppData location. WER does not identify an exact managed source frame; do not claim a proven root cause.
+
+Source a9475ceb8fa299bd7ede151342785dcf4a274894: retain an explicit right-layout reference and toggle that wrapper alone, keeping the BrowserPane's own visibility stable. Reuse unchanged item templates across Loaded events instead of replacing live templates twice on reveal. Skip drive-card sizing for zero/narrow viewports and avoid redundant layout writes. The WinUI smoke now invokes the actual dual-pane toggle handler 24 times with layout/dispatcher yields, asserting a measurable right browser and sidebar when open, and restores the original mode. Prior structure-only verification missed this interaction.
+
+Local core checks and Windows CI results are recorded below. User-local reopening and repeated dual-pane toggles remain required; main and original Logo unchanged.
+
+Acceptance: reopen the updated build, enable/disable dual panes repeatedly from both This PC and a photo folder, navigate independently using both sidebars, switch tabs, resize, close and reopen. If native termination recurs, retain the timestamp and WER dump; the HRESULT alone does not locate its cause. The earlier UiPolish=true result did not cover toggling; this revision adds 24 actual handler calls.
+
+Windows CI passed full compilation, 132 core checks, actual launch, UiPolish=true including 24 real dual-pane toggle handler calls with nonzero browser/sidebar layout assertions, 40 navigation/recycling cycles and all existing image/icon/drag/bar checks, then clean close and placement/DPI persistence. Source a9475ceb8fa299bd7ede151342785dcf4a274894. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48006709082). This is a tested lifecycle mitigation; exact native source stack and user-local crash resolution remain unconfirmed.
+
+
+## 2026-12-07 - resizable panes and sidebar height
+Source 5712cdd57870b1bec9ef762df187d9c7f14e5b42: stretch the TabView content presenter and BrowserPane content in both directions so the right sidebar and browser use the full content height. Right sidebar width matches the left (196 logical pixels). Each tab owns a draggable 8px divider; dragging within 12 logical pixels of the complete-window midpoint snaps to center, including the outer left sidebar in the calculation. Double-click/Home centers, arrow keys resize. Width limits keep both sides usable and relax proportionally on narrow windows. Split ratio is retained per tab in memory across window resize, tab switching and single/dual toggles; new tabs/relaunch start centered. No browsing-history/workspace persistence added.
+
+Expanded UiPolish smoke checks full-height right sidebar plus center snapping, off-center resize and both extreme bounds during the existing 24 dual-pane toggles. Local/CI results recorded below; physical drag/double-click and 150% scale remain user acceptance.
+
+Manual: maximize/restore and resize vertically; both pane sidebars reach the bottom and scroll to every shortcut. Drag divider across center slowly and rapidly, release outside app, double-click to center, and use Tab then Left/Right/Home. Resize to a narrow window and expand again; neither pane should vanish. Toggle pane 2, switch tabs and return; ratio and locations remain per-tab, with no fresh navigation or control recreation.
+
+Initial Windows compile caught CS0509 because the pinned WinUI Thumb type is sealed. Corrected the divider to compose Thumb inside a UserControl. Final build/render evidence below supersedes that failed intermediate attempt.
+
+Windows CI passed for 5712cdd57870b1bec9ef762df187d9c7f14e5b42: full WinUI compilation/launch, all 132 core checks, UiPolish=true including full-height right sidebar, center snap/off-center/extreme-bound resize assertions during 24 pane toggles, plus existing 40 navigation cycles/image/icon/drag/bar checks and clean close/placement persistence. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48008708503). Actual pointer dragging, double-click and 150% scale visual acceptance remain local checks. Main and original Logo unchanged.
+
+
+## 2026-12-07 - viewport height and persistent folder views
+Source e0de70b221202981bc15079c13e3f7553cae459e. User still reports a short right sidebar. Inspection of the pinned WinUI generic.xaml confirms DefaultTabViewStyle sets VerticalAlignment=Top. Earlier content-only stretch and nested-grid height assertions did not catch the short outer TabView. Explicitly stretch Tabs itself; expanded smoke requires sidebar height to track the window's usable root row (within header allowance), not merely its equally short parent. Keep prior content stretch/divider lifecycle guards.
+
+Add explicitly selected per-folder item-view preferences in Sector settings, keyed by normalized absolute path with case-insensitive lookup. Save a view only on the user's view selection, never on ordinary navigation; no visited-folder history, sessions or file contents are stored. Successful navigation/Back/Forward applies the destination preference; failed/obsolete navigation retains the prior view/location. Views are shared across panes/tabs for the same folder and survive restart. Choosing a view no longer changes the global default. Legacy Appearance.View remains readable for compatibility but is no longer used as an implicit default.
+
+DefaultFolderView starts at Medium icons for new/legacy settings without the new property. Settings > Folder views offers all eight layouts with isolated Cancel, validated Save and rollback on failure. Changing the default updates open folders lacking an override; explicit preferences remain intact. Settings saves preserve folder choices and unrelated configuration. Invalid entries are repaired with the existing warning/original-backup mechanism.
+
+Local core compilation/execution passed 144 checks, including 12 new preference/navigation/persistence/failure-recovery cases. Windows build/render evidence below. Original Logo and main unchanged; local visual acceptance remains required.
+
+Manual: maximize/restore and change window height; pane 2 sidebar must reach the bottom status area and scroll fully. Set photo folder A to Large icons and file folder B to Details or List. Navigate between A/B using Back/Forward, use both panes and a new tab, then close/restart: choices remain. Open folder C with no selected preference: Medium initially. Settings > Folder views: Cancel leaves default unchanged; Save List updates C, preserving A/B. Navigation to missing folders retains location/view. Theme/sidebar edits must preserve saved folder preferences.
+
+Windows CI passed for e0de70b221202981bc15079c13e3f7553cae459e: full WinUI compilation/launch, 144 core checks including per-folder persistence/default/migration/navigation/rollback coverage, UiPolish=true including outer TabView height within 2 logical pixels of the root viewport allowance, full-height sidebar plus divider checks during 24 toggles, 40 actual navigation/view cycles, and all existing image/icon/drag/bar and clean-close placement checks. [Evidence](https://github.com/EtherealProject3D/Sector-System/actions/runs/48010694803). Manual acceptance: verify full height at the user's 150% scale and choose/revisit folders through the UI across restart; CI does not establish that visual acceptance.
+
+
+## Folder creation and Details layout
+
+The core fixtures exercise successful creation, existing-name collisions, invalid child names and layout preference persistence. The launch fixture resizes a column in a realized Details list and measures the header and rows. On the desktop, try Ctrl+Shift+N from each pane, cancel and create, then drag and double-click each column boundary at 150% display scale. Reopen Sector to check widths and compact spacing.
+
+Windows build and launch passed for 3ef67590d1beb8edc07ce091075b6ab644b5decc. All 151 core checks passed. The rendered Details check changed the Name column width and confirmed both the visible first row and header measured the requested width after layout. Physical drag and double-click at 150% remain for desktop acceptance. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48014648637)
+
+
+## 2026-12-08 dialog accents
+
+Apply Sector’s palette inside native dialogs for checked boxes, default actions and text focus/selection. Windows CI built and launched the application and passed 151 core checks. The rendered Dark dialog verified the checkbox, default Create button, textbox focus border and text selection brush. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48016517854)
+
+
+## File commands and navigation polish
+
+The pane command bar offers New folder, Cut, Copy, Paste, Rename, Delete and Sort. Selection and clipboard contents determine which commands are available. Commands that do not fit move into overflow. Paste uses the existing Windows transfer validation and preserves both names on collisions. Delete asks first and uses Windows recycling and permanent-delete warnings. Validate destructive command handling with disposable test fixtures only.
+
+Breadcrumbs open ancestors in the same pane. Select the current breadcrumb, the pencil, or Ctrl+L to edit the address. Enter navigates and Escape returns to breadcrumbs. The window status combines item and selection counts with operation feedback. The right sidebar narrows when necessary, with shortcut labels available as tooltips. Both sidebars use consistent group spacing.
+
+Desktop verification uses disposable files. Try copy and cut between panes and between Explorer and Sector, confirm that Paste disables for text-only clipboard content, cancel Delete, then test Recycle Bin behavior on a local drive. Check single-item rename, selection counts, sort changes, navigation through both pane paths, Ctrl+L, and command overflow at 150% Windows scaling.
+
+Windows CI built and launched c486e936d7131c7e5a25a3aabf39a7559e22966b and passed all 151 core checks and UI smoke checks, including the clipboard payload intent and the command bar’s response to selection. Live Explorer clipboard interoperability, native Delete prompts and visual review at 150% remain desktop checks. [Windows CI run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48019328951)
+
+## Pass 1 acceptance plan
+
+Use the existing Windows build and launch verification as a regression baseline. Add targeted checks as each increment lands.
+
+- **Settings:** repeat open from gear/Ctrl+comma, confirm one window and usable browser, resize/maximize/reopen and restart. Verify separate placement and Windows Snap/FancyZones at 150%. Cover Apply then Cancel, OK, title-bar close, category resets, save failure, preview in light/dark themes, and browser edits while a draft is open. Test shortcut drag, keyboard reorder, visibility, icons and all location modes.
+- **Browser chrome:** test caption buttons and drag regions while tabs remain clickable. Confirm overflow and address editing in both panes, long breadcrumbs, Ctrl+L/Enter/Escape, keyboard routing and active-pane indication at narrow, maximized and ultrawide sizes.
+- **Details and visibility:** verify right-aligned sizes and sort markers, resize/fit, reordered and hidden columns after restart, and old width migration. Test normal, hidden-only, system-only and hidden-plus-system entries, legacy junction listings, and direct access to configured hidden folders.
+- **Existing desktop checks:** use disposable files for Explorer cut/copy/paste, drag/drop, Delete confirmation and recycling. Confirm navigation and dual-pane lifecycle stability before integration.
+
+
+## SP-017 — Dedicated Settings
+
+The gear and Ctrl+comma open one native resizable Settings window. The browser stays available. Settings has independent DPI-aware placement and keeps the native caption and resize controls. General, Appearance, Sidebar folders, Folder views and Pane layouts expose existing preferences and category defaults. File operations, Keyboard shortcuts, Privacy and About are reference pages.
+
+Apply saves the draft and starts a new rollback baseline. OK saves and closes. Cancel or closing the window discards unapplied edits and restores the last applied appearance. Browser view choices, sizing and other unrelated changes made while Settings is open survive Apply. Sidebar context edits made while Settings is open join its draft. The two-column editor keeps visibility, icons, location modes, resolved paths, native drag reordering and keyboard-accessible Move up/Move down buttons.
+
+For desktop acceptance, move and maximize both windows separately, close and reopen Settings, then restart Sector. Confirm Snap and FancyZones with native caption controls at 150%. Preview a theme and color, Apply, make a second preview and Cancel. Test title-bar close, both icon pickers, shortcut drag and keyboard reorder, and edits made in the browser while Settings is open.
+
+Windows CI built and launched fe0b431ae109a7ef003af577dab273fea538522a. All 156 core checks passed. The Settings launch test verified reuse of one window, the selected shortcut, browser refresh while Settings is open, valid separate placement, and preview rollback on close. Core checks cover draft isolation, save failure, commit, preservation of concurrent browser preferences, and the last-applied baseline. Physical input, native Snap/FancyZones, restart placement and the 150% layout remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48126821992)
+
+
+### SP-017 local feedback — 2026-12-08
+
+The user confirmed the dedicated Settings window worked in local use after the SP-017 build. This records general acceptance. Individual Snap, FancyZones and DPI scenarios were not separately reported.
+
+
+## SP-001 — Tabs in the title bar
+
+Tabs, New tab, Dual pane and Settings occupy the browser title strip. Sector branding appears once on the left. The selected tab uses a small accent mark and semibold text, and full tab names remain available in tooltips. The existing TabView retains tab selection and close behavior.
+
+The blank strip next to the controls is the Windows drag target. The caption buttons stay native, with space reserved from Windows' caption insets at the current DPI. Updated layout also stretches the browser content to the status bar. Settings keeps its own separate native window.
+
+Desktop acceptance: drag in the empty strip, double-click it to maximize and restore, hover over the native maximize button for Snap Layouts, then exercise native minimize and close. Open, select and close several tabs by mouse and keyboard at narrow and maximized widths. Verify the strip, Settings and Dual pane at 150% and check margins after moving between monitors. Confirm the selected tab stays visually distinct in light and dark themes.
+
+Windows CI built and launched 636e5b0a470f5c77ae3fb8e2c3e096372978c39f and passed all 156 core checks. The rendered title-bar check verified the drag area and caption clearance at normal and narrow widths, with six tabs and selection changes. The Settings and dual-pane regressions also passed. Physical interaction with native caption buttons, Snap Layouts and the 150% desktop layout remains for local review. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48129615982)
+
+
+## SP-007 — Grouped pane commands
+
+The pane command bar now starts on the left and groups New folder, Cut/Copy/Paste, Rename/Delete, and Sort/View. WinUI moves groups into the More menu when the pane narrows, starting with Sort/View. Sort and View use the owning pane’s current state when opened. The folder background context menu offers View as a submenu, including when the toolbar button is in overflow. This PC keeps its drive cards and offers Compact spacing from View. File actions and folder view choices appear only in folder listings.
+
+The user reported SP-001 working in local use. SP-021 address bar, SP-003 active-pane indication, SP-004 Details columns, and SP-022 hidden/system visibility are the remaining Pass 1 proposals.
+
+Desktop checks: use two folders with different view and sort choices. Open the View and Sort menus in each pane, resize until More appears, and reopen both from overflow. Check the folder background View submenu at narrow width and This PC’s Compact spacing. Check pointer and keyboard access at 150%.
+
+Windows CI built and launched `b1bce1394706ad3cd3a6e9ed339047e92d3025f4` and passed all 156 core checks. The rendered command bar check verified left alignment and group separators, Sort/View in overflow with New folder still visible at 220 logical pixels, and Compact spacing on This PC. Pointer and keyboard use from the More menu at 150% remain desktop checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48172670614)
+
+## SP-021 — Editable breadcrumb address field
+
+Desktop acceptance at 150%: click blank space and the current breadcrumb to edit, then use Ctrl+L, Enter, Escape, and click outside. In a narrow dual-pane layout, open the breadcrumb overflow, choose a hidden ancestor, and confirm that only the owning pane navigates. Try entering an unavailable path and confirm the existing error and current listing.
+
+Windows CI built and launched `e42e1ddecd75500892e8a2bf7bdaa008f5dd20dd`, passed all 156 core checks, and passed the rendered address bar check at 260 logical pixels. It verified the click target beside the breadcrumbs, full-path selection and draft re-selection, cancel and submit behavior, and ancestor navigation through pane history. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48193492525)
+
+Local verification used `dotnet restore` with the local package cache, Visual Studio 2022 MSBuild Debug x64, and `dotnet run --project tests/SectorSystem.CoreChecks --no-restore`. The local WinUI build and all 156 checks passed. The desktop gestures above remain for acceptance.
+
+### SP-021 address editor accent
+
+The address editor uses Sector’s shared accent brush for focus and text selection. The rendered smoke check verifies the focused TextBox border and selection brush after a custom accent is applied to an existing pane.
+
+For desktop acceptance, select a custom accent, click the address field, and check both the underline and text selection. Repeat with Ctrl+L in either pane.
+
+Windows CI built and launched `34554ebfc6827751467969e2440ba08d0eeac06b`, passed 156 core checks, and verified that the address editor’s focused border and text selection brush matched the configured accent. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48203147976)
+
+Visual Studio 2022 MSBuild Debug x64 and all 156 core checks also passed locally.
+
+## SP-003 — Active pane and toolbar alignment
+
+For desktop acceptance at 150%, open This PC and a folder side by side. Click file items, blank space and each sidebar, then Tab between controls. Confirm the accent and status change sides and Ctrl+L edits the active address. Drag the divider and start editing an address to check toolbar alignment. Close and reopen the right pane.
+
+Windows CI built and launched `c11cf0891cc9d76e0e4cda5e56ba5ffe85d628c5` and passed all 156 core checks. The rendered smoke verified matching navigation and command rows across This PC and a folder, including while editing a narrow pane. It also verified real keyboard focus transitions, the active accent and status, the Ctrl+L handler, and the return to single-pane mode. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48204617936)
+
+Local Visual Studio 2022 MSBuild Debug x64 and all 156 core checks passed. Direct pointer input and the user's 150% display layout remain desktop checks.
+
+## SP-004 — Details columns
+
+Desktop acceptance at 150%: use a folder with both files and folders. Resize each column and double-click a resize target to fit it. Drag headers before and after adjacent and distant columns, and use Shift+F10 on a focused header to open its menu. Hide a column, reopen Sector, and show it again to confirm the original width. Check alignment while horizontally scrolling a narrow Details pane.
+
+Windows CI built and launched `a123ce93717796e22b7d338922a5733d71396474` and passed all 160 core checks. The rendered smoke checked the wider resize targets, fit calculation, row/header alignment after reorder and hide, right-aligned sizes, and the updated sort indicator. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48206766948)
+
+Local Visual Studio 2022 MSBuild Debug x64 compilation and all 160 core checks passed. The Work sandbox launch smoke exited before its report with 0xC0000374 on both the new build and a rebuild of the preceding feature branch source. Windows CI completed the launch and UI checks. Physical drag, double-click and narrow horizontal scrolling remain desktop checks.
+
+## SP-022 — Hidden and protected system items
+
+Desktop acceptance at 150%: use a disposable folder with normal, Hidden, System, and Hidden-plus-System entries. Open it in both panes and apply each visibility combination from Settings → Folder views. Check the warning before Apply, cancel a draft, use Restore defaults, restart, and open an existing AppData shortcut with both options off.
+
+Windows CI built and launched `94cc468dbb03585656ac95adc7bad127baa00b11`, passed all 174 core checks, and verified the separate checkboxes and protected-item warning in the Settings window. Tests cover the four attribute combinations, two panes, hidden shortcuts, pending navigation, and saved preferences. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48228344413)
+
+Local Visual Studio 2022 MSBuild Debug x64 compilation and all 174 core checks also passed. Desktop acceptance is pending.
+
+## SP-002 — Sidebar sizing and folder trees
+
+Desktop acceptance at 150%: resize each sidebar with mouse and keyboard, collapse either to icons, expand groups, and open a folder branch. Switch tabs and return, restart Sector, check drive labels and both pane selections, and try a file drop onto a sidebar folder.
+
+Windows CI built and launched `5b4e85ae411f2d23146aaa40c31758e8b2c54bff`, passed all 179 core checks, and verified independent sidebar widths, icon mode restoring the expanded width, lazy folder loading, group collapse and selection restoration. The existing dual-pane, divider and title-bar smoke checks also passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48231216151)
+
+The Work environment disconnected before local verification could finish. Mouse resizing, physical file drops into the sidebar, and visual acceptance at 150% remain desktop checks.
+
+### SP-002 sidebar icon recycling fix
+
+Repeatedly collapse and reopen Quick access and Drives on the desktop. Confirm the rendered icons still match This PC, shortcut and drive rows in both label and tree modes.
+
+Windows CI built and launched `ddd05cccbc0b8c96d32f7fe95e6ba358e8898a48` and passed all 179 core checks. The render check verified matching icon inputs and a visible image source for This PC, a PNG shortcut and a drive before and after repeated Quick access and Drives collapse and reopen cycles. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48234668175)
+
+The local WinUI Debug x64 build also compiled. The user’s reported desktop configuration remains to be retested after update.
+
+## SP-008 — Spacing presets
+
+Desktop acceptance at 150%: switch among the three presets in a narrow dual-pane layout, with Small icons, List, Details and Content views. Inspect text and icons for clipping, open the command overflow and address field, and verify both sidebars follow. Check that Settings draft changes take effect on Apply and the choice survives restart.
+
+Windows CI built and launched `134299f37bc73cdeec5930f52584608e1beb4261` and passed all 186 core checks. The rendered checks verified the three presets in a 400-DIP pane, including Small icons, List, Details, the navigation and command toolbars, the sidebar and the Settings selector. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48238996588)
+
+Local Visual Studio 2022 MSBuild Debug x64 and all 186 core checks passed. The local test window reported 120 DPI (125%) and did not complete its smoke run. The 150% desktop check remains pending.
+
+## Pass 2 — Accent, icon views and status bar
+
+- In Settings → Appearance, try an accent preset and a custom accent in both Light and Dark. Tab through controls. Compare selection, focus rings, disabled commands, the address field and the icon-size slider. Toggle rounded selection and alternating Details rows. Check the draft preview, Apply, Cancel and restart.
+- Open a folder with long filenames and portrait and landscape photos. Hover a clipped name and compare Small through Extra large. Use Ctrl+wheel and the slider. Enter another folder and revisit the first after restarting Sector.
+- At 150% display scale, narrow a dual-pane window and switch focus between panes. Try Details, List and Icons. Confirm the active side, item and selection counts, selected size and operation message remain available. Confirm the folder shortcuts are disabled on This PC.
+
+Windows CI built and launched `be13589326a1ef574a0bea24f635034fffd8b0eb`, passed all 193 core checks and completed rendered UI and window persistence checks. The render checks exercised icon sizing, full filename tooltips, rounded selection, alternating Details rows, and status view controls for active panes and narrow layouts. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48241471364)
+
+Local Visual Studio 2022 MSBuild Debug x64 compilation also passed. Automatic review blocked the separate local core-check command because of a Visual Studio telemetry connection. The CI workflow ran `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` with the CLI telemetry opt-out.
+
+Desktop acceptance at 150% remains pending.
+
+## Sidebar toolbar
+
+- Check Dual pane and Settings beside Show folder tree at Compact, Standard and Comfortable. Resize the main sidebar to minimum width and collapse it to the icon rail. Verify the buttons remain accessible and the right sidebar has its own tree control.
+- Toggle dual pane with a tab selected, then switch between tabs with different layouts. Check that focusing Settings leaves the pane selection intact and that Ctrl+comma opens Settings. Drag the window using the blank part of the title strip.
+- Right-click a file and a folder to confirm the existing full Shell menu opens.
+
+Windows CI built and launched `ae288228935a534090e5fe39515175eb541b2f72`, passed all 193 core checks, and verified window controls fit the expanded sidebar and icon rail. The dual-pane, Settings window and title bar smoke checks also passed. The local Debug x64 build compiled. Desktop acceptance is pending. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48243758324)
+
+## Desktop stabilization
+
+- Select two disposable files in one folder. Right-click either selected file and press Escape. Confirm both remain selected. Open the native menu again, choose Copy, and check a paste into an empty test folder yields both files. Right-click an unselected row and confirm the selection switches to that row.
+- Leave the pointer away from the selection, move keyboard focus to a visible file, and use Shift+F10. Verify the native menu opens beside the focused row. Press F5 after changing or removing one selected fixture outside Sector; the remaining file should stay selected with current metadata.
+- Open the right pane from single-pane mode. Check New folder aligns with the navigation area in each pane the first time, then narrow either pane and check Sort and View remain available through overflow. Check About Sector shows `0.1.0-preview.1` from the running assembly.
+
+Windows CI built and launched `eb26e8b`, passed all 195 core checks, and passed the rendered UI, Settings, title bar, and window persistence checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48250797610)
+
+The rendered regression narrows the pane so its command row is 220 DIPs. It verifies More with Sort and View in overflow, inline View when switching to This PC, and restored folder overflow on Back. The suite also checks the keyboard menu anchor, the selected-item set, refreshed selection metadata, and the version in About.
+
+The local Debug x64 build and all 195 core checks passed. The scripted local UI run on `53d0aa3` detected a window, then exited in Microsoft.UI.Xaml.dll with `0xC000027B` before reporting results. A separate interactive desktop session at 125% and a 2560 × 1540 work area verified two-file selection through right-click and Escape, Shift+F10 placement away from the pointer, F5 retaining selection, initial New folder alignment, narrow More, and the About version. The rebuilt `4c1abbc` preview passed the live narrow folder-to-This PC transition and the return to folder overflow. Desktop acceptance at 150% and on a 32:9 display remains open.
+
+## VER-001–VER-006 — 0.4.0 build identity
+
+- `./scripts/Verify.ps1` checks the WinUI build, all core regressions, the Windows EXE and DLL file and product versions, and the managed assembly version. It compares the embedded commit and dirty marker with Git. CI requires a clean build matching the checked-out SHA. `-Launch -CloseAfterSmokeTest` also verifies the rendered About details and the existing window, Settings, and browser checks.
+- Local Debug x64 builds passed all 195 core checks. The application and managed assembly reported file/assembly version `0.4.0.0`, and the EXE and DLL Product Version matched the Git revision and dirty state. Repeated local builds on the same revision produced different dirty build IDs.
+- The initial versioned manifest was applied after the Windows App SDK registration merge, which caused a WinUI startup failure. Generating it before the merge restored the native registrations. The corrected build launched and displayed the logo and all build fields. Copy build information placed the exact Product Version and About fields on the Windows clipboard.
+- For acceptance, run `./scripts/Verify.ps1 -Launch` in a clean checkout. Compare About, the clipboard report, the EXE Properties → Details tab, and the verification output. Confirm the full Git SHA and the expected channel. Complete the outstanding desktop checks at 150% and 32:9, then obtain explicit approval before tagging `v0.4.0`.
+
+Windows CI built `42a5389a42b603baef5da7cc7ddafc0564c5c751` from a clean checkout and verified Product Version `0.4.0+42a5389a42b603baef5da7cc7ddafc0564c5c751` and Windows File Version `0.4.0.0`. All 195 core checks, launch, rendered About and browser checks, and window persistence passed. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48253449244)
+
+A separate clean local checkout produced the same identity and passed all 195 checks. The scripted launch locally exited with `0xC0000374`. Opening that same executable directly on the desktop succeeded, and About showed the clean Git commit and Release channel. The copied report matched every displayed field and the EXE metadata. The clean build identity differs from the earlier dirty build on `f92d822`.
+
+## 0.5.0-dev.1 — Tab workflows
+
+- Open two tabs with different pane locations and give them optional names. Drag either header in both directions, then use Move tab left and Move tab right from the tab menu. Confirm selection and pane state survive.
+- Duplicate a dual-pane tab with the right pane active. Check both locations and views, then navigate the duplicate and reset its name. Confirm the original stays in place with its own name and paths.
+- Open the tab menu with right-click and Shift+F10. Check Close tabs to the right, Close other tabs, and closing the last tab. Confirm that a location icon follows active-pane changes and that the title strip still leaves room for native captions.
+- The Windows Debug x64 build and 195 core checks passed locally. The rendered Windows suite also exercises the duplicate, move, close-to-right, and close-others paths. Windows CI passed for the first iteration. The subsequent desktop drag and icon fixes are verified below. [Initial Windows run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48256017170)
+
+### 0.5.0-dev.2 — Header drop
+
+On the Windows desktop, dragging a folder tab left and back right changed the order while keeping the folder open and selected. WinUI's default drag lifted the tab but returned it to its previous slot on this desktop. The updated implementation uses captured pointer input on the tab header. The rendered suite exercises the same drop destination calculation.
+
+### 0.5.0-dev.3 — Icons after reorder
+
+Keep the selected tab in the collection during a move. Verify ordinary blue folder artwork remains visible in its pane and the reattached neighbor retains its location icon.
+
+Windows CI verified the clean 0.5.0-dev.3 build at `348fe5e`. All 195 core checks passed, along with launch, the rendered tab and title-bar checks, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48257290930)
+
+On the desktop, mouse drag changed the order while keeping the selected folder and blue artwork visible. The neighboring This PC icon returned after its header was reattached. Right-click and Shift+F10 opened the tab menu. Duplicate and Rename kept the source intact. Close tabs to the right kept its target open, and Ctrl+W on the last tab opened a fresh tab. The 150% and 32:9 checks remain open.
+
+## 0.5.0-dev.4 — Middle-click folder tabs
+
+Middle-click folders in icons, Details, and both sidebars, including a folder tree child. Confirm the current tab keeps its selection and active pane, then select the new tab and verify its location. Middle-click a file and blank space and confirm the tab count stays the same. Try an unavailable shortcut and confirm the selected tab remains open with an error. The rendered Windows suite verifies successful and failed background opens without switching away from the selected tab.
+
+On the local Windows desktop, icon-view folders in both panes, both sidebar drive shortcuts, and a right-pane drive card opened background tabs. The original tab and active pane remained in place. Middle-clicking a file opened no tab. The Debug x64 build and all 195 core checks passed. Windows CI passed for the clean 0.5.0-dev.4 build at `8f08971`, including all 195 core checks, launch, the rendered tab tests, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48258847181)
+
+## 0.5.0-dev.5 — Recursive pane search
+
+- In a folder with nested files, start search with Ctrl+F and Enter. Use a differently capitalized name and verify matching files and folders show their paths in the same pane. Check the other pane remains unchanged.
+- Stop a running search, submit a different query, then use Back and confirm the original listing and history return. Open a folder result and check normal navigation resumes.
+- Verify that hidden and protected item preferences apply to results and traversal, and that unavailable or linked subfolders are skipped.
+- The local Windows build passed all 202 core checks. On the desktop, Ctrl+F found a nested filename in a narrow dual-pane session, the other pane remained at This PC, and the Back button restored the original folder. Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 202 core checks, launch, rendered search and window checks, and placement persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071)
+
+## v0.5.7 release verification
+
+Windows CI runs the build identity check, the core checks, and launch, rendered UI, and window persistence smoke tests against the exact main commit before the checkpoint tag is created. The hardware-specific 150% DPI and 32:9 desktop checks remain open. The prior v0.4.0 checkpoint remains available for rollback.
+
+## 0.5.0-dev.7 — Pane transfers and This PC layouts
+
+- In dual-pane mode, open distinct folders with disposable files. Use Other pane in the source pane's command bar to copy a multi-selection, including a filename collision. Verify the original and incoming files are retained. Move a file back from the other pane and verify both listings refresh.
+- Verify both commands are unavailable for the same folder or This PC and are absent in single-pane mode.
+- In This PC, use View > Drive layout to switch between Cards and Classic list. Verify the selected drive is retained, drive names and capacities wrap at narrow widths, and both panes follow the preference. Reopen Sector to confirm the chosen layout persists.
+- The core suite checks preference round-tripping and preservation when an unrelated Settings draft is saved. The rendered Windows smoke suite exercises the actual pane pair and native file transfers, as well as drive layout and selection at a constrained width.
+
+The final local Windows build passed all 204 core checks. In the running desktop app, Other pane copied two selected test files to the right and moved one back to the left. Windows kept the existing file and renamed the incoming one. Both listings refreshed, and switching to single-pane mode hid the command. Classic list showed real drive labels and capacities, survived restart, and appeared in both panes. The desktop session was restored to Cards in single-pane mode.
+
+The first CI run compiled and passed 204 core checks, then hit a WinUI measure failure during rendered smoke. The follow-up kept the transfer entry in the command-bar template, with a flyout for the two operations. CI verified clean 0.5.0-dev.7 source at `f2d67f8`, including all 204 core checks, launch, rendered pane transfer and drive layout, and window persistence tests. The 150% DPI and 32:9 desktop acceptance checks remain open. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48428478055)

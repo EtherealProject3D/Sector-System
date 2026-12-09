@@ -1,0 +1,52 @@
+namespace SectorSystem.Models;
+public enum FolderLocationMode { FollowWindows, OriginalLocal, Custom }
+public sealed class KnownFolder : ObservableObject
+{
+    private string name = "";
+    private bool visible = true;
+    public string Name { get => name; set { if (Set(ref name, value)) Notify(nameof(VisibilityLabel)); } }
+    public Guid Id { get; set; }
+    public string LocalRelativePath { get; set; } = "";
+    private FolderLocationMode mode;
+    private string customPath = "";
+    private string iconPath = "";
+    public FolderLocationMode Mode
+    {
+        get => mode;
+        set { if (Set(ref mode, value)) Notify(nameof(ResolvedIconPath)); }
+    }
+    public string CustomPath
+    {
+        get => customPath;
+        set { if (Set(ref customPath, value)) Notify(nameof(ResolvedIconPath)); }
+    }
+    public bool Visible { get => visible; set => Set(ref visible, value); }
+    public bool IsCustomShortcut { get; set; }
+    public string IconPath { get => iconPath; set => Set(ref iconPath, value); }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string VisibilityLabel => "Show " + Name + " in sidebar";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ResolvedIconPath
+    {
+        get
+        {
+            try { return new Services.KnownFolderService().Resolve(this); }
+            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+            { return ""; }
+        }
+    }
+    public KnownFolder Clone() => new()
+    {
+        Name = Name, Id = Id, LocalRelativePath = LocalRelativePath, Mode = Mode,
+        CustomPath = CustomPath, Visible = Visible, IsCustomShortcut = IsCustomShortcut, IconPath = IconPath
+    };
+}
+public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind,
+    string Detail = "", double UsedPercent = 0, bool IsDrive = false, long? Bytes = null, DateTime? Modified = null)
+{
+    public FileAttributes Attributes { get; init; }
+    public string IconGlyph => IsDrive ? "\uEDA2" : IsDirectory ? "\uE8B7" : "\uE8A5";
+    public bool HasDetail => Detail.Length > 0;
+    public string SizeText => Bytes is null ? "" : $"{Math.Ceiling(Bytes.Value / 1024d):N0} KB";
+    public string ModifiedText => Modified?.ToString("g") ?? "";
+}
