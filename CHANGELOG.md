@@ -179,3 +179,9 @@ Windows CI built and launched `34554ebfc6827751467969e2440ba08d0eeac06b`, passed
 Dual-pane mode marks the pane that receives shortcuts with a short line in the selected accent color beneath its navigation toolbar. Keyboard focus and pointer presses in a pane or its sidebar update command ownership. The status bar follows the same state. Both panes use matching toolbar sizing, including when one shows This PC and the other shows a folder. Closing the right pane returns command ownership to the left and hides the dual-pane markers.
 
 Windows compilation, launch and all 156 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48204617936)
+
+## SP-004 — Details columns
+
+Details headers use thin dividers and wider resize targets. A selected-accent arrow indicates sort direction, and file sizes align on the right. Drag a column header to reorder it or right-click a header to move columns and show or hide Date modified, Type and Size. Name stays available. Widths follow each column when it moves or is hidden. Layout settings apply across Details panes and survive restart.
+
+Windows compilation, launch and all 160 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48206766948)

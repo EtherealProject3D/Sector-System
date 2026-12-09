@@ -350,3 +350,11 @@ For desktop acceptance at 150%, open This PC and a folder side by side. Click fi
 Windows CI built and launched `c11cf0891cc9d76e0e4cda5e56ba5ffe85d628c5` and passed all 156 core checks. The rendered smoke verified matching navigation and command rows across This PC and a folder, including while editing a narrow pane. It also verified real keyboard focus transitions, the active accent and status, the Ctrl+L handler, and the return to single-pane mode. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48204617936)
 
 Local Visual Studio 2022 MSBuild Debug x64 and all 156 core checks passed. Direct pointer input and the user's 150% display layout remain desktop checks.
+
+## SP-004 — Details columns
+
+Desktop acceptance at 150%: use a folder with both files and folders. Resize each column and double-click a resize target to fit it. Drag headers before and after adjacent and distant columns, and use Shift+F10 on a focused header to open its menu. Hide a column, reopen Sector, and show it again to confirm the original width. Check alignment while horizontally scrolling a narrow Details pane.
+
+Windows CI built and launched `a123ce93717796e22b7d338922a5733d71396474` and passed all 160 core checks. The rendered smoke checked the wider resize targets, fit calculation, row/header alignment after reorder and hide, right-aligned sizes, and the updated sort indicator. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48206766948)
+
+Local Visual Studio 2022 MSBuild Debug x64 compilation and all 160 core checks passed. The Work sandbox launch smoke exited before its report with 0xC0000374 on both the new build and a rebuild of the preceding feature branch source. Windows CI completed the launch and UI checks. Physical drag, double-click and narrow horizontal scrolling remain desktop checks.
