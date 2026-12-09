@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.7 — Stable checkpoint
+
+- Checkpoints the Pass 3 tab actions and reordering, background folder tabs via middle click, recursive pane search, and copy or move to the other pane.
+- Adds the persistent Cards and Classic list options for This PC. Includes the native command bar and drive layout fixes verified in the Pass 3 Windows build.
+
 ## 0.5.0-dev.7 — Pane transfers and drive layouts
 
 - Copy or move selected files and folders to the other pane from Other pane in the source pane's command bar. Windows handles the operation, progress, and collisions. Both listings refresh afterward.

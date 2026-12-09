@@ -466,6 +466,10 @@ On the local Windows desktop, icon-view folders in both panes, both sidebar driv
 - Verify that hidden and protected item preferences apply to results and traversal, and that unavailable or linked subfolders are skipped.
 - The local Windows build passed all 202 core checks. On the desktop, Ctrl+F found a nested filename in a narrow dual-pane session, the other pane remained at This PC, and the Back button restored the original folder. Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 202 core checks, launch, rendered search and window checks, and placement persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071)
 
+## v0.5.7 release verification
+
+Windows CI runs the build identity check, the core checks, and launch, rendered UI, and window persistence smoke tests against the exact main commit before the checkpoint tag is created. The hardware-specific 150% DPI and 32:9 desktop checks remain open. The prior v0.4.0 checkpoint remains available for rollback.
+
 ## 0.5.0-dev.7 — Pane transfers and This PC layouts
 
 - In dual-pane mode, open distinct folders with disposable files. Use Other pane in the source pane's command bar to copy a multi-selection, including a filename collision. Verify the original and incoming files are retained. Move a file back from the other pane and verify both listings refresh.
