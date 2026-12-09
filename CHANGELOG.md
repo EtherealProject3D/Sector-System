@@ -185,3 +185,9 @@ Windows compilation, launch and all 156 core checks passed. [Windows verificatio
 Details headers use thin dividers and wider resize targets. A selected-accent arrow indicates sort direction, and file sizes align on the right. Drag a column header to reorder it or right-click a header to move columns and show or hide Date modified, Type and Size. Name stays available. Widths follow each column when it moves or is hidden. Layout settings apply across Details panes and survive restart.
 
 Windows compilation, launch and all 160 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48206766948)
+
+## SP-022 — Hidden and protected system items
+
+Settings → Folder views offers Show hidden items and Show protected system items, both off by default. Items with the System attribute follow the protected setting, including items also marked Hidden. Items marked only Hidden follow the ordinary hidden setting. Legacy junctions follow their own attributes. Sector updates open folder listings when the preferences are applied and saves the preferences locally. Addresses, history, and configured shortcuts to hidden folders such as AppData work as before.
+
+Windows compilation, launch and all 174 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48228344413)

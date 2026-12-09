@@ -72,3 +72,7 @@ No original paths are moved or rewritten by the application. Original Local is a
 - D-043: The user approved one separate, resizable, non-modal Settings window with independent placement, category navigation, Apply/OK/Cancel, appearance preview rollback, and a two-column shortcut editor. Implementation starts on “sector it.” The remaining SP items are roadmap proposals.
 
 - D-044: Integrate the browser's existing TabView into the native title bar. Let Windows own dragging in the dedicated blank area and retain native caption buttons and window management. Keep one Sector brand and a distinct selected-tab accent.
+
+## SP-022 — Hidden and protected system items
+
+Sector uses separate listing preferences for Hidden and System attributes. System takes precedence when both attributes are present. Reparse points follow the attributes returned for the entry itself. Filtering applies to folder contents and preserves direct navigation.

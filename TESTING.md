@@ -358,3 +358,11 @@ Desktop acceptance at 150%: use a folder with both files and folders. Resize eac
 Windows CI built and launched `a123ce93717796e22b7d338922a5733d71396474` and passed all 160 core checks. The rendered smoke checked the wider resize targets, fit calculation, row/header alignment after reorder and hide, right-aligned sizes, and the updated sort indicator. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48206766948)
 
 Local Visual Studio 2022 MSBuild Debug x64 compilation and all 160 core checks passed. The Work sandbox launch smoke exited before its report with 0xC0000374 on both the new build and a rebuild of the preceding feature branch source. Windows CI completed the launch and UI checks. Physical drag, double-click and narrow horizontal scrolling remain desktop checks.
+
+## SP-022 — Hidden and protected system items
+
+Desktop acceptance at 150%: use a disposable folder with normal, Hidden, System, and Hidden-plus-System entries. Open it in both panes and apply each visibility combination from Settings → Folder views. Check the warning before Apply, cancel a draft, use Restore defaults, restart, and open an existing AppData shortcut with both options off.
+
+Windows CI built and launched `94cc468dbb03585656ac95adc7bad127baa00b11`, passed all 174 core checks, and verified the separate checkboxes and protected-item warning in the Settings window. Tests cover the four attribute combinations, two panes, hidden shortcuts, pending navigation, and saved preferences. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48228344413)
+
+Local Visual Studio 2022 MSBuild Debug x64 compilation and all 174 core checks also passed. Desktop acceptance is pending.

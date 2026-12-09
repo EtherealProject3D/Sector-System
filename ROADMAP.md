@@ -84,7 +84,7 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 | SP-021 | Define the address field boundary, click blank space to edit, handle long paths, preserve ancestor crumbs and Ctrl+L/Enter/Escape | **Implemented on the feature branch.** The bordered field replaces the pencil with a clickable edit area. Long labels trim and earlier folders stay available through breadcrumb overflow. See TESTING.md. |
 | SP-003 | Add a subtle active-pane accent and align pane toolbar heights | **Implemented on the feature branch.** The accent follows shortcut ownership and the browser toolbars share sizing. See TESTING.md for desktop checks. |
 | SP-004 | Subtle column separators with wider hit targets, aligned readable rows, numeric size alignment, clear sort indicators, reordering and header visibility menu | **Implemented on the feature branch.** Widths follow stable column IDs. Column order and visibility persist, and older width preferences carry forward. See TESTING.md. |
-| SP-022 | Separate visibility for hidden and protected operating system files, both off by default, with a warning for protected files | Filter folder listings consistently in both panes. Keep explicitly configured hidden paths such as AppData navigable. Confirm how to classify legacy junctions by attributes and never modify listed files. |
+| SP-022 | Separate visibility for hidden and protected operating system files, both off by default, with a warning for protected files | **Implemented on the feature branch.** Folder views settings apply across open listings. The System attribute takes precedence over Hidden, and explicit folder shortcuts still open. See TESTING.md. |
 
 ### Pass 2 — Customization and visual refinement
 
