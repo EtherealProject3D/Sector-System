@@ -1,0 +1,42 @@
+<Project>
+  <Target Name="SetSectorBuildIdentity" BeforeTargets="GetAssemblyAttributes"
+          DependsOnTargets="GetAssemblyVersion;InitializeSourceControlInformation" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Condition="'$(SourceRevisionId)' != ''" Command="git --no-optional-locks status --porcelain --untracked-files=normal"
+          WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" EchoOff="true"
+          StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" ItemName="_SectorWorkingTreeChanges" />
+    </Exec>
+    <PropertyGroup>
+      <_SectorBuildState>clean</_SectorBuildState>
+      <_SectorBuildState Condition="'@(_SectorWorkingTreeChanges)' != ''">dirty</_SectorBuildState>
+      <_SectorBuildState Condition="'$(SourceRevisionId)' == ''">unversioned</_SectorBuildState>
+      <_SectorBuildCommit Condition="'$(SourceRevisionId)' != ''">$(SourceRevisionId)</_SectorBuildCommit>
+      <_SectorBuildCommit Condition="'$(SourceRevisionId)' == ''">unknown</_SectorBuildCommit>
+      <_SectorBuildSuffix Condition="'$(_SectorBuildState)' != 'clean'">.$(_SectorBuildState).$([System.Guid]::NewGuid().ToString('N'))</_SectorBuildSuffix>
+      <InformationalVersion>$(Version)+$(_SectorBuildCommit)$(_SectorBuildSuffix)</InformationalVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyMetadata Include="ApplicationVersion" Value="$(Version)" />
+      <AssemblyMetadata Include="BuildCommit" Value="$(_SectorBuildCommit)" />
+      <AssemblyMetadata Include="BuildState" Value="$(_SectorBuildState)" />
+      <AssemblyMetadata Include="Architecture" Value="$(PlatformTarget)" />
+      <AssemblyMetadata Include="Tagline" Value="$(SectorTagline)" />
+    </ItemGroup>
+    <Message Importance="High" Text="Sector System $(InformationalVersion) ($(PlatformTarget), $(_SectorBuildState))" />
+  </Target>
+
+  <!-- Supply the versioned input before Windows App SDK merges its WinRT registrations. -->
+  <Target Name="GenerateSectorNativeManifest" BeforeTargets="GetNewAppManifestValues"
+          DependsOnTargets="PrepareForBuild;GetAssemblyVersion" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <ApplicationManifest>$(IntermediateOutputPath)SectorSystem.manifest</ApplicationManifest>
+      <_SectorManifestTemplate>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/app.manifest'))</_SectorManifestTemplate>
+      <_SectorManifestText>$(_SectorManifestTemplate.Replace('@AssemblyVersion@', '$(AssemblyVersion)'))</_SectorManifestText>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(ApplicationManifest)" Lines="$([MSBuild]::Escape('$(_SectorManifestText)'))"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <ItemGroup>
+      <FileWrites Include="$(ApplicationManifest)" />
+    </ItemGroup>
+  </Target>
+</Project>

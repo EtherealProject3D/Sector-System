@@ -1,0 +1,83 @@
+# Decisions
+
+| ID | Decision | Source/status |
+|---|---|---|
+| D-001 | Sector System is standalone and does not replace or modify Windows Explorer | User-approved |
+| D-002 | C#, WinUI 3, Windows App SDK, XAML, MVVM; Windows 11 x64; Shell/Win32/COM where needed | User-approved |
+| D-003 | main stable; dev integration; feature branches for changes | User-approved |
+| D-004 | Tabs own independent pane state, with single-pane or dual-pane browsing; at most two panes | User-approved |
+| D-005 | Each Known Folder has independent visibility, ordering and display name; list extensible to Screenshots and AppData | User-approved |
+| D-006 | Default Known Folder paths follow Windows resolution; optional Original Local or Custom path affects Sector only | User-approved |
+| D-007 | No registry redirection, forced OneDrive changes, administrator requirement, telemetry or browsing-history persistence | Recovered planning constraint |
+| D-008 | Preserve original Logo directory assets | User-approved |
+| D-009 | Initial app is unpackaged and uses native Windows 11 controls/themes | Recovered planning approval |
+| D-010 | Pin SDK/package versions for reproducibility; Windows App SDK 1.6.250205002 is an initial implementation pin, not a claim of latest support | Implementation choice; validate/update before release |
+| D-012 | Back/Forward browsing history lives only in each pane's memory and is discarded on close; never persist visited folders | Approved navigation scope, preserving D-007 |
+| D-013 | Workspace source changes and Windows CI may proceed during migration; local app build/launch and D: setup wait for maintenance | Explicit user authorization |
+| D-011 | Startup defaults to This PC; choose This PC or an explicit custom folder, also used for new tabs. Unavailable custom folders fall back to This PC with a warning | Supersedes initial profile-folder scaffold; approved FM-003 implementation |
+| D-014 | Persist normal screen bounds, monitor work area, DPI and maximized choice; clamp and scale restoration to an available monitor; never reopen minimized | Approved FM-007 scope |
+| D-015 | Window memory can be disabled; startup config does not restore visited folders, history or workspace tabs | Preserves D-007 |
+
+| D-016 | Sidebar editing uses detached drafts; Cancel discards all edits and failed persistence restores the live folder list | Approved customization scope |
+| D-017 | Custom shortcut removal changes configuration only; Windows Known Folders stay in the catalog and can be hidden. Follow Windows resets only location mode/path, preserving name/order/visibility | Approved customization scope and independent settings constraint |
+| D-018 | Syntactically valid absolute paths can remain saved while unavailable; resolve Windows folder metadata without directory verification and report access failures when opening | Missing/disconnected-location support |
+
+No original paths are moved or rewritten by the application. Original Local is a computed profile-relative path and does not assert that the directory exists. Missing or inaccessible folders produce navigation errors. No file mutation operations were included in the initial foundation. The later explicit Explorer-interaction request adds user-selected native Shell commands and guarded rename; see D-031.
+
+
+## 2026-12-07 — screenshot-driven UI direction
+- D-019: This PC shows drives only. Known Folders and custom folder shortcuts live in the left quick-access sidebar; do not duplicate them in the main This PC view. Explicit user correction supersedes the earlier dashboard design.
+- D-020: Use the installed Windows Shell's actual folder/drive/file-association icons for familiarity with Explorer. Keep Sector's approved logo for its application identity. Fall back gracefully when a provider supplies no icon; do not redistribute Explorer asset files or change system associations.
+- D-021: Reduce duplicate chrome: one navigation/address row per pane; new-tab, dual-pane and settings controls in the tab strip; settings dialogs accessed through a menu. Preserve independent pane state and visible error behavior.
+
+
+## 2026-12-07 — customization approval
+- D-022: Add distinct sidebar groups and visible pane/navigation boundaries. Folder visibility applies only to the sidebar, never the drives-only This PC view.
+- D-023: Each Known Folder/custom shortcut may use a Sector-only PNG/JPEG/BMP/ICO icon override. Reset restores the app/default Shell policy; the original folder, desktop.ini, registry and Explorer icons are unchanged.
+- D-024: Offer the approved Sector blue artwork for ordinary generic folders, retaining special Windows/provider icons and explicit custom overrides. Keep a native-folder option.
+- D-025: Crop transparent padding only in derived brand assets, preserving source aspect ratio and original Logo bytes.
+- D-026: Offer persistent System/Light/Dark and accent/window/sidebar/text colors, with reset, detached drafts, validation and save-failure rollback. Do not modify Windows colors.
+- D-027: Add an optional photo icon-grid view with asynchronous local previews, bounded transient caching, stale-result guards and icon fallback. Do not hydrate offline/recall-only cloud placeholders. File-content opening/editing remains a later milestone.
+
+
+## 2026-12-07 — Explorer familiarity direction
+- D-028: Replace raw color-entry rows/separate role picker with one color swatch per role and an attached picker; retain draft isolation, reset and save validation.
+- D-029: Request Windows/provider icon artwork at view/DPI size. Do not enlarge a 32px icon when a higher-resolution Shell image is available; retain fallback and acknowledge source-resolution limits.
+- D-030: Support the familiar eight Windows view names/layouts independently per pane; persist only the default view for new panes. Photo-preview preference is independent of layout.
+- D-031: Provide actual classic Windows Shell item menus, safe same-parent/no-overwrite rename, and Explorer-style single-click selection/double-click or Enter opening. Native commands execute only on explicit user selection; automated menu tests must not invoke commands. This expands the original browse-only foundation scope.
+- D-032: Use Windows' native Change Icon dialog for resource-library choices and keep a custom-image option. Windows icon libraries are referenced locally, not copied into the repository; system associations and Explorer icons remain unchanged.
+
+
+## 2026-12-07 — sidebar options and transfers
+- D-033: Use named navigation symbols instead of fragile private-use character literals; make drive track/indicator resources 10px tall.
+- D-034: Sidebar context menus edit the selected Sector shortcut, including icons, label/location/visibility/order via its options dialog. Hide/remove-custom never deletes files. Keep fixed anchors and Windows mappings unchanged.
+- D-035: Implement filesystem drag/drop using Windows StorageItems and IFileOperation. Ctrl copies, Shift moves; default follows volume boundaries. Existing destinations are preserved through keep-both incoming naming. Record native undo for user operations; quiet tests must not modify the user's undo history.
+- D-036: Preflight the full transfer selection before changes, reject recursive/overlapping/root transfers and decline reparse/offline/recall trees rather than blindly traversing or hydrating them. Native cancellation may be partial; do not advertise atomic rollback.
+
+
+## 2026-12-07 - UI feedback follow-up
+- D-037: Apply Sector accent to native checked/hover/pressed toggle and checkbox resources at application scope so popup dialogs share the palette. Keep disabled states native and choose contrasting on-accent text/glyphs.
+- D-038: Dual panes each expose a sidebar. Configuration remains shared; selections and navigation targets are independent. Hiding the right side preserves its controls/history.
+- D-039: Pointer-triggered XAML context menus use event coordinates relative to their target; keyboard requests retain anchored placement. Hide accelerator tooltips on the root while preserving keyboard commands.
+
+
+- D-040: Use a per-tab draggable divider with a 12-DIP center snap, double-click/Home reset and keyboard resize. Center includes the outer left sidebar so complete browsing panes balance visually. Keep ratio in memory across toggles/resizes; do not introduce saved workspace/history. Stretch content to full height and match sidebar widths.
+
+
+- D-041: Explicitly chosen per-folder item layouts persist by normalized full path and override a separately configurable default. Default starts at Medium icons; the prior implicit last-used global view is superseded. Only chosen view preferences add folder paths to settings; ordinary navigation/history/tabs remain unpersisted. Apply preferences only on successful destination changes and preserve them across unrelated saves.
+- D-042: Override the pinned native TabView's top alignment at the control itself. Layout checks must compare pane/sidebar height to the actual window viewport, rather than only to nested parents.
+
+- File actions apply to the pane that owns the command bar. Paste uses the existing transfer engine and preserves both files on a name collision. Delete uses Windows recycling and explicit confirmation. Breadcrumbs reuse normal navigation history. Sidebar narrowing and command overflow preserve browsing space.
+
+- D-043: The user approved one separate, resizable, non-modal Settings window with independent placement, category navigation, Apply/OK/Cancel, appearance preview rollback, and a two-column shortcut editor. Implementation starts on “sector it.” The remaining SP items are roadmap proposals.
+
+- D-044: Integrate the browser's existing TabView into the native title bar. Let Windows own dragging in the dedicated blank area and retain native caption buttons and window management. Keep one Sector brand and a distinct selected-tab accent.
+
+## SP-022 — Hidden and protected system items
+
+Sector uses separate listing preferences for Hidden and System attributes. System takes precedence when both attributes are present. Reparse points follow the attributes returned for the entry itself. Filtering applies to folder contents and preserves direct navigation.
+
+## Version management
+
+- D-045 — The user approved 0.4.0 as the current version and MAJOR.MINOR.PATCH for future development, with numbered prerelease builds when needed. The earlier milestones are retrospective classifications. No historical release records or tags are created for them.
+- D-046 — Version.props is authoritative. Windows file and assembly versions use the numeric core. Product Version adds the source commit and a unique marker for each dirty or unversioned build. About Sector reads the compiled assembly metadata. Approval is required before tagging a milestone or promoting to main.

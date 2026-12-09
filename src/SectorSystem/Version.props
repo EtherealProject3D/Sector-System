@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.5.7</Version>
+    <Product>Sector System</Product>
+    <Company>EtherealProject3D</Company>
+    <SectorTagline>Your computer. Your control.</SectorTagline>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+</Project>
