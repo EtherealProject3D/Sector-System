@@ -92,6 +92,14 @@
         <AppBarSeparator DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="ViewButton" Icon="View" Label="View" DynamicOverflowOrder="1"/>
+        <AppBarButton x:Name="OtherPaneButton" Icon="Switch" Label="Other pane" Visibility="Collapsed" DynamicOverflowOrder="1">
+          <AppBarButton.Flyout>
+            <MenuFlyout>
+              <MenuFlyoutItem x:Name="CopyToOtherPane" Icon="Copy" Text="Copy to other pane"/>
+              <MenuFlyoutItem x:Name="MoveToOtherPane" Icon="Cut" Text="Move to other pane"/>
+            </MenuFlyout>
+          </AppBarButton.Flyout>
+        </AppBarButton>
       </local:FolderCommandBar>
       <CommandBar x:Name="DriveCommands" HorizontalAlignment="Left" Background="Transparent"
                   IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed" DefaultLabelPosition="Right"

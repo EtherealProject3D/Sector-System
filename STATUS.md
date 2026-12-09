@@ -288,6 +288,6 @@ Resume with `sync`, review any decisions from 01C, then wait for an approved sco
 
 ## 0.5.0-dev.7 — Pane transfers and This PC layouts
 
-SP-024 adds Copy to other pane and Move to other pane to the dual-pane command overflow. Transfers use the existing Windows operation, with collision handling, progress, and refresh of the open listings. SP-013 adds a persistent choice of Cards or Classic list under This PC > View > Drive layout. Both show the same drives and capacity information.
+SP-024 adds Copy to other pane and Move to other pane under Other pane in the dual-pane command bar. Transfers use the existing Windows operation, with collision handling, progress, and refresh of the open listings. SP-013 adds a persistent choice of Cards or Classic list under This PC > View > Drive layout. Both show the same drives and capacity information.
 
 The Windows smoke suite covers copy and move in both directions across the pair, a collision, an unavailable destination, the hidden pane, and the rendered drive layouts. Verification results are tracked in TESTING.md. Explorer menu preference inheritance, the 150% DPI and 32:9 desktop checks, and integration review remain open.

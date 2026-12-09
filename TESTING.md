@@ -468,7 +468,7 @@ On the local Windows desktop, icon-view folders in both panes, both sidebar driv
 
 ## 0.5.0-dev.7 — Pane transfers and This PC layouts
 
-- In dual-pane mode, open distinct folders with disposable files. Use the source pane's command overflow to copy a multi-selection, including a filename collision. Verify the original and incoming files are retained. Move a file back from the other pane and verify both listings refresh.
+- In dual-pane mode, open distinct folders with disposable files. Use Other pane in the source pane's command bar to copy a multi-selection, including a filename collision. Verify the original and incoming files are retained. Move a file back from the other pane and verify both listings refresh.
 - Verify both commands are unavailable for the same folder or This PC and are absent in single-pane mode.
 - In This PC, use View > Drive layout to switch between Cards and Classic list. Verify the selected drive is retained, drive names and capacities wrap at narrow widths, and both panes follow the preference. Reopen Sector to confirm the chosen layout persists.
 - The core suite checks preference round-tripping and preservation when an unrelated Settings draft is saved. The rendered Windows smoke suite exercises the actual pane pair and native file transfers, as well as drive layout and selection at a constrained width.
