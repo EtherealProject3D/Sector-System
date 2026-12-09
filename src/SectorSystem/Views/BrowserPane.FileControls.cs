@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using Windows.ApplicationModel.DataTransfer;
@@ -123,10 +125,51 @@ public sealed partial class BrowserPane
     }
 
     private async void Breadcrumb_Click(BreadcrumbBar sender, BreadcrumbBarItemClickedEventArgs args)
+        => await OpenBreadcrumbAsync(args.Index);
+
+    private Task OpenBreadcrumbAsync(int index)
     {
-        if (args.Index >= 0 && args.Index < breadcrumbPaths.Count && args.Index != breadcrumbPaths.Count - 1)
-            await ViewModel.NavigateAsync(breadcrumbPaths[args.Index]);
-        else FocusAddress();
+        if (index < 0 || index >= breadcrumbPaths.Count) return Task.CompletedTask;
+        if (index < breadcrumbPaths.Count - 1) return ViewModel.NavigateAsync(breadcrumbPaths[index]);
+
+        FocusAddress();
+        return Task.CompletedTask;
+    }
+
+    private void EditAddress_Click(object sender, RoutedEventArgs e) => FocusAddress();
+
+    public void FocusAddress()
+    {
+        if (Address.Visibility != Visibility.Visible)
+        {
+            Address.Text = ViewModel.Location;
+            Address.Visibility = Visibility.Visible;
+        }
+
+        if (!Address.Focus(FocusState.Programmatic))
+        {
+            EndAddressEdit();
+            return;
+        }
+
+        Breadcrumbs.Visibility = Visibility.Collapsed;
+        EditAddressSpace.Visibility = Visibility.Collapsed;
+        Address.SelectAll();
+    }
+
+    private async void Address_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is not (VirtualKey.Enter or VirtualKey.Escape)) return;
+        e.Handled = true;
+        await FinishAddressEditAsync(e.Key == VirtualKey.Enter);
+    }
+
+    private Task FinishAddressEditAsync(bool navigate)
+    {
+        var path = Address.Text;
+        EndAddressEdit();
+        ActiveList.Focus(FocusState.Programmatic);
+        return navigate ? ViewModel.NavigateAsync(path) : Task.CompletedTask;
     }
 
     private void Address_LostFocus(object sender, RoutedEventArgs e) => EndAddressEdit();
@@ -135,6 +178,67 @@ public sealed partial class BrowserPane
     {
         Address.Visibility = Visibility.Collapsed;
         Breadcrumbs.Visibility = Visibility.Visible;
+        EditAddressSpace.Visibility = Visibility.Visible;
+    }
+
+    internal async Task VerifyAddressBarAsync()
+    {
+        var initialPath = ViewModel.Location;
+        var originalWidth = AddressField.MaxWidth;
+        var fixture = Directory.CreateTempSubdirectory("SectorAddress-").FullName;
+        var parent = Path.Combine(fixture, "An ancestor with a long folder name");
+        var leafName = "A long folder name that needs to be shortened";
+        var leaf = Path.Combine(parent, leafName);
+        try
+        {
+            Directory.CreateDirectory(leaf);
+            AddressField.MaxWidth = 260;
+            await ViewModel.NavigateAsync(leaf);
+            UpdateLayout();
+
+            var visibleLeaf = Find<TextBlock>(Breadcrumbs).FirstOrDefault(text => text.Text == leafName);
+            if (visibleLeaf is null || visibleLeaf.ActualWidth > 157 ||
+                Breadcrumbs.ActualWidth > AddressField.ActualWidth - 29 ||
+                !breadcrumbPaths.TakeLast(2).SequenceEqual(new[] { parent, leaf }))
+                throw new InvalidOperationException("The narrow address field must fit the current breadcrumb and retain the ancestor paths.");
+
+            // The reserved trailing area must hit the address button even when crumbs overflow.
+            var target = EditAddressSpace.TransformToVisual(null).TransformPoint(
+                new Windows.Foundation.Point(EditAddressSpace.ActualWidth - 10, EditAddressSpace.ActualHeight / 2));
+            if (!VisualTreeHelper.FindElementsInHostCoordinates(target, AddressField).Contains(EditAddressSpace))
+                throw new InvalidOperationException("Blank address space is outside the edit button hit target.");
+
+            EditAddress_Click(EditAddressSpace, new RoutedEventArgs());
+            if (Address.Visibility != Visibility.Visible || Address.Text != leaf || Address.SelectedText != leaf ||
+                Breadcrumbs.Visibility != Visibility.Collapsed || EditAddressSpace.Visibility != Visibility.Collapsed)
+                throw new InvalidOperationException("Blank address space must open and select the full path.");
+
+            Address.Text = parent;
+            FocusAddress();
+            if (Address.SelectedText != parent)
+                throw new InvalidOperationException("Ctrl+L must select the current edit without discarding it.");
+            await FinishAddressEditAsync(false);
+            if (ViewModel.Location != leaf || Address.Visibility != Visibility.Collapsed || Breadcrumbs.Visibility != Visibility.Visible)
+                throw new InvalidOperationException("Cancel must restore the breadcrumbs without navigating.");
+
+            FocusAddress();
+            Address.Text = parent;
+            await FinishAddressEditAsync(true);
+            if (ViewModel.Location != parent || breadcrumbPaths.LastOrDefault() != parent)
+                throw new InvalidOperationException("Submitting an address must navigate and update the breadcrumbs.");
+            await ViewModel.BackAsync();
+            await OpenBreadcrumbAsync(breadcrumbPaths.Count - 2);
+            if (ViewModel.Location != parent || !ViewModel.CanGoBack)
+                throw new InvalidOperationException("Selecting an ancestor must navigate through the pane's history.");
+        }
+        finally
+        {
+            AddressField.MaxWidth = originalWidth;
+            EndAddressEdit();
+            await ViewModel.NavigateAsync(initialPath);
+            foreach (var directory in new[] { leaf, parent, fixture })
+                if (Directory.Exists(directory)) Directory.Delete(directory);
+        }
     }
 
     private void FileCommandStatus(string message) => OperationMessage?.Invoke(message);

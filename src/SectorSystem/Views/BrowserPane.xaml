@@ -24,7 +24,6 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoBack}" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
@@ -40,13 +39,24 @@
             <SymbolIcon Symbol="Refresh" />
           </Button>
         </StackPanel>
-        <Grid Grid.Column="1">
-          <BreadcrumbBar x:Name="Breadcrumbs" ItemClicked="Breadcrumb_Click" VerticalAlignment="Center" AutomationProperties.Name="Folder path"/>
-          <TextBox x:Name="Address" Visibility="Collapsed" LostFocus="Address_LostFocus" MinWidth="0" Text="{Binding Location, Mode=OneWay}" KeyDown="Address_KeyDown" PlaceholderText="Folder address" AutomationProperties.Name="Folder address" />
-        </Grid>
-        <Button Grid.Column="2" Width="32" Padding="6" Click="Go_Click" ToolTipService.ToolTip="Edit address (Ctrl+L)" AutomationProperties.Name="Edit address">
-          <SymbolIcon Symbol="Edit" />
-        </Button>
+        <Border x:Name="AddressField" Grid.Column="1" MinHeight="32" VerticalAlignment="Center"
+                BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="1" CornerRadius="4">
+          <Grid>
+            <Button x:Name="EditAddressSpace" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                    Background="Transparent" BorderThickness="0" Padding="0" Click="EditAddress_Click"
+                    ToolTipService.ToolTip="Edit address (Ctrl+L)" AutomationProperties.Name="Edit folder address" />
+            <BreadcrumbBar x:Name="Breadcrumbs" Margin="2,0,28,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                           ItemClicked="Breadcrumb_Click" AutomationProperties.Name="Folder path">
+              <BreadcrumbBar.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" MaxWidth="156" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding}" />
+                </DataTemplate>
+              </BreadcrumbBar.ItemTemplate>
+            </BreadcrumbBar>
+            <TextBox x:Name="Address" Visibility="Collapsed" LostFocus="Address_LostFocus" MinWidth="0"
+                     PreviewKeyDown="Address_KeyDown" PlaceholderText="Folder address" AutomationProperties.Name="Folder address" />
+          </Grid>
+        </Border>
       </Grid>
     </Border>
     <CommandBar x:Name="FileCommands" Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent"

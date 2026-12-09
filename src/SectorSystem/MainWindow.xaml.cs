@@ -248,6 +248,7 @@ public sealed partial class MainWindow : Window
             await pane.VerifyDetailsLayoutAsync();
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             await pane.VerifyCommandBarAsync();
+            await pane.VerifyAddressBarAsync();
             await model.NavigateAsync(FileSystemBrowser.ThisPc);
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("This PC must offer View without filesystem actions.");
             var accent=AppearanceSettingsPage.Parse("#117788");

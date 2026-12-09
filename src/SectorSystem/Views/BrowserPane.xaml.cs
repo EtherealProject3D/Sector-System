@@ -89,21 +89,9 @@ public sealed partial class BrowserPane : UserControl
         catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
         finally{deferral.Complete();}
     }
-    public void FocusAddress(){Breadcrumbs.Visibility=Visibility.Collapsed;Address.Visibility=Visibility.Visible;Address.Text=ViewModel.Location;Address.Focus(FocusState.Programmatic);Address.SelectAll();}
     private void DriveGrid_SizeChanged(object sender,SizeChangedEventArgs e)=>SizeDriveCards();
     private void DriveGrid_Loaded(object sender,RoutedEventArgs e)=>SizeDriveCards();
     private void SizeDriveCards(){if(DriveGrid.ActualWidth>32&&DriveGrid.ItemsPanelRoot is ItemsWrapGrid panel){var width=DriveGrid.ActualWidth-16;var target=Math.Floor(width/Math.Max(1,(int)(width/300)));if(panel.ItemWidth!=target)panel.ItemWidth=target;}}
-    private void Go_Click(object sender,RoutedEventArgs e)=>FocusAddress();
-    private async void Address_KeyDown(object sender,KeyRoutedEventArgs e)
-    {
-        if(e.Key is not (VirtualKey.Enter or VirtualKey.Escape)) return;
-        e.Handled=true;
-        var path=Address.Text;
-        bool navigate=e.Key==VirtualKey.Enter;
-        EndAddressEdit();
-        if(navigate) await ViewModel.NavigateAsync(path);
-        ActiveList.Focus(FocusState.Programmatic);
-    }
     private async void Back_Click(object sender,RoutedEventArgs e)=>await ViewModel.BackAsync();
     private async void Forward_Click(object sender,RoutedEventArgs e)=>await ViewModel.ForwardAsync();
     private async void Up_Click(object sender,RoutedEventArgs e)=>await ViewModel.UpAsync();
