@@ -458,3 +458,10 @@ On the desktop, mouse drag changed the order while keeping the selected folder a
 Middle-click folders in icons, Details, and both sidebars, including a folder tree child. Confirm the current tab keeps its selection and active pane, then select the new tab and verify its location. Middle-click a file and blank space and confirm the tab count stays the same. Try an unavailable shortcut and confirm the selected tab remains open with an error. The rendered Windows suite verifies successful and failed background opens without switching away from the selected tab.
 
 On the local Windows desktop, icon-view folders in both panes, both sidebar drive shortcuts, and a right-pane drive card opened background tabs. The original tab and active pane remained in place. Middle-clicking a file opened no tab. The Debug x64 build and all 195 core checks passed. Windows CI passed for the clean 0.5.0-dev.4 build at `8f08971`, including all 195 core checks, launch, the rendered tab tests, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48258847181)
+
+## 0.5.0-dev.5 — Recursive pane search
+
+- In a folder with nested files, start search with Ctrl+F and Enter. Use a differently capitalized name and verify matching files and folders show their paths in the same pane. Check the other pane remains unchanged.
+- Stop a running search, submit a different query, then use Back and confirm the original listing and history return. Open a folder result and check normal navigation resumes.
+- Verify that hidden and protected item preferences apply to results and traversal, and that unavailable or linked subfolders are skipped.
+- The local Windows build passed all 202 core checks. On the desktop, Ctrl+F found a nested filename in a narrow dual-pane session, the other pane remained at This PC, and the Back button restored the original folder. Full Windows CI is pending.

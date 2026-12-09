@@ -98,6 +98,63 @@ try
     await loadingClosed;
     Check(closed.Location == "" && closed.Entries.Count == 0 && !closed.CanRefresh, "closing pane blocks late navigation updates");
 
+    var searchRoot = Directory.CreateDirectory(Path.Combine(root, "search-root"));
+    var childFolder = searchRoot.CreateSubdirectory("children");
+    var matchingFolder = childFolder.CreateSubdirectory("Needle-folder");
+    var nestedMatch = Path.Combine(matchingFolder.FullName, "NEEDLE.txt");
+    File.WriteAllText(nestedMatch, "A match by name");
+    File.WriteAllText(Path.Combine(searchRoot.FullName, "unrelated.txt"), "needle in contents only");
+    using (var searchPane = new PaneViewModel())
+    {
+        await searchPane.NavigateAsync(searchRoot.FullName);
+        var listing = searchPane.Entries.ToArray();
+        await searchPane.SearchAsync("  needle  ");
+        Check(searchPane.IsSearchOpen && !searchPane.IsSearchRunning && searchPane.SearchQuery == "needle" &&
+            searchPane.SearchResults.Select(item => item.FullPath).ToHashSet().SetEquals([matchingFolder.FullName, nestedMatch]),
+            "folder search matches file and folder names across subfolders without reading contents");
+        Check(searchPane.Location == searchRoot.FullName && searchPane.Entries.SequenceEqual(listing),
+            "search keeps the normal listing and location intact");
+        await searchPane.BackAsync();
+        Check(!searchPane.IsSearchOpen && !searchPane.CanGoBack && searchPane.Entries.SequenceEqual(listing),
+            "Back exits search without creating a navigation history entry");
+
+        if (OperatingSystem.IsWindows())
+        {
+            var hiddenFolder = childFolder.CreateSubdirectory("hidden-parent");
+            var hiddenMatch = Path.Combine(hiddenFolder.FullName, "needle-hidden.txt");
+            File.WriteAllText(hiddenMatch, "");
+            File.SetAttributes(hiddenFolder.FullName, File.GetAttributes(hiddenFolder.FullName) | FileAttributes.Hidden);
+            var systemMatch = Path.Combine(childFolder.FullName, "needle-system.txt");
+            File.WriteAllText(systemMatch, "");
+            File.SetAttributes(systemMatch, File.GetAttributes(systemMatch) | FileAttributes.System);
+            await searchPane.SearchAsync("needle");
+            Check(searchPane.SearchResults.All(item => item.FullPath != hiddenMatch && item.FullPath != systemMatch),
+                "search hides protected entries and does not traverse hidden folders by default");
+            await searchPane.BackAsync();
+            searchPane.SetItemVisibility(true, false);
+            await searchPane.SearchAsync("needle");
+            Check(searchPane.SearchResults.Any(item => item.FullPath == hiddenMatch) &&
+                searchPane.SearchResults.All(item => item.FullPath != systemMatch),
+                "search applies the hidden and system switches independently");
+            File.SetAttributes(systemMatch, FileAttributes.Normal);
+            File.SetAttributes(hiddenFolder.FullName, FileAttributes.Directory);
+        }
+
+        var oldSearch = searchPane.SearchAsync("needle");
+        await searchPane.NavigateAsync(childFolder.FullName);
+        await oldSearch;
+        Check(!searchPane.IsSearchOpen && !searchPane.IsSearchRunning && searchPane.SearchResults.Count == 0 &&
+            searchPane.Location == childFolder.FullName, "navigation discards pending or completed search results");
+    }
+    using (var stopped = new CancellationTokenSource())
+    {
+        stopped.Cancel();
+        bool canceled = false;
+        try { await FileSystemBrowser.SearchAsync(searchRoot.FullName, "needle", false, false, stopped.Token); }
+        catch (OperationCanceledException) { canceled = true; }
+        Check(canceled, "recursive search honors cancellation");
+    }
+
     var dashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None);
     Check(dashboard.All(e => e.IsDrive && e.Kind == "Drive"),
         "This PC shows drives only, without duplicate Known Folders or shortcuts");

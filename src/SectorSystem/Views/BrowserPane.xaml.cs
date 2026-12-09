@@ -21,7 +21,8 @@ public sealed partial class BrowserPane : UserControl
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
-        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid })
+        DialogAccent.Apply(SearchBox);
+        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, SearchResultList })
             list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Items_PointerPressed), true);
         InitializeItemAppearance();
         RefreshOptions();
@@ -92,8 +93,18 @@ public sealed partial class BrowserPane : UserControl
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(PaneViewModel.IsSearchOpen))
+        {
+            ShowSearchEditor(ViewModel.IsSearchOpen);
+            UpdateFileControls();
+        }
+        if (e.PropertyName == nameof(PaneViewModel.SearchStatus)) SummaryChanged?.Invoke();
         if (e.PropertyName == nameof(PaneViewModel.View)) ApplyView();
-        if (e.PropertyName == nameof(PaneViewModel.Location)) UpdateBreadcrumbs();
+        if (e.PropertyName == nameof(PaneViewModel.Location))
+        {
+            ShowSearchEditor(false);
+            UpdateBreadcrumbs();
+        }
         if (e.PropertyName is nameof(PaneViewModel.View) or nameof(PaneViewModel.Location) or nameof(PaneViewModel.Message) or nameof(PaneViewModel.CanRefresh))
             UpdateFileControls();
     }

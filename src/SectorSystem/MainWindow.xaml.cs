@@ -180,6 +180,12 @@ public sealed partial class MainWindow : Window
             return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask;
         });
         AddShortcut(VirtualKey.L, VirtualKeyModifiers.Control, FocusActivePaneAddress);
+        AddShortcut(VirtualKey.F, VirtualKeyModifiers.Control, () =>
+        {
+            if (SelectedTab is { } tab && paneViews.TryGetValue(tab, out var panes))
+                (ReferenceEquals(tab.ActivePane, tab.Right) ? panes.Right : panes.Left).FocusSearch();
+            return Task.CompletedTask;
+        });
         Closed += (_, _) =>
         {
             browserClosing = true;
@@ -267,6 +273,7 @@ public sealed partial class MainWindow : Window
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             await pane.VerifyCommandBarAsync();
             await pane.VerifyAddressBarAsync(accent);
+            await pane.VerifySearchAsync();
             await pane.VerifyContextAndRefreshAsync();
             await model.NavigateAsync(FileSystemBrowser.ThisPc);
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("This PC must offer View without filesystem actions.");

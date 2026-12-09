@@ -109,7 +109,7 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 - **SP-005** Keep native Windows item context menus and follow the user's Windows style preference where the Shell supports it. Items currently open the native full menu through `IContextMenu`. Hosting File Explorer's modern menu and inheriting its style choice are blocked on a supported Windows API.
 - **SP-009 / SP-010 / SP-020** Implemented in 0.5.0-dev.3. Tab drag reorder, tab context actions, location icons, optional names, and middle-click to open folders in a background tab. See TESTING.md for verification.
 - **SP-013** Classic drive layout and modern cards, both drives-only, with improved labels, capacity contrast and wrapping.
-- **SP-023** Responsive pane search. Define scope, cancellation and result behavior first.
+- **SP-023** Implemented in 0.5.0-dev.5. Cancellable file and folder name search across the active folder and its subfolders, with results in the same pane.
 - **SP-024** Copy or move selection to the other pane using the validated Windows transfer engine and existing collision behavior.
 
 Future candidates: SP-011 file operation progress, SP-012 optional preview pane and SP-016 subtle animations.

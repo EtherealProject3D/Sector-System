@@ -194,7 +194,7 @@ internal sealed class SettingsWindow : Window
             3 => FolderViewsPage(),
             4 => PaneLayoutsPage(),
             5 => Info("File actions apply to the current pane. Sector keeps both items on a name collision. Windows shows delete or recycle prompts."),
-            6 => Info("Ctrl+,     Settings", "Ctrl+L     Edit address", "Ctrl+T / Ctrl+W     Open or close tab",
+            6 => Info("Ctrl+,     Settings", "Ctrl+L     Edit address", "Ctrl+F     Search active folder", "Ctrl+T / Ctrl+W     Open or close tab",
                 "Alt+Left / Alt+Right     Back or forward", "Alt+Up     Parent folder",
                 "F5     Refresh", "Ctrl+Shift+N     New folder"),
             7 => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history."),

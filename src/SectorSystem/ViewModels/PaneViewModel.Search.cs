@@ -1,0 +1,93 @@
+using SectorSystem.Models;
+using SectorSystem.Services;
+
+namespace SectorSystem.ViewModels;
+
+public sealed partial class PaneViewModel
+{
+    private CancellationTokenSource? pendingSearch;
+    private bool isSearchOpen;
+    private bool isSearchRunning;
+    private string searchStatus = "";
+    private IReadOnlyList<FileEntry> searchResults = [];
+
+    public bool CanSearch => !disposed && !IsBusy && IsFileSystem && Location.Length > 0;
+    public string SearchQuery { get; private set; } = "";
+    public bool IsSearchOpen
+    {
+        get => isSearchOpen;
+        private set
+        {
+            if (!Set(ref isSearchOpen, value)) return;
+            Notify(nameof(IsPhotoView));
+            Notify(nameof(IsDetailsView));
+            NotifyNavigation();
+        }
+    }
+    public bool IsSearchRunning
+    {
+        get => isSearchRunning;
+        private set { if (Set(ref isSearchRunning, value)) Notify(nameof(CanRefresh)); }
+    }
+    public string SearchStatus { get => searchStatus; private set => Set(ref searchStatus, value); }
+    public IReadOnlyList<FileEntry> SearchResults { get => searchResults; private set => Set(ref searchResults, value); }
+
+    public async Task SearchAsync(string query)
+    {
+        query = query.Trim();
+        if (!CanSearch || query.Length == 0) return;
+
+        pendingSearch?.Cancel();
+        using var cancellation = new CancellationTokenSource();
+        pendingSearch = cancellation;
+        var folder = Location;
+        SearchQuery = query;
+        SearchResults = [];
+        SearchStatus = "Searching folder and subfolders…";
+        IsSearchOpen = true;
+        IsSearchRunning = true;
+        try
+        {
+            var found = await FileSystemBrowser.SearchAsync(folder, query, showHiddenItems, showProtectedSystemItems, cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(pendingSearch, cancellation)) return;
+            SearchResults = found.Entries;
+            var total = SearchResults.Count;
+            SearchStatus = total == 0 ? "No matching names." : $"{total:N0} {(total == 1 ? "match" : "matches")}.";
+            if (found.SkippedFolders > 0)
+                SearchStatus += $" Skipped {found.SkippedFolders:N0} linked, offline, or inaccessible {(found.SkippedFolders == 1 ? "folder" : "folders")}.";
+        }
+        catch (OperationCanceledException)
+        {
+            if (ReferenceEquals(pendingSearch, cancellation)) SearchStatus = "Search canceled.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException
+            or System.Runtime.InteropServices.COMException)
+        {
+            if (ReferenceEquals(pendingSearch, cancellation)) SearchStatus = NavigationErrors.Describe(folder, ex);
+        }
+        finally
+        {
+            if (ReferenceEquals(pendingSearch, cancellation))
+            {
+                pendingSearch = null;
+                IsSearchRunning = false;
+            }
+        }
+    }
+
+    public void CancelSearch() => pendingSearch?.Cancel();
+
+    public void ExitSearch()
+    {
+        if (!IsSearchOpen) return;
+        var cancellation = pendingSearch;
+        pendingSearch = null;
+        cancellation?.Cancel();
+        IsSearchRunning = false;
+        SearchQuery = "";
+        SearchResults = [];
+        SearchStatus = "";
+        IsSearchOpen = false;
+    }
+}

@@ -30,6 +30,7 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel x:Name="NavigationButtons" Orientation="Horizontal" Spacing="2">
           <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoBack}" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
@@ -63,6 +64,12 @@
                      PreviewKeyDown="Address_KeyDown" PlaceholderText="Folder address" AutomationProperties.Name="Folder address" />
           </Grid>
         </Border>
+        <Button x:Name="SearchToggle" Grid.Column="2" Width="32" Height="32" Padding="0"
+                Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanSearch}"
+                Click="SearchToggle_Click" ToolTipService.ToolTip="Search this folder (Ctrl+F)"
+                AutomationProperties.Name="Search this folder">
+          <SymbolIcon Symbol="Find" />
+        </Button>
       </Grid>
     </Border>
     <Border x:Name="ActivePaneAccent" Width="44" Height="3" CornerRadius="1"
@@ -91,6 +98,27 @@
                   Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" AutomationProperties.Name="Drive commands">
         <AppBarButton x:Name="DriveViewButton" Icon="View" Label="View" />
       </CommandBar>
+    </Grid>
+    <Grid x:Name="SearchToolbar" Grid.Row="1" ColumnSpacing="4" Visibility="Collapsed" VerticalAlignment="Center">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="SearchBox" MinWidth="0" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+               PlaceholderText="Search folder and subfolders"
+               AutomationProperties.Name="Search file and folder names" PreviewKeyDown="SearchBox_KeyDown"/>
+      <Button Grid.Column="1" Click="StartSearch_Click" IsEnabled="{Binding CanSearch}"
+              AutomationProperties.Name="Run search" ToolTipService.ToolTip="Search names (Enter)">
+        <SymbolIcon Symbol="Find"/>
+      </Button>
+      <Button Grid.Column="2" Content="Stop" Click="StopSearch_Click" AutomationProperties.Name="Stop search"
+              Visibility="{Binding IsSearchRunning, Converter={StaticResource BooleanVisibility}}"/>
+      <Button Grid.Column="3" Click="CloseSearch_Click" ToolTipService.ToolTip="Close search (Esc)"
+              AutomationProperties.Name="Close search">
+        <SymbolIcon Symbol="Cancel"/>
+      </Button>
     </Grid>
     <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.Header>
@@ -157,6 +185,29 @@
             <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}" FallbackGlyph="{Binding IconGlyph}" Width="24" Height="24" AutomationProperties.AccessibilityView="Raw" />
             <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Column="2" Text="{Binding Kind}" FontSize="12" MaxWidth="100" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Opacity="0.65" />
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+    <ListView x:Name="SearchResultList" Grid.Row="2" ItemsSource="{Binding SearchResults}"
+              Visibility="{Binding IsSearchOpen, Converter={StaticResource BooleanVisibility}}"
+              SelectionMode="Single" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Search results"
+              DoubleTapped="Items_DoubleTapped" PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
+      <ListView.ItemTemplate>
+        <DataTemplate>
+          <Grid ColumnSpacing="10" Padding="4">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="24"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}"
+                             FallbackGlyph="{Binding IconGlyph}" Width="24" Height="24"
+                             AutomationProperties.AccessibilityView="Raw"/>
+            <StackPanel Grid.Column="1">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding FullPath}" FontSize="12" TextTrimming="CharacterEllipsis"
+                         Opacity="0.7" ToolTipService.ToolTip="{Binding FullPath}"/>
+            </StackPanel>
           </Grid>
         </DataTemplate>
       </ListView.ItemTemplate>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0-dev.5 — Recursive pane search
+
+- Search file and folder names in the active folder and its subfolders. Open search with Ctrl+F or the search button.
+- Show paths in the result list, apply existing hidden and protected item settings, and report skipped folders.
+- Stop a running search or use Back to return to the original listing. Search state stays with its pane during the session.
+
 ## 0.5.0-dev.4 — Middle-click folder tabs
 
 - Middle-click a folder in either pane or sidebar to open it in a background tab.

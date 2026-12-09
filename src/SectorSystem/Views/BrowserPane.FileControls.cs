@@ -15,7 +15,7 @@ public sealed partial class BrowserPane
     private static string? cutFormat;
     private bool creatingOrTransferring;
     private HashSet<string>? refreshSelection;
-    private ListViewBase ActiveList => ViewModel.IsThisPc ? DriveGrid : ViewModel.IsPhotoView ? IconGrid : ItemsList;
+    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultList : ViewModel.IsThisPc ? DriveGrid : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
     public event Action? SummaryChanged;
     public event Action<string>? OperationMessage;
@@ -24,6 +24,7 @@ public sealed partial class BrowserPane
     {
         get
         {
+            if (ViewModel.IsSearchOpen) return ViewModel.SearchStatus;
             var selected = Selection;
             if (ViewModel.IsBusy || selected.Length == 0) return ViewModel.Message;
             double bytes = selected.Sum(item => (double)(item.Bytes ?? 0));
@@ -40,7 +41,7 @@ public sealed partial class BrowserPane
         return $"{bytes:N0} B";
     }
 
-    internal bool CanChooseFolderView => ViewModel.IsFileSystem && ViewModel.Location.Length > 0;
+    internal bool CanChooseFolderView => !ViewModel.IsSearchOpen && ViewModel.IsFileSystem && ViewModel.Location.Length > 0;
     internal int? IconStep => CanChooseFolderView ? ViewMetrics.IconStep(ViewModel.View) : null;
 
     internal void ChooseView(ItemView view)
@@ -114,7 +115,7 @@ public sealed partial class BrowserPane
 
     internal void UpdateFileControls()
     {
-        bool ready = !ViewModel.IsThisPc && ViewModel.CanRefresh && !creatingOrTransferring;
+        bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
         int count = Selection.Length;
         CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
         RenameButton.IsEnabled = ready && count == 1;
@@ -498,7 +499,7 @@ public sealed partial class BrowserPane
 
     private async Task RunFileCommand(Func<Task<string>> action)
     {
-        if (creatingOrTransferring || !ViewModel.CanRefresh || ViewModel.IsThisPc) return;
+        if (creatingOrTransferring || !ViewModel.CanRefresh || !CanChooseFolderView) return;
         creatingOrTransferring = true;
         UpdateFileControls();
         modal?.Invoke(true);

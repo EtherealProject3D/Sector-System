@@ -3,7 +3,7 @@ using SectorSystem.Models;
 using SectorSystem.Services;
 namespace SectorSystem.ViewModels;
 
-public sealed class PaneViewModel : ObservableObject, IDisposable
+public sealed partial class PaneViewModel : ObservableObject, IDisposable
 {
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<FileEntry>>> read;
     private readonly List<string> history = [];
@@ -22,7 +22,7 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     public string Location
     {
         get => location;
-        private set { if (Set(ref location, value)) { Notify(nameof(IsThisPc)); Notify(nameof(IsFileSystem)); Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
+        private set { if (Set(ref location, value)) { Notify(nameof(IsThisPc)); Notify(nameof(IsFileSystem)); Notify(nameof(CanSearch)); Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
     }
     public bool IsThisPc => Location == FileSystemBrowser.ThisPc;
     public bool IsFileSystem => !IsThisPc;
@@ -38,8 +38,8 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
         get => photoThumbnails;
         set { if (Set(ref photoThumbnails, value)) { Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
     }
-    public bool IsPhotoView => IsFileSystem && ViewMetrics.IsGrid(View);
-    public bool IsDetailsView => IsFileSystem && !ViewMetrics.IsGrid(View);
+    public bool IsPhotoView => !IsSearchOpen && IsFileSystem && ViewMetrics.IsGrid(View);
+    public bool IsDetailsView => !IsSearchOpen && IsFileSystem && !ViewMetrics.IsGrid(View);
     private IReadOnlyList<FileEntry> listedEntries = [];
     private bool showHiddenItems;
     private bool showProtectedSystemItems;
@@ -65,6 +65,7 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
         // Refilter the current folder without interrupting navigation in progress.
         RebuildVisibleEntries(false);
         if (!IsBusy) Message = ListingMessage();
+        if (IsSearchOpen) _ = SearchAsync(SearchQuery);
     }
 
     private bool IsVisible(FileEntry entry) =>
@@ -98,11 +99,11 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
         get => isBusy;
         private set { if (Set(ref isBusy, value)) NotifyNavigation(); }
     }
-    public bool CanGoBack => !IsBusy && !disposed && historyIndex > 0;
-    public bool CanGoForward => !IsBusy && !disposed && historyIndex >= 0 && historyIndex < history.Count - 1;
+    public bool CanGoBack => !IsBusy && !disposed && (IsSearchOpen || historyIndex > 0);
+    public bool CanGoForward => !IsSearchOpen && !IsBusy && !disposed && historyIndex >= 0 && historyIndex < history.Count - 1;
     public bool CanGoUp => !IsBusy && !disposed && Location.Length > 0 && Location != FileSystemBrowser.ThisPc
         && Directory.GetParent(Location) is not null;
-    public bool CanRefresh => !IsBusy && !disposed && Location.Length > 0;
+    public bool CanRefresh => !IsSearchRunning && !IsBusy && !disposed && Location.Length > 0;
     public string DisplayName => Location == FileSystemBrowser.ThisPc ? FileSystemBrowser.ThisPc :
         Location.Length == 0 ? "Files" :
         Path.GetFileName(Path.TrimEndingDirectorySeparator(Location)) is { Length: > 0 } name ? name : Location;
@@ -111,14 +112,24 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     internal event Action? AfterListingRefresh;
 
     public Task NavigateAsync(string path) => NavigateCoreAsync(path, null, false);
-    public Task BackAsync() => CanGoBack ? NavigateCoreAsync(history[historyIndex - 1], historyIndex - 1, false) : Task.CompletedTask;
+    public Task BackAsync()
+    {
+        if (IsSearchOpen)
+        {
+            ExitSearch();
+            return Task.CompletedTask;
+        }
+        return CanGoBack ? NavigateCoreAsync(history[historyIndex - 1], historyIndex - 1, false) : Task.CompletedTask;
+    }
     public Task ForwardAsync() => CanGoForward ? NavigateCoreAsync(history[historyIndex + 1], historyIndex + 1, false) : Task.CompletedTask;
-    public Task RefreshAsync() => CanRefresh ? NavigateCoreAsync(Location, null, true) : Task.CompletedTask;
+    public Task RefreshAsync() => !CanRefresh ? Task.CompletedTask :
+        IsSearchOpen ? SearchAsync(SearchQuery) : NavigateCoreAsync(Location, null, true);
     public Task UpAsync() => CanGoUp ? NavigateAsync(Directory.GetParent(Location)!.FullName) : Task.CompletedTask;
 
     private async Task NavigateCoreAsync(string path, int? targetIndex, bool refresh)
     {
         if (disposed) return;
+        ExitSearch();
         var current = ++request;
         pending?.Cancel();
         var cancellation = new CancellationTokenSource();
@@ -163,13 +174,14 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     }
     private void NotifyNavigation()
     {
-        Notify(nameof(CanGoBack)); Notify(nameof(CanGoForward)); Notify(nameof(CanGoUp)); Notify(nameof(CanRefresh));
+        Notify(nameof(CanGoBack)); Notify(nameof(CanGoForward)); Notify(nameof(CanGoUp)); Notify(nameof(CanRefresh)); Notify(nameof(CanSearch));
     }
     public void Dispose()
     {
         if (disposed) return;
         disposed = true; request++;
         pending?.Cancel(); pending = null;
+        ExitSearch();
         IsBusy = false; NotifyNavigation();
     }
 }
