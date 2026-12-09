@@ -33,6 +33,8 @@ public sealed class AppSettings
         return true;
     }
 
+    public bool ShowHiddenItems { get; set; }
+    public bool ShowProtectedSystemItems { get; set; }
     public bool CompactSpacing { get; set; }
     public bool DualPane { get; set; }
     public List<KnownFolder> Folders { get; set; } = KnownFolderService.Defaults();
@@ -203,6 +205,8 @@ public sealed class SettingsDraft
             RememberWindow = current.RememberWindow,
             DualPane = current.DualPane,
             CompactSpacing = current.CompactSpacing,
+            ShowHiddenItems = current.ShowHiddenItems,
+            ShowProtectedSystemItems = current.ShowProtectedSystemItems,
             DefaultFolderView = current.DefaultFolderView,
             Appearance = current.Appearance.Clone()
         };
@@ -228,6 +232,9 @@ public sealed class SettingsDraft
         if (Values.RememberWindow != baseline.RememberWindow) candidate.RememberWindow = Values.RememberWindow;
         if (Values.DualPane != baseline.DualPane) candidate.DualPane = Values.DualPane;
         if (Values.CompactSpacing != baseline.CompactSpacing) candidate.CompactSpacing = Values.CompactSpacing;
+        if (Values.ShowHiddenItems != baseline.ShowHiddenItems) candidate.ShowHiddenItems = Values.ShowHiddenItems;
+        if (Values.ShowProtectedSystemItems != baseline.ShowProtectedSystemItems)
+            candidate.ShowProtectedSystemItems = Values.ShowProtectedSystemItems;
         if (Values.DefaultFolderView != baseline.DefaultFolderView)
         {
             if (!Enum.IsDefined(Values.DefaultFolderView)) throw new ArgumentException("Choose a supported folder view.");
@@ -243,6 +250,8 @@ public sealed class SettingsDraft
         current.Window = candidate.Window;
         current.DualPane = candidate.DualPane;
         current.CompactSpacing = candidate.CompactSpacing;
+        current.ShowHiddenItems = candidate.ShowHiddenItems;
+        current.ShowProtectedSystemItems = candidate.ShowProtectedSystemItems;
         current.DefaultFolderView = candidate.DefaultFolderView;
         current.Appearance = candidate.Appearance;
         current.Folders = candidate.Folders;

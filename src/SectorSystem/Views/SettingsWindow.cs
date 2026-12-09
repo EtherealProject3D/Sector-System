@@ -11,6 +11,8 @@ namespace SectorSystem.Views;
 
 internal sealed class SettingsWindow : Window
 {
+    private const string HiddenItemsLabel = "Show hidden items";
+    private const string ProtectedItemsLabel = "Show protected system items";
     private static readonly string[] Categories =
     [
         "General", "Appearance", "Sidebar folders", "Folder views", "Pane layouts",
@@ -240,6 +242,19 @@ internal sealed class SettingsWindow : Window
         var panel = new StackPanel { Spacing = 12 };
         panel.Children.Add(choice);
         panel.Children.Add(Check("Compact spacing", values.CompactSpacing, value => values.CompactSpacing = value));
+        panel.Children.Add(Check(HiddenItemsLabel, values.ShowHiddenItems, value => values.ShowHiddenItems = value));
+
+        var warning = new InfoBar
+        {
+            IsOpen = values.ShowProtectedSystemItems, IsClosable = false, Severity = InfoBarSeverity.Warning,
+            Message = "Changing items marked System can affect Windows. This option also shows hidden system items."
+        };
+        panel.Children.Add(Check(ProtectedItemsLabel, values.ShowProtectedSystemItems, value =>
+        {
+            values.ShowProtectedSystemItems = value;
+            warning.IsOpen = value;
+        }));
+        panel.Children.Add(warning);
         return panel;
     }
 
@@ -283,6 +298,8 @@ internal sealed class SettingsWindow : Window
             case 3:
                 values.DefaultFolderView = defaults.DefaultFolderView;
                 values.CompactSpacing = defaults.CompactSpacing;
+                values.ShowHiddenItems = defaults.ShowHiddenItems;
+                values.ShowProtectedSystemItems = defaults.ShowProtectedSystemItems;
                 break;
             case 4:
                 values.DualPane = defaults.DualPane;
@@ -290,6 +307,38 @@ internal sealed class SettingsWindow : Window
         }
         RenderPage();
         message.Text = "Defaults are ready to apply.";
+    }
+
+    internal async Task<bool> VerifyFolderVisibilityAsync()
+    {
+        int category = navigation.SelectedIndex;
+        var values = draft.Values;
+        bool originalHidden = values.ShowHiddenItems;
+        bool originalProtected = values.ShowProtectedSystemItems;
+        try
+        {
+            navigation.SelectedIndex = 3;
+            await Task.Delay(80);
+            if (page.Content is not ScrollViewer { Content: StackPanel panel }) return false;
+            var hidden = panel.Children.OfType<CheckBox>().Single(check => Equals(check.Content, HiddenItemsLabel));
+            var system = panel.Children.OfType<CheckBox>().Single(check => Equals(check.Content, ProtectedItemsLabel));
+            var warning = panel.Children.OfType<InfoBar>().Single();
+
+            hidden.IsChecked = !originalHidden;
+            if (values.ShowHiddenItems == originalHidden || system.IsChecked != originalProtected ||
+                warning.IsOpen != originalProtected) return false;
+            system.IsChecked = true;
+            if (!warning.IsOpen || !values.ShowProtectedSystemItems || values.ShowHiddenItems == originalHidden) return false;
+            system.IsChecked = false;
+            return !warning.IsOpen && !values.ShowProtectedSystemItems &&
+                settings.ShowHiddenItems == originalHidden && settings.ShowProtectedSystemItems == originalProtected;
+        }
+        finally
+        {
+            values.ShowHiddenItems = originalHidden;
+            values.ShowProtectedSystemItems = originalProtected;
+            navigation.SelectedIndex = category;
+        }
     }
 
     internal bool VerifySidebar(Guid id) => sidebarPage?.SelectedShortcutId == id;

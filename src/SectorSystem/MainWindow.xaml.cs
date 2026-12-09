@@ -49,16 +49,22 @@ public sealed partial class MainWindow : Window
         var previousFolders = settings.Folders;
         var previousView = settings.DefaultFolderView;
         bool previousCompact = settings.CompactSpacing;
+        var previousVisibility = (settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         draft.Apply(settings, settingsService.Save);
         appearancePreview = null;
         ApplyAppearance();
         if (!ReferenceEquals(previousFolders, settings.Folders)) RefreshSidebar();
         if (previousCompact != settings.CompactSpacing) RefreshBrowserOptions();
-        if (previousView != settings.DefaultFolderView)
+        bool defaultViewChanged = previousView != settings.DefaultFolderView;
+        if (defaultViewChanged || previousVisibility != (settings.ShowHiddenItems, settings.ShowProtectedSystemItems))
         {
             foreach (var tab in paneViews.Keys)
             foreach (var pane in new[] { tab.Left, tab.Right })
-                if (!pane.IsThisPc && pane.Location.Length > 0) pane.View = settings.ViewFor(pane.Location);
+            {
+                pane.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
+                if (defaultViewChanged && !pane.IsThisPc && pane.Location.Length > 0)
+                    pane.View = settings.ViewFor(pane.Location);
+            }
         }
         SetStatus("Settings applied.");
     }
@@ -79,7 +85,8 @@ public sealed partial class MainWindow : Window
         try
         {
             await Task.Delay(120);
-            if (!ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id)) return false;
+            if (!ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id) ||
+                !await window.VerifyFolderVisibilityAsync()) return false;
             var draft = settings.Appearance.Clone();
             var originalAccent = ((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color;
             draft.Accent = originalAccent == AppearanceSettingsPage.Parse("#337755") ? "#224477" : "#337755";
@@ -539,6 +546,8 @@ public sealed partial class MainWindow : Window
         model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = (appearancePreview ?? settings.Appearance).PhotoThumbnails;
         model.Left.View = model.Right.View = settings.DefaultFolderView;
         model.Left.FolderView=model.Right.FolderView=settings.ViewFor;
+        model.Left.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
+        model.Right.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         var item = new TabViewItem { Tag = model };
         model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
         model.PropertyChanged += TabStateChanged;

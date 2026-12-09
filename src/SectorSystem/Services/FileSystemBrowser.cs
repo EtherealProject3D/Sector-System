@@ -11,14 +11,23 @@ public static class FileSystemBrowser
             token.ThrowIfCancellationRequested();
             if (location == ThisPc) return ReadThisPc(token);
             var result = new List<FileEntry>();
-            foreach (var path in Directory.EnumerateFileSystemEntries(location))
+            var options = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false };
+            foreach (var entry in new DirectoryInfo(location).EnumerateFileSystemInfos("*", options))
             {
                 token.ThrowIfCancellationRequested();
-                var directory = Directory.Exists(path);
-                long? size = null; DateTime? modified = null;
-                try { modified = File.GetLastWriteTime(path); if (!directory) size = new FileInfo(path).Length; }
+                var attributes = entry.Attributes;
+                bool directory = (attributes & FileAttributes.Directory) != 0;
+                long? size = null;
+                DateTime? modified = null;
+                try
+                {
+                    modified = entry.LastWriteTime;
+                    if (entry is FileInfo file) size = file.Length;
+                }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-                result.Add(new(Path.GetFileName(path), path, directory, ShellIconPixels.DescribeType(path, directory), Bytes: size, Modified: modified));
+                result.Add(new(entry.Name, entry.FullName, directory,
+                    ShellIconPixels.DescribeType(entry.FullName, directory), Bytes: size, Modified: modified)
+                    { Attributes = attributes });
             }
             return result.OrderByDescending(e => e.IsDirectory).ThenBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }, token);

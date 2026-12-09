@@ -40,6 +40,9 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
     }
     public bool IsPhotoView => IsFileSystem && ViewMetrics.IsGrid(View);
     public bool IsDetailsView => IsFileSystem && !ViewMetrics.IsGrid(View);
+    private IReadOnlyList<FileEntry> listedEntries = [];
+    private bool showHiddenItems;
+    private bool showProtectedSystemItems;
     private string sortKey = "Name";
     private bool sortDescending;
 
@@ -51,6 +54,33 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
         Entries.Clear();
         foreach (var entry in ordered) Entries.Add(entry);
     }
+
+    public void SetItemVisibility(bool showHidden, bool showProtected)
+    {
+        if (showHiddenItems == showHidden && showProtectedSystemItems == showProtected) return;
+        showHiddenItems = showHidden;
+        showProtectedSystemItems = showProtected;
+        if (Location.Length == 0 || IsThisPc) return;
+
+        // Refilter the current folder without interrupting navigation in progress.
+        RebuildVisibleEntries(false);
+        if (!IsBusy) Message = ListingMessage();
+    }
+
+    private bool IsVisible(FileEntry entry) => (entry.Attributes & FileAttributes.System) != 0
+        ? showProtectedSystemItems
+        : (entry.Attributes & FileAttributes.Hidden) == 0 || showHiddenItems;
+
+    private void RebuildVisibleEntries(bool drives)
+    {
+        var visible = drives ? listedEntries : listedEntries.Where(IsVisible);
+        var ordered = drives || (sortKey == "Name" && !sortDescending) ? visible : OrderEntries(visible);
+        Entries.Clear();
+        foreach (var entry in ordered) Entries.Add(entry);
+    }
+
+    private string ListingMessage() => Entries.Count > 0 ? $"{Entries.Count} items" :
+        listedEntries.Count == 0 ? "This folder is empty." : "No visible items.";
 
     private IEnumerable<FileEntry> OrderEntries(IEnumerable<FileEntry> entries)
     {
@@ -109,12 +139,12 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
                 history.Add(fullPath);
                 historyIndex = history.Count - 1;
             }
-            Entries.Clear();
-            foreach (var entry in fullPath == FileSystemBrowser.ThisPc || (sortKey == "Name" && !sortDescending) ? entries : OrderEntries(entries)) Entries.Add(entry);
+            listedEntries = entries;
+            RebuildVisibleEntries(fullPath == FileSystemBrowser.ThisPc);
             if(!refresh&&!fullPath.Equals(Location,StringComparison.OrdinalIgnoreCase)&&fullPath!=FileSystemBrowser.ThisPc&&FolderView is not null)View=FolderView(fullPath);
             Location = fullPath;
             Notify(nameof(DisplayName));
-            Message = entries.Count == 0 ? "This folder is empty." : $"{entries.Count} items";
+            Message = ListingMessage();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException

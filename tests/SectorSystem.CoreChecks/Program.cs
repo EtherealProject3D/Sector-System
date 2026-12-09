@@ -125,6 +125,96 @@ try
         }
     }
 
+    if (OperatingSystem.IsWindows())
+    {
+        var visibilityRoot = Directory.CreateDirectory(Path.Combine(root, "visibility")).FullName;
+        var hiddenFolder = Directory.CreateDirectory(Path.Combine(visibilityRoot, "hidden-folder")).FullName;
+        File.SetAttributes(hiddenFolder, File.GetAttributes(hiddenFolder) | FileAttributes.Hidden);
+        File.WriteAllText(Path.Combine(hiddenFolder, "content.txt"), "shortcut target");
+
+        foreach (var (name, attributes) in new[]
+        {
+            ("normal.txt", FileAttributes.Normal), ("hidden.txt", FileAttributes.Hidden),
+            ("system.txt", FileAttributes.System), ("protected.txt", FileAttributes.Hidden | FileAttributes.System)
+        })
+        {
+            var path = Path.Combine(visibilityRoot, name);
+            File.WriteAllText(path, name);
+            File.SetAttributes(path, attributes);
+        }
+
+        using var visibility = new TabViewModel { DualPane = true };
+        await visibility.Left.NavigateAsync(visibilityRoot);
+        await visibility.Right.NavigateAsync(visibilityRoot);
+        bool BothList(params string[] names) => new[] { visibility.Left, visibility.Right }
+            .All(browser => browser.Entries.Select(entry => entry.Name).ToHashSet().SetEquals(names));
+        void SetVisibility(bool hidden, bool system)
+        {
+            visibility.Left.SetItemVisibility(hidden, system);
+            visibility.Right.SetItemVisibility(hidden, system);
+        }
+
+        Check(BothList("normal.txt"), "both panes hide hidden and protected items by default");
+        SetVisibility(true, false);
+        Check(BothList("normal.txt", "hidden.txt", "hidden-folder"), "hidden toggle shows ordinary hidden files and folders");
+        SetVisibility(false, true);
+        Check(BothList("normal.txt", "system.txt", "protected.txt"), "protected toggle shows System and Hidden plus System independently");
+        SetVisibility(true, true);
+        Check(BothList("normal.txt", "hidden.txt", "hidden-folder", "system.txt", "protected.txt") &&
+            !visibility.Left.CanGoBack && !visibility.Right.CanGoBack, "enabling both groups refilters both panes without adding history");
+        SetVisibility(false, false);
+        var hiddenShortcut = new KnownFolder { Mode = FolderLocationMode.Custom, CustomPath = hiddenFolder };
+        await visibility.Right.NavigateAsync(resolver.Resolve(hiddenShortcut));
+        Check(visibility.Right.Location == hiddenFolder && visibility.Right.Entries.Single().Name == "content.txt" &&
+            visibility.Left.Entries.Single().Name == "normal.txt", "configured shortcuts can open a hidden folder directly");
+        await visibility.Right.BackAsync();
+        Check(BothList("normal.txt") && visibility.Right.CanGoForward &&
+            (File.GetAttributes(Path.Combine(visibilityRoot, "protected.txt")) & (FileAttributes.Hidden | FileAttributes.System)) ==
+                (FileAttributes.Hidden | FileAttributes.System), "Back reapplies visibility and preserves original file attributes");
+    }
+
+    var pendingVisibility = new TaskCompletionSource<IReadOnlyList<FileEntry>>(TaskCreationOptions.RunContinuationsAsynchronously);
+    using var visibilityDuringNavigation = new PaneViewModel((_, _) => pendingVisibility.Task);
+    var visibilityRequest = visibilityDuringNavigation.NavigateAsync(a);
+    visibilityDuringNavigation.SetItemVisibility(true, false);
+    pendingVisibility.SetResult([
+        new("hidden", a, false, "File") { Attributes = FileAttributes.Hidden },
+        new("legacy-junction", b, true, "Folder") { Attributes = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint }]);
+    await visibilityRequest;
+    Check(visibilityDuringNavigation.Location == a && visibilityDuringNavigation.Entries.Single().Name == "hidden",
+        "in-flight navigation uses the latest visibility and keeps protected junctions hidden");
+    visibilityDuringNavigation.SetItemVisibility(false, true);
+    Check(visibilityDuringNavigation.Entries.Single().Name == "legacy-junction",
+        "protected junctions follow the protected setting based on their attributes");
+    visibilityDuringNavigation.SetItemVisibility(false, false);
+    Check(visibilityDuringNavigation.Entries.Count == 0 && visibilityDuringNavigation.Message == "No visible items.",
+        "a filtered folder reports no visible items");
+
+    var visibilityFile = Path.Combine(root, "visibility-settings.json");
+    File.WriteAllText(visibilityFile, "{}");
+    var visibilityService = new SettingsService(visibilityFile);
+    var visibilitySettings = visibilityService.Load();
+    Check(!visibilitySettings.ShowHiddenItems && !visibilitySettings.ShowProtectedSystemItems,
+        "existing settings default both visibility options to off");
+    var visibilityDraft = new SettingsDraft(visibilitySettings);
+    visibilityDraft.Values.ShowHiddenItems = true;
+    Check(!visibilitySettings.ShowHiddenItems, "visibility settings drafts leave live listings until Apply");
+    visibilityDraft.Apply(visibilitySettings, visibilityService.Save);
+    var reopenedVisibility = visibilityService.Load();
+    Check(reopenedVisibility.ShowHiddenItems && !reopenedVisibility.ShowProtectedSystemItems,
+        "hidden visibility saves independently and survives restart");
+    var protectedDraft = new SettingsDraft(reopenedVisibility);
+    protectedDraft.Values.ShowProtectedSystemItems = true;
+    try { protectedDraft.Apply(reopenedVisibility, _ => throw new IOException("Write failed")); }
+    catch (IOException) { }
+    Check(reopenedVisibility.ShowHiddenItems && !reopenedVisibility.ShowProtectedSystemItems,
+        "a failed settings save leaves live visibility unchanged");
+    protectedDraft.Values.ShowHiddenItems = false;
+    protectedDraft.Apply(reopenedVisibility, visibilityService.Save);
+    reopenedVisibility = visibilityService.Load();
+    Check(!reopenedVisibility.ShowHiddenItems && reopenedVisibility.ShowProtectedSystemItems,
+        "protected visibility saves independently and survives restart");
+
     Check(StartupPolicy.Resolve(new()).Location == FileSystemBrowser.ThisPc, "startup defaults to This PC");
     Check(StartupPolicy.Resolve(new() { Startup = StartupMode.CustomFolder, StartupFolder = root }).Location == root,
         "custom startup path resolves without changing Windows");

@@ -44,6 +44,7 @@ public sealed class KnownFolder : ObservableObject
 public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind,
     string Detail = "", double UsedPercent = 0, bool IsDrive = false, long? Bytes = null, DateTime? Modified = null)
 {
+    public FileAttributes Attributes { get; init; }
     public string IconGlyph => IsDrive ? "\uEDA2" : IsDirectory ? "\uE8B7" : "\uE8A5";
     public bool HasDetail => Detail.Length > 0;
     public string SizeText => Bytes is null ? "" : $"{Math.Ceiling(Bytes.Value / 1024d):N0} KB";
