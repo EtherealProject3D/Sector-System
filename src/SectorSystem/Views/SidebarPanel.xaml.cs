@@ -19,14 +19,12 @@ internal sealed record SidebarLocation(string Name, string Path, SidebarGroup Gr
     {
         SidebarGroup.Browse => "\uE7F4",
         SidebarGroup.Drives => "\uEDA2",
-        _ => "\uE8B7"
+        _ => Folder is { IsCustomShortcut: false } ? Folder.LocalRelativePath.ToLowerInvariant() switch
+        {
+            "desktop" => "\uE7F4", "documents" => "\uE8A5", "downloads" => "\uE896",
+            "pictures" => "\uEB9F", "music" => "\uE8D6", "videos" => "\uE714", _ => "\uE8B7"
+        } : "\uE8B7"
     };
-}
-
-public sealed class SidebarResizeThumb : Thumb
-{
-    public SidebarResizeThumb() => ProtectedCursor =
-        Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
 }
 
 public sealed partial class SidebarPanel : UserControl
@@ -48,6 +46,8 @@ public sealed partial class SidebarPanel : UserControl
     private bool labels = true;
     private bool showHidden, showProtected;
     private double dragWidth;
+    private readonly Microsoft.UI.Input.InputSystemCursor resizeCursor =
+        Microsoft.UI.Input.InputSystemCursor.Create(Microsoft.UI.Input.InputSystemCursorShape.SizeWestEast);
     private string? selection;
 
     internal ListView Locations => Items;
@@ -62,6 +62,8 @@ public sealed partial class SidebarPanel : UserControl
         Items.ItemsSource = visibleRows;
         Items.ItemTemplateSelector = new RowTemplateSelector(
             (DataTemplate)Resources["SidebarHeadingTemplate"], (DataTemplate)Resources["SidebarLocationTemplate"]);
+        Grip.PointerEntered += (_, _) => ProtectedCursor = resizeCursor;
+        Grip.PointerExited += (_, _) => ProtectedCursor = null;
         Grip.DragStarted += (_, _) => dragWidth = column?.ActualWidth ?? settings.Width;
         Grip.DragDelta += (_, args) =>
         {
