@@ -76,15 +76,19 @@ public sealed partial class PaneViewModel
         }
     }
 
-    public void CancelSearch() => pendingSearch?.Cancel();
+    public void CancelSearch()
+    {
+        if (pendingSearch is not { } cancellation) return;
+        pendingSearch = null;
+        cancellation.Cancel();
+        IsSearchRunning = false;
+        SearchStatus = "Search canceled.";
+    }
 
     public void ExitSearch()
     {
         if (!IsSearchOpen) return;
-        var cancellation = pendingSearch;
-        pendingSearch = null;
-        cancellation?.Cancel();
-        IsSearchRunning = false;
+        CancelSearch();
         SearchQuery = "";
         SearchResults = [];
         SearchStatus = "";

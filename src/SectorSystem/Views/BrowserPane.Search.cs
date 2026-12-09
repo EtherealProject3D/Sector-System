@@ -69,6 +69,17 @@ public sealed partial class BrowserPane
                 ViewModel.Location != fixture.FullName || !ViewModel.CanGoBack)
                 throw new InvalidOperationException("Search did not show the nested match in the current pane.");
 
+            var pending = ViewModel.SearchAsync("nested");
+            if (ViewModel.IsSearchRunning)
+            {
+                ViewModel.CancelSearch();
+                if (ViewModel.IsSearchRunning || ViewModel.SearchStatus != "Search canceled.")
+                    throw new InvalidOperationException("Stop did not clear the running search immediately.");
+                await pending;
+                if (ViewModel.SearchResults.Count != 0)
+                    throw new InvalidOperationException("A canceled search still published results.");
+            }
+
             await ViewModel.BackAsync();
             if (SearchResultList.Visibility != Visibility.Collapsed || CommandToolbar.Visibility != Visibility.Visible ||
                 ViewModel.Location != fixture.FullName || ViewModel.Entries.Count != 1)

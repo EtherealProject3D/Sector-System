@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0-dev.6 — Search cancellation
+
+- Stop clears the running state immediately and prevents late results from canceled directory reads.
+
 ## 0.5.0-dev.5 — Recursive pane search
 
 - Search file and folder names in the active folder and its subfolders. Open search with Ctrl+F or the search button.
