@@ -362,4 +362,4 @@ Resume from the current feature branch head. Start with Version.props, Version.t
 
 Run `./scripts/Verify.ps1 -Launch` and use the version acceptance checks in TESTING.md. For a clean acceptance build, use CI or a clean checkout of the verified commit. The 0.4.0 milestone tag requires explicit approval after desktop review. The earlier preview checkpoint remains available in Git history. Pass 3 implementation requires its own approved scope and `sector it`.
 
-Use `42a5389a42b603baef5da7cc7ddafc0564c5c751` for the 0.4.0 acceptance build. The 0.4.0 tag remains pending. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48253449244)
+Use `42a5389a42b603baef5da7cc7ddafc0564c5c751` for the 0.4.0 acceptance build. The approved milestone [v0.4.0](https://github.com/EtherealProject3D/Sector-System/tree/v0.4.0) points to this exact commit. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48253449244)

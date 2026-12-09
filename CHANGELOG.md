@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.4.0 — Desktop acceptance pending
+## 0.4.0 — Accepted milestone
+
+The approved build is commit `42a5389`. [v0.4.0](https://github.com/EtherealProject3D/Sector-System/tree/v0.4.0)
 
 ### Version management
 
