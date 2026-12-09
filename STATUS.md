@@ -246,8 +246,8 @@ The live review found that the native item menu reduced selections to one, Escap
 - The command bar aligns its primary items when WinUI applies its template. The bar still measures at pane width for overflow.
 - About Sector shows the version from assembly metadata. This build identifies as `0.1.0-preview.1`. The tag follows desktop acceptance.
 
-Windows verification is pending.
+Windows CI built and launched `eb26e8b`, passed all 195 core checks, and passed the rendered UI, Settings, title bar, and window persistence checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48250797610)
 
-### Command overflow follow-up
+This PC uses a separate left-aligned command bar for View. Folder panes keep native group overflow. On the Windows desktop at 125% scaling, two disposable files stayed selected through right-click, Escape, and F5. Shift+F10 followed keyboard focus. Both folder panes aligned on first open. The rebuilt preview kept View visible when switching a narrow pane to This PC, and Back restored More for the folder.
 
-This PC keeps View directly in the toolbar. Folder panes still move grouped commands into More at narrow widths. The Windows Debug x64 build compiled and all 195 core checks passed locally. The full rendered Windows CI run is pending.
+Desktop acceptance at 150% and on a 32:9 display is pending, along with approval to tag `v0.1.0-preview.1`.

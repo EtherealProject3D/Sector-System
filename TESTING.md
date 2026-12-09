@@ -417,8 +417,8 @@ Windows CI built and launched `ae288228935a534090e5fe39515175eb541b2f72`, passed
 - Leave the pointer away from the selection, move keyboard focus to a visible file, and use Shift+F10. Verify the native menu opens beside the focused row. Press F5 after changing or removing one selected fixture outside Sector; the remaining file should stay selected with current metadata.
 - Open the right pane from single-pane mode. Check New folder aligns with the navigation area in each pane the first time, then narrow either pane and check Sort and View remain available through overflow. Check About Sector shows `0.1.0-preview.1` from the running assembly.
 
-Windows verification is pending.
+Windows CI built and launched `eb26e8b`, passed all 195 core checks, and passed the rendered UI, Settings, title bar, and window persistence checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48250797610)
 
-### Command overflow follow-up
+The rendered regression narrows the pane so its command row is 220 DIPs. It verifies More with Sort and View in overflow, inline View when switching to This PC, and restored folder overflow on Back. The suite also checks the keyboard menu anchor, the selected-item set, refreshed selection metadata, and the version in About.
 
-The Windows Debug x64 build and all 195 core checks passed locally. The launched preview showed a left-aligned View command in both This PC panes. The rendered regression also checks that More is visible with View and Sort in overflow at 220 DIPs, that View stays inline on This PC at the same width, and that returning to a folder restores overflow. Full Windows CI verification is pending.
+The local Debug x64 build and all 195 core checks passed. The scripted local UI run on `53d0aa3` detected a window, then exited in Microsoft.UI.Xaml.dll with `0xC000027B` before reporting results. A separate interactive desktop session at 125% and a 2560 × 1540 work area verified two-file selection through right-click and Escape, Shift+F10 placement away from the pointer, F5 retaining selection, initial New folder alignment, narrow More, and the About version. The rebuilt `4c1abbc` preview passed the live narrow folder-to-This PC transition and the return to folder overflow. Desktop acceptance at 150% and on a 32:9 display remains open.

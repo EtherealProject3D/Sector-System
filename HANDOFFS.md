@@ -343,8 +343,8 @@ The live review found that the native item menu reduced selections to one, Escap
 - The command bar aligns its primary items when WinUI applies its template. The bar still measures at pane width for overflow.
 - About Sector shows the version from assembly metadata. This build identifies as `0.1.0-preview.1`. The tag follows desktop acceptance.
 
-Windows verification is pending.
+The smoke test uses disposable files. The current menu is the full Windows Shell menu.
 
-Use the feature branch head and the desktop checks in `TESTING.md`. `ShellContextMenu.cs` passes sibling Shell item IDs to Windows. The context menu and refresh checks use disposable files. The existing full Shell menu remains the supported menu surface.
+Windows CI built and launched `eb26e8b`, passed all 195 core checks, and passed the rendered UI, Settings, title bar, and window persistence checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48250797610)
 
-The command overflow follow-up keeps View visible on This PC and retains native dynamic overflow for folder panes. Resume verification from the feature branch and use the preview acceptance checks in TESTING.md. The preview tag follows desktop acceptance.
+The narrow regression sets the whole browser pane to the viewport that gives the toolbar 220 DIPs. It checks the folder's More button, inline View on This PC, and restored group overflow on Back. The locally built preview was opened at 125% scaling and verified with the split centered afterward. See TESTING.md for the 150% and 32:9 acceptance checks. Tag the verified preview after desktop approval.

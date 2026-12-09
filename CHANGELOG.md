@@ -229,3 +229,5 @@ Windows compilation, launch and all 193 core checks passed. [Windows verificatio
 Preserve multi-selection in the native item menu and across refresh, anchor keyboard context menus to the focused item, align the right command bar from its first template application, and show the running build version in About Sector.
 
 Keep View visible in This PC while folder commands retain grouped overflow in narrow panes.
+
+Windows CI built and launched `eb26e8b`, passed all 195 core checks, and passed the rendered UI, Settings, title bar, and window persistence checks. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48250797610)
