@@ -391,4 +391,6 @@ Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 20
 
 ## 2026-12-09 — Pass 3 pane transfers and This PC layouts
 
-The user resumed development and approved SP-024 and SP-013 together. The feature checkout is at the 0.5.0-dev.7 implementation. See STATUS.md and TESTING.md for verification and remaining checks. Keep the two original untracked Logo files. The approved rollback checkpoint is v0.4.0 at 42a5389.
+The user resumed development and approved SP-024 and SP-013 together. The verified 0.5.0-dev.7 application source is f2d67f815af30c475358000020d0c66a8ad0b909. The desktop and Windows CI checks passed. This documentation checkpoint follows that source commit. See TESTING.md for the open 150% DPI and 32:9 checks. Explorer menu preference inheritance and integration review remain open. Keep the two original untracked Logo files. The approved rollback checkpoint is v0.4.0 at 42a5389.
+
+Windows CI passed the clean build, all 204 core checks, launch, rendered pane transfer and drive layout checks, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48428478055)
