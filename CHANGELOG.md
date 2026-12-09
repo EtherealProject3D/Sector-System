@@ -215,3 +215,5 @@ Windows compilation, launch and all 186 core checks passed. [Windows verificatio
 - Add four accent presets, contrast-aware focus and disabled states, rounded selection and optional alternating Details rows.
 - Show full names on hover, preserve thumbnail proportions and add Ctrl+wheel icon sizing.
 - Add Details, List, Icons and icon sizing to the shared status bar. The controls follow the active pane and save explicit folder view changes.
+
+Windows compilation, launch and all 193 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48241471364)

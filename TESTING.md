@@ -397,4 +397,8 @@ Local Visual Studio 2022 MSBuild Debug x64 and all 186 core checks passed. The l
 - Open a folder with long filenames and portrait and landscape photos. Hover a clipped name and compare Small through Extra large. Use Ctrl+wheel and the slider. Enter another folder and revisit the first after restarting Sector.
 - At 150% display scale, narrow a dual-pane window and switch focus between panes. Try Details, List and Icons. Confirm the active side, item and selection counts, selected size and operation message remain available. Confirm the folder shortcuts are disabled on This PC.
 
-Windows verification and the 150% desktop review are pending.
+Windows CI built and launched `be13589326a1ef574a0bea24f635034fffd8b0eb`, passed all 193 core checks and completed rendered UI and window persistence checks. The render checks exercised icon sizing, full filename tooltips, rounded selection, alternating Details rows, and status view controls for active panes and narrow layouts. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48241471364)
+
+Local Visual Studio 2022 MSBuild Debug x64 compilation also passed. Automatic review blocked the separate local core-check command because of a Visual Studio telemetry connection. The CI workflow ran `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` with the CLI telemetry opt-out.
+
+Desktop acceptance at 150% remains pending.

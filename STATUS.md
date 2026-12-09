@@ -225,4 +225,6 @@ The user accepted the spacing presets and requested one batch for SP-014 (includ
 - **Folder views.** Hover a filename for the full name. Icon views preserve thumbnail proportions and support Ctrl+wheel to switch between Small, Medium, Large and Extra large icons. A folder keeps the view explicitly chosen for it.
 - **Status bar.** Details, List and Icons shortcuts act on the active pane. The size slider is available in icon views. The active pane, item and selection totals, selected file size and operation feedback stay in the status area as it wraps. This PC keeps its drives view.
 
-Windows verification and the 150% desktop review are pending.
+Windows CI built and launched `be13589326a1ef574a0bea24f635034fffd8b0eb`, passed all 193 core checks and completed rendered UI and window persistence checks. The render checks exercised icon sizing, full filename tooltips, rounded selection, alternating Details rows, and status view controls for active panes and narrow layouts. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48241471364)
+
+Desktop acceptance at 150% remains pending.
