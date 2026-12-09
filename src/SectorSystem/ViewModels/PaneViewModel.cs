@@ -167,10 +167,10 @@ public sealed class TabViewModel : ObservableObject, IDisposable
     public PaneViewModel ActivePane => activePane;
     public void Activate(PaneViewModel pane)
     {
-        if (ReferenceEquals(pane, Left) || (DualPane && ReferenceEquals(pane, Right)))
-        {
-            activePane = pane; Notify(nameof(ActivePane));
-        }
+        if (ReferenceEquals(pane, activePane)) return;
+        if (!ReferenceEquals(pane, Left) && (!DualPane || !ReferenceEquals(pane, Right))) return;
+        activePane = pane;
+        Notify(nameof(ActivePane));
     }
     private void PaneChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

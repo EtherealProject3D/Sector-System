@@ -19,8 +19,9 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <Border BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,6">
-      <Grid ColumnSpacing="6">
+    <Border x:Name="NavigationToolbar" MinHeight="42" BorderBrush="{ThemeResource SectorBorderBrush}"
+            BorderThickness="0,0,0,1" Padding="0,0,0,6">
+      <Grid ColumnSpacing="6" VerticalAlignment="Center">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
@@ -39,7 +40,7 @@
             <SymbolIcon Symbol="Refresh" />
           </Button>
         </StackPanel>
-        <Border x:Name="AddressField" Grid.Column="1" MinHeight="32" VerticalAlignment="Center"
+        <Border x:Name="AddressField" Grid.Column="1" MinHeight="34" VerticalAlignment="Center"
                 BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="1" CornerRadius="4">
           <Grid>
             <Button x:Name="EditAddressSpace" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
@@ -59,7 +60,10 @@
         </Border>
       </Grid>
     </Border>
-    <CommandBar x:Name="FileCommands" Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent"
+    <Border x:Name="ActivePaneAccent" Width="44" Height="3" CornerRadius="1"
+            HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed"
+            IsHitTestVisible="False" Background="{ThemeResource SectorAccentBrush}" />
+    <CommandBar x:Name="FileCommands" Grid.Row="1" MinHeight="40" HorizontalAlignment="Stretch" Background="Transparent"
                 IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
                 AutomationProperties.Name="Folder commands">
       <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder"

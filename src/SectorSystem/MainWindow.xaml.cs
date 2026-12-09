@@ -192,16 +192,20 @@ public sealed partial class MainWindow : Window
         AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.ForwardAsync() ?? Task.CompletedTask);
         AddShortcut(VirtualKey.Up, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.UpAsync() ?? Task.CompletedTask);
         AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, () => { PreviewService.Clear(); return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask; });
-        AddShortcut(VirtualKey.L, VirtualKeyModifiers.Control, () =>
-        {
-            if (SelectedTab is { } model && paneViews.TryGetValue(model, out var views))
-                (ReferenceEquals(model.ActivePane, model.Right) ? views.Right : views.Left).FocusAddress();
-            return Task.CompletedTask;
-        });
+        AddShortcut(VirtualKey.L, VirtualKeyModifiers.Control, FocusActivePaneAddress);
         Closed += (_, _) => { browserClosing = true; settingsWindow?.CloseFromBrowser(); Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged; statusTimer.Stop(); SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); } paneViews.Clear(); };
+        Sidebar.GotFocus += (_, _) => ActivateLeftSidebar();
+        Sidebar.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => ActivateLeftSidebar()), true);
         RefreshSidebar();
         AddTab();
     }
+    private Task FocusActivePaneAddress()
+    {
+        if (SelectedTab is { } tab && paneViews.TryGetValue(tab, out var panes))
+            (ReferenceEquals(tab.ActivePane, tab.Right) ? panes.Right : panes.Left).FocusAddress();
+        return Task.CompletedTask;
+    }
+
     public bool VerifyViewTemplates()
     {
         foreach (var pair in paneViews.Values) { pair.Left.VerifyTemplates(); pair.Right.VerifyTemplates(); }
@@ -226,6 +230,9 @@ public sealed partial class MainWindow : Window
         Root.Children.Add(fixture);
         try
         {
+            settings.Appearance.Accent = "#117788";
+            ApplyThemeColors();
+            var accent = AppearanceSettingsPage.Parse(settings.Appearance.Accent);
             var tab=SelectedTab!;var originalDual=tab.DualPane;
             try
             {
@@ -235,10 +242,14 @@ public sealed partial class MainWindow : Window
                     await Task.Delay(60);Root.UpdateLayout();
                     var pair=paneViews[tab];
                     if(tab.DualPane&&(pair.Right.ActualWidth<=0||rightSidebars[tab.Right].ActualWidth<=0||Math.Abs(Tabs.ActualHeight-Root.RowDefinitions[0].ActualHeight)>2||rightSidebars[tab.Right].ActualHeight<Root.RowDefinitions[0].ActualHeight-100||Math.Abs(rightSidebars[tab.Right].ActualHeight-pair.Layout.ActualHeight)>2||!pair.Divider.VerifyResize()))throw new InvalidOperationException("Dual-pane sidebar must fill the window viewport; divider resize/snap must remain usable.");
+                    if (i == 0) await VerifyPaneChromeAsync(tab, accent);
+                    if (!tab.DualPane && (!ReferenceEquals(tab.ActivePane, tab.Left) ||
+                        PaneAccent(pair.Left).Visibility != Visibility.Collapsed ||
+                        PaneAccent(pair.Right).Visibility != Visibility.Collapsed))
+                        throw new InvalidOperationException("Single-pane mode must restore left command ownership and hide the pane markers.");
                 }
             }
             finally{DualPaneToggle.IsChecked=originalDual;DualPane_Click(DualPaneToggle,new RoutedEventArgs());}
-            settings.Appearance.Accent="#117788";ApplyThemeColors();
             await model.NavigateAsync(AppContext.BaseDirectory);
             bool compact=true;
             foreach(var view in new[]{ItemView.SmallIcons,ItemView.List}){model.View=view;await Task.Delay(100);fixture.UpdateLayout();compact &= pane.VerifyCompactRows();}
@@ -248,7 +259,6 @@ public sealed partial class MainWindow : Window
             await pane.VerifyDetailsLayoutAsync();
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             await pane.VerifyCommandBarAsync();
-            var accent=AppearanceSettingsPage.Parse("#117788");
             await pane.VerifyAddressBarAsync(accent);
             await model.NavigateAsync(FileSystemBrowser.ThisPc);
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("This PC must offer View without filesystem actions.");
@@ -261,6 +271,80 @@ public sealed partial class MainWindow : Window
         }
         finally{Root.Children.Remove(fixture);settings.Appearance.Accent=original;ApplyThemeColors();}
     }
+    private static Border PaneAccent(BrowserPane pane) => (Border)pane.FindName("ActivePaneAccent");
+
+    private async Task VerifyPaneChromeAsync(TabViewModel tab, Windows.UI.Color accent)
+    {
+        var pair = paneViews[tab];
+        var leftPath = tab.Left.Location;
+        var rightPath = tab.Right.Location;
+        var leftWidth = pair.Layout.ColumnDefinitions[0].ActualWidth;
+        try
+        {
+            await Task.WhenAll(tab.Left.NavigateAsync(AppContext.BaseDirectory), tab.Right.NavigateAsync(FileSystemBrowser.ThisPc));
+            await Task.Delay(80);
+            VerifyToolbarAlignment();
+
+            var leftAddressButton = (Button)pair.Left.FindName("EditAddressSpace");
+            if (!leftAddressButton.Focus(FocusState.Keyboard))
+                throw new InvalidOperationException("Could not focus the left pane address button.");
+            await Task.Delay(80);
+            VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
+
+            if (!rightSidebars[tab.Right].Focus(FocusState.Keyboard))
+                throw new InvalidOperationException("Could not focus the right pane sidebar.");
+            await Task.Delay(80);
+            VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
+
+            await FocusActivePaneAddress();
+            var rightEditor = (TextBox)pair.Right.FindName("Address");
+            if (rightEditor.Visibility != Visibility.Visible || rightEditor.FocusState == FocusState.Unfocused ||
+                ((TextBox)pair.Left.FindName("Address")).Visibility == Visibility.Visible)
+                throw new InvalidOperationException("The address shortcut must edit the active pane only.");
+            VerifyToolbarAlignment();
+
+            pair.Divider.ResizeTo(10000);
+            Root.UpdateLayout();
+            VerifyToolbarAlignment();
+
+            leftAddressButton.Focus(FocusState.Keyboard);
+            await Task.Delay(80);
+            VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
+            rightSidebars[tab.Right].Focus(FocusState.Keyboard);
+            await Task.Delay(80);
+            VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
+        }
+        finally
+        {
+            pair.Divider.ResizeTo(leftWidth);
+            await Task.WhenAll(tab.Left.NavigateAsync(leftPath), tab.Right.NavigateAsync(rightPath));
+        }
+
+        void VerifyToolbarAlignment()
+        {
+            Root.UpdateLayout();
+            foreach (var name in new[] { "NavigationToolbar", "FileCommands" })
+            {
+                var left = (FrameworkElement)pair.Left.FindName(name);
+                var right = (FrameworkElement)pair.Right.FindName(name);
+                var leftY = left.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point()).Y;
+                var rightY = right.TransformToVisual(Root).TransformPoint(new Windows.Foundation.Point()).Y;
+                if (left.ActualHeight <= 0 || Math.Abs(left.ActualHeight - right.ActualHeight) > 1 || Math.Abs(leftY - rightY) > 1)
+                    throw new InvalidOperationException($"Pane toolbar alignment for {name}: left y={leftY}, height={left.ActualHeight}; right y={rightY}, height={right.ActualHeight}.");
+            }
+        }
+
+        void VerifyIndicator(PaneViewModel expected, BrowserPane active, BrowserPane inactive, string side)
+        {
+            var marker = PaneAccent(active);
+            if (!ReferenceEquals(tab.ActivePane, expected) || marker.Visibility != Visibility.Visible ||
+                marker.Background is not SolidColorBrush brush || brush.Color != accent ||
+                PaneAccent(inactive).Visibility != Visibility.Collapsed ||
+                !SelectionStatus.Text.StartsWith(side + "  ·", StringComparison.Ordinal))
+                throw new InvalidOperationException($"The {side.ToLowerInvariant()} pane must own the accent and keyboard commands.");
+        }
+    }
+
     private async Task VerifyDialogAccentAsync(Windows.UI.Color accent)
     {
         var check = new CheckBox { Content = "Checked", IsChecked = true };
@@ -421,8 +505,28 @@ public sealed partial class MainWindow : Window
     }
     private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar(); }
+    private void ActivateLeftSidebar()
+    {
+        if (SelectedTab is { } tab) tab.Activate(tab.Left);
+    }
+
     private void TabStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    { if (e.PropertyName is nameof(TabViewModel.ActivePane) or nameof(TabViewModel.DualPane) && ReferenceEquals(sender, SelectedTab)) { SyncSidebar(); UpdateSelectionStatus(); } }
+    {
+        if (sender is not TabViewModel tab ||
+            e.PropertyName is not (nameof(TabViewModel.ActivePane) or nameof(TabViewModel.DualPane))) return;
+
+        UpdatePaneIndicators(tab);
+        if (!ReferenceEquals(tab, SelectedTab)) return;
+        SyncSidebar();
+        UpdateSelectionStatus();
+    }
+
+    private void UpdatePaneIndicators(TabViewModel tab)
+    {
+        if (!paneViews.TryGetValue(tab, out var panes)) return;
+        panes.Left.SetActivePane(tab.DualPane && ReferenceEquals(tab.ActivePane, tab.Left));
+        panes.Right.SetActivePane(tab.DualPane && ReferenceEquals(tab.ActivePane, tab.Right));
+    }
     private void UnwatchTab(TabViewModel model)
     {
         model.Left.PropertyChanged -= PaneLocationChanged; model.Right.PropertyChanged -= PaneLocationChanged;
@@ -475,8 +579,13 @@ public sealed partial class MainWindow : Window
             browser.OperationMessage += SetStatus;
         }
         left.FilesTransferred += RefreshOpenPanes; right.FilesTransferred += RefreshOpenPanes;
-        left.GotFocus += (_, _) => model.Activate(model.Left);
-        right.GotFocus += (_, _) => model.Activate(model.Right);
+        void TrackPaneInteraction(UIElement element, PaneViewModel pane)
+        {
+            element.GotFocus += (_, _) => model.Activate(pane);
+            element.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => model.Activate(pane)), true);
+        }
+        TrackPaneInteraction(left, model.Left);
+        TrackPaneInteraction(right, model.Right);
         var rightLayout=new Grid {Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed,MinWidth=0};
         var sidebarColumn = new ColumnDefinition { Width = new GridLength(196) };
         rightLayout.ColumnDefinitions.Add(sidebarColumn);
@@ -489,6 +598,7 @@ public sealed partial class MainWindow : Window
         var sidebar=new ListView {Tag=model.Right,IsItemClickEnabled=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,ItemTemplate=Sidebar.ItemTemplate,AllowDrop=true,Background=(Brush)Application.Current.Resources["SectorSidebarBrush"]};
         sidebar.GroupStyle.Add(new GroupStyle {HidesIfEmpty=true,HeaderTemplate=Sidebar.GroupStyle[0].HeaderTemplate});
         sidebar.ItemClick+=Sidebar_Click;sidebar.ContextRequested+=Sidebar_ContextRequested;sidebar.DragOver+=Sidebar_DragOver;sidebar.Drop+=Sidebar_Drop;
+        TrackPaneInteraction(sidebar, model.Right);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(sidebar,"Right pane Quick access");
         ApplySidebarSpacing(Sidebar);
         ApplySidebarSpacing(sidebar);
@@ -498,6 +608,7 @@ public sealed partial class MainWindow : Window
         grid.Children.Add(left);grid.Children.Add(divider); grid.Children.Add(rightLayout);
         divider.SetDual(model.DualPane);
         paneViews.Add(model, (grid, left, right, rightLayout, divider));
+        UpdatePaneIndicators(model);
         RefreshSidebar();
         return grid;
     }
@@ -530,7 +641,7 @@ public sealed partial class MainWindow : Window
         settings.DualPane = model.DualPane;
         views.Divider.SetDual(model.DualPane);
         views.RightLayout.Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed;
-        if (!model.DualPane && hadRightFocus) views.Left.FocusAddress();
+        if (!model.DualPane && hadRightFocus) views.Left.FocusContents();
         Save();
     }
     private async void Sidebar_Click(object sender, ItemClickEventArgs e)

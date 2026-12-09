@@ -26,6 +26,14 @@ public sealed partial class BrowserPane : UserControl
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
         Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();UpdateBreadcrumbs();UpdateFileControls();};
     }
+    internal void SetActivePane(bool active)
+    {
+        var visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        if (ActivePaneAccent.Visibility == visibility) return;
+        ActivePaneAccent.Visibility = visibility;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(this, active ? "Active pane" : "");
+    }
+
     public void VerifyTemplates() { var previous=ViewModel.View; try { foreach(var mode in Enum.GetValues<ItemView>()) { ViewModel.View=mode;ApplyView(); } } finally { ViewModel.View=previous;ApplyView(); } }
     public bool VerifyCompactRows()
     {
