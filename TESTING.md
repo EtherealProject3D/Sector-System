@@ -439,7 +439,7 @@ A separate clean local checkout produced the same identity and passed all 195 ch
 - Open two tabs with different pane locations and give them optional names. Drag either header in both directions, then use Move tab left and Move tab right from the tab menu. Confirm selection and pane state survive.
 - Duplicate a dual-pane tab with the right pane active. Check both locations and views, then navigate the duplicate and reset its name. Confirm the original stays in place with its own name and paths.
 - Open the tab menu with right-click and Shift+F10. Check Close tabs to the right, Close other tabs, and closing the last tab. Confirm that a location icon follows active-pane changes and that the title strip still leaves room for native captions.
-- The Windows Debug x64 build and 195 core checks passed locally. The rendered Windows suite also exercises the duplicate, move, close-to-right, and close-others paths. Full CI evidence is pending.
+- The Windows Debug x64 build and 195 core checks passed locally. The rendered Windows suite also exercises the duplicate, move, close-to-right, and close-others paths. Windows CI passed for the first iteration. The subsequent desktop drag and icon fixes are verified below. [Initial Windows run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48256017170)
 
 ### 0.5.0-dev.2 — Header drop
 
@@ -448,3 +448,7 @@ On the Windows desktop, dragging a folder tab left and back right changed the or
 ### 0.5.0-dev.3 — Icons after reorder
 
 Keep the selected tab in the collection during a move. Verify ordinary blue folder artwork remains visible in its pane and the reattached neighbor retains its location icon.
+
+Windows CI verified the clean 0.5.0-dev.3 build at `348fe5e`. All 195 core checks passed, along with launch, the rendered tab and title-bar checks, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48257290930)
+
+On the desktop, mouse drag changed the order while keeping the selected folder and blue artwork visible. The neighboring This PC icon returned after its header was reattached. Right-click and Shift+F10 opened the tab menu. Duplicate and Rename kept the source intact. Close tabs to the right kept its target open, and Ctrl+W on the last tab opened a fresh tab. The 150% and 32:9 checks remain open.
