@@ -67,9 +67,8 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
         if (!IsBusy) Message = ListingMessage();
     }
 
-    private bool IsVisible(FileEntry entry) => (entry.Attributes & FileAttributes.System) != 0
-        ? showProtectedSystemItems
-        : (entry.Attributes & FileAttributes.Hidden) == 0 || showHiddenItems;
+    private bool IsVisible(FileEntry entry) =>
+        FileSystemBrowser.IsVisible(entry.Attributes, showHiddenItems, showProtectedSystemItems);
 
     private void RebuildVisibleEntries(bool drives)
     {

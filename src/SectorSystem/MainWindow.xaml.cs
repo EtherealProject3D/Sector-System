@@ -53,10 +53,11 @@ public sealed partial class MainWindow : Window
         draft.Apply(settings, settingsService.Save);
         appearancePreview = null;
         ApplyAppearance();
-        if (!ReferenceEquals(previousFolders, settings.Folders)) RefreshSidebar();
+        bool visibilityChanged = previousVisibility != (settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
+        if (!ReferenceEquals(previousFolders, settings.Folders) || visibilityChanged) RefreshSidebar();
         if (previousCompact != settings.CompactSpacing) RefreshBrowserOptions();
         bool defaultViewChanged = previousView != settings.DefaultFolderView;
-        if (defaultViewChanged || previousVisibility != (settings.ShowHiddenItems, settings.ShowProtectedSystemItems))
+        if (defaultViewChanged || visibilityChanged)
         {
             foreach (var tab in paneViews.Keys)
             foreach (var pane in new[] { tab.Left, tab.Right })
@@ -140,29 +141,11 @@ public sealed partial class MainWindow : Window
     }
     private readonly WindowStateService windowState;
     private bool closingSettingsSaved;
-    private List<LocationItem> sidebarLocations = [];
-    private readonly Dictionary<PaneViewModel,ListView> rightSidebars = [];
-    private sealed record LocationGroup(string Name, List<LocationItem> Items);
+    private readonly Dictionary<PaneViewModel, SidebarPanel> rightSidebars = [];
+    private SidebarLocation[] sidebarDrives = [];
+    private long driveLabelRequest;
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
-    private sealed record LocationItem(string Name, string? Path = null, KnownFolder? Folder = null)
-    {
-        public string CustomIcon => Folder?.IconPath ?? "";
-        public string IconPath
-        {
-            get
-            {
-                try { return Folder is null ? Path ?? "" : new KnownFolderService().Resolve(Folder); }
-                catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
-                { return ""; }
-            }
-        }
-        public string Glyph => Folder is null ? Path == FileSystemBrowser.ThisPc ? "\uE7F4" : "\uEDA2" :
-            Folder.IsCustomShortcut ? "\uE8B7" : Folder.LocalRelativePath.ToLowerInvariant() switch
-            {
-                "desktop" => "\uE7F4", "documents" => "\uE8A5", "downloads" => "\uE896",
-                "pictures" => "\uEB9F", "music" => "\uE8D6", "videos" => "\uE714", _ => "\uE8B7"
-            };
-    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -198,12 +181,32 @@ public sealed partial class MainWindow : Window
         AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.BackAsync() ?? Task.CompletedTask);
         AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.ForwardAsync() ?? Task.CompletedTask);
         AddShortcut(VirtualKey.Up, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.UpAsync() ?? Task.CompletedTask);
-        AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, () => { PreviewService.Clear(); return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask; });
+        AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, () =>
+        {
+            PreviewService.Clear();
+            _ = RefreshDriveLabelsAsync();
+            return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask;
+        });
         AddShortcut(VirtualKey.L, VirtualKeyModifiers.Control, FocusActivePaneAddress);
-        Closed += (_, _) => { browserClosing = true; settingsWindow?.CloseFromBrowser(); Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged; statusTimer.Stop(); SaveOnClose(); windowState.Dispose(); foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); } paneViews.Clear(); };
-        Sidebar.GotFocus += (_, _) => ActivateLeftSidebar();
-        Sidebar.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => ActivateLeftSidebar()), true);
+        Closed += (_, _) =>
+        {
+            browserClosing = true;
+            settingsWindow?.CloseFromBrowser();
+            Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged;
+            statusTimer.Stop();
+            SaveOnClose();
+            windowState.Dispose();
+            LeftSidebar.Detach();
+            foreach (var sidebar in rightSidebars.Values) sidebar.Detach();
+            foreach (var model in paneViews.Keys) { UnwatchTab(model); model.Dispose(); }
+            paneViews.Clear();
+        };
+        LeftSidebar.LabelModeChanged += () => BrandLabel.Visibility = LeftSidebar.ShowsLabels ? Visibility.Visible : Visibility.Collapsed;
+        ConfigureSidebar(LeftSidebar, settings.LeftSidebar, BrowserWorkspace, LeftSidebarColumn);
+        LeftSidebar.GotFocus += (_, _) => ActivateLeftSidebar();
+        LeftSidebar.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => ActivateLeftSidebar()), true);
         RefreshSidebar();
+        _ = RefreshDriveLabelsAsync();
         AddTab();
     }
     private Task FocusActivePaneAddress()
@@ -272,12 +275,57 @@ public sealed partial class MainWindow : Window
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
             await VerifyDialogAccentAsync(accent);
             var checkboxAccent=HasAccent(check);var toggleAccent=HasAccent(toggle);
-            var sidebars=rightSidebars.Count==paneViews.Count&&rightSidebars.All(pair=>ReferenceEquals(pair.Value.Tag,pair.Key)&&pair.Value.ItemsSource is not null&&Grid.GetColumn(pair.Value)==0);
+            await VerifySidebarLayoutAsync();
+            var sidebars=rightSidebars.Count==paneViews.Count&&rightSidebars.All(pair=>ReferenceEquals(pair.Value.Locations.Tag,pair.Key)&&pair.Value.Locations.ItemsSource is not null&&Grid.GetColumn(pair.Value)==0);
             if(!compact||!checkboxAccent||!toggleAccent||!sidebars)throw new InvalidOperationException($"UI polish smoke: compact={compact}, checkboxAccent={checkboxAccent}, toggleAccent={toggleAccent}, sidebars={sidebars}");
             return Root.KeyboardAcceleratorPlacementMode==KeyboardAcceleratorPlacementMode.Hidden;
         }
         finally{Root.Children.Remove(fixture);settings.Appearance.Accent=original;ApplyThemeColors();}
     }
+    private async Task VerifySidebarLayoutAsync()
+    {
+        var folder = Directory.CreateTempSubdirectory("SectorSidebar-").FullName;
+        var child = Path.Combine(folder, "Child");
+        Directory.CreateDirectory(child);
+        var fixture = new Grid { Width = 760, Height = 220 };
+        var leftColumn = new ColumnDefinition();
+        var rightColumn = new ColumnDefinition();
+        fixture.ColumnDefinitions.Add(leftColumn);
+        fixture.ColumnDefinitions.Add(rightColumn);
+        var leftOptions = new SidebarLayout();
+        var rightOptions = new SidebarLayout();
+        var left = new SidebarPanel();
+        var right = new SidebarPanel();
+        Grid.SetColumn(right, 1);
+        fixture.Children.Add(left);
+        fixture.Children.Add(right);
+        Root.Children.Add(fixture);
+        try
+        {
+            left.Configure(leftOptions, fixture, leftColumn, false);
+            right.Configure(rightOptions, fixture, rightColumn, true);
+            left.ResizeTo(220);
+            right.ResizeTo(250);
+            right.ToggleLabels();
+            fixture.UpdateLayout();
+            if (!left.ShowsLabels || right.ShowsLabels || leftColumn.Width.Value != 220 ||
+                rightColumn.Width.Value != SidebarLayout.RailWidth)
+                throw new InvalidOperationException("Sidebar resizes and icon rails must remain independent.");
+            right.ToggleLabels();
+            if (!right.ShowsLabels || rightColumn.Width.Value != 250)
+                throw new InvalidOperationException("Expanding the icon rail must restore its saved width.");
+            await right.VerifyTreeAndGroupsAsync(folder);
+        }
+        finally
+        {
+            left.Detach();
+            right.Detach();
+            Root.Children.Remove(fixture);
+            Directory.Delete(child);
+            Directory.Delete(folder);
+        }
+    }
+
     private static Border PaneAccent(BrowserPane pane) => (Border)pane.FindName("ActivePaneAccent");
 
     private async Task VerifyPaneChromeAsync(TabViewModel tab, Windows.UI.Color accent)
@@ -298,7 +346,7 @@ public sealed partial class MainWindow : Window
             await Task.Delay(80);
             VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
 
-            if (!rightSidebars[tab.Right].Focus(FocusState.Keyboard))
+            if (!rightSidebars[tab.Right].Locations.Focus(FocusState.Keyboard))
                 throw new InvalidOperationException("Could not focus the right pane sidebar.");
             await Task.Delay(80);
             VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
@@ -317,7 +365,7 @@ public sealed partial class MainWindow : Window
             leftAddressButton.Focus(FocusState.Keyboard);
             await Task.Delay(80);
             VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
-            rightSidebars[tab.Right].Focus(FocusState.Keyboard);
+            rightSidebars[tab.Right].Locations.Focus(FocusState.Keyboard);
             await Task.Delay(80);
             VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
         }
@@ -480,35 +528,67 @@ public sealed partial class MainWindow : Window
         onAccent.Color=(color.R*299+color.G*587+color.B*114)>150000?Microsoft.UI.Colors.Black:Microsoft.UI.Colors.White;
         UpdateTitleBarColors(((SolidColorBrush)Application.Current.Resources["SectorBackgroundBrush"]).Color);
     }
+    private async Task RefreshDriveLabelsAsync()
+    {
+        long request = ++driveLabelRequest;
+        try
+        {
+            var drives = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None);
+            if (browserClosing || request != driveLabelRequest) return;
+            sidebarDrives = drives.Select(drive => new SidebarLocation(
+                drive.Name == drive.FullPath ? $"Drive ({Path.TrimEndingDirectorySeparator(drive.FullPath).TrimEnd('\\')})" : drive.Name,
+                drive.FullPath, SidebarGroup.Drives)).ToArray();
+            RefreshSidebar();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            if (!browserClosing && request == driveLabelRequest) SetStatus("Could not list drives: " + ex.Message);
+        }
+    }
+
     private void RefreshSidebar()
     {
-        var locations = new List<LocationItem> { new(FileSystemBrowser.ThisPc, FileSystemBrowser.ThisPc) };
-        locations.AddRange(settings.Folders.Where(f => f.Visible).Select(f => new LocationItem(f.Name, Folder: f)));
-        locations.AddRange(DriveInfo.GetDrives().Select(d => new LocationItem(d.Name, d.Name)));
-        sidebarLocations = locations;
-        var groups = new[] { new LocationGroup("Browse", locations.Take(1).ToList()),
-            new LocationGroup("Quick access", locations.Where(item => item.Folder is not null).ToList()),
-            new LocationGroup("Drives", locations.Where(item => item.Folder is null && item.Path != FileSystemBrowser.ThisPc).ToList()) };
-        foreach(var sidebar in rightSidebars.Values.Prepend(Sidebar))
-            sidebar.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true, ItemsPath = new PropertyPath("Items") }.View;
+        var locations = new List<SidebarLocation> { new(FileSystemBrowser.ThisPc, FileSystemBrowser.ThisPc, SidebarGroup.Browse, CanExpand: false) };
+        foreach (var folder in settings.Folders.Where(folder => folder.Visible))
+        {
+            string path;
+            try { path = knownFolders.Resolve(folder); }
+            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+            { path = ""; }
+            locations.Add(new(folder.Name, path, SidebarGroup.QuickAccess, folder, CanExpand: path.Length > 0));
+        }
+        var rows = locations.Concat(sidebarDrives).ToArray();
+        foreach (var sidebar in rightSidebars.Values.Prepend(LeftSidebar))
+            sidebar.SetLocations(rows, settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         SyncSidebar();
     }
+
     private void SyncSidebar()
     {
-        void Select(ListView sidebar,string? path) => sidebar.SelectedItem = sidebarLocations.FirstOrDefault(item =>
+        LeftSidebar.Select(SelectedTab?.Left.Location);
+        foreach (var pair in rightSidebars) pair.Value.Select(pair.Key.Location);
+    }
+
+    private void ConfigureSidebar(SidebarPanel sidebar, SidebarLayout layout, FrameworkElement host,
+        ColumnDefinition column, PaneViewModel? pane = null)
+    {
+        var list = sidebar.Locations;
+        list.Tag = pane;
+        list.ItemClick += Sidebar_Click;
+        list.ContextRequested += Sidebar_ContextRequested;
+        list.DragOver += Sidebar_DragOver;
+        list.Drop += Sidebar_Drop;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, pane is null ? "Left sidebar" : "Right sidebar");
+        sidebar.Configure(layout, host, column, pane is not null);
+        sidebar.PreferencesChanged += () =>
         {
-            try
-            {
-                var target = item.Folder is null ? item.Path : knownFolders.Resolve(item.Folder);
-                return path is not null && target is not null && string.Equals(
-                    System.IO.Path.TrimEndingDirectorySeparator(path), System.IO.Path.TrimEndingDirectorySeparator(target),
-                    StringComparison.OrdinalIgnoreCase);
-            }
-            catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
-            { return false; }
-        });
-        Select(Sidebar,SelectedTab?.Left.Location);
-        foreach(var pair in rightSidebars)Select(pair.Value,pair.Key.Location);
+            if (pane is not null)
+                foreach (var other in rightSidebars.Values)
+                    if (!ReferenceEquals(sidebar, other)) other.ApplyLayout();
+            Save();
+        };
+        sidebar.StatusChanged += SetStatus;
+        ApplySidebarSpacing(list);
     }
     private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar(); }
@@ -570,7 +650,7 @@ public sealed partial class MainWindow : Window
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new() { Width = model.DualPane ? new GridLength(1, GridUnitType.Star) : new GridLength(0) });
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(0) });
-        var divider=new PaneDivider(grid);Grid.SetColumn(divider,1);
+        var divider=new PaneDivider(grid, () => LeftSidebarColumn.ActualWidth);Grid.SetColumn(divider,1);
         void RememberView(PaneViewModel pane,ItemView view)
         {
             if(pane.IsThisPc||pane.Location.Length==0)return;
@@ -596,22 +676,13 @@ public sealed partial class MainWindow : Window
         TrackPaneInteraction(left, model.Left);
         TrackPaneInteraction(right, model.Right);
         var rightLayout=new Grid {Visibility=model.DualPane?Visibility.Visible:Visibility.Collapsed,MinWidth=0};
-        var sidebarColumn = new ColumnDefinition { Width = new GridLength(196) };
+        var sidebarColumn = new ColumnDefinition { Width = new GridLength(SidebarLayout.DefaultWidth) };
         rightLayout.ColumnDefinitions.Add(sidebarColumn);
-        rightLayout.SizeChanged += (_, args) =>
-        {
-            double width = args.NewSize.Width < 410 ? 56 : 196;
-            if (sidebarColumn.Width.Value != width) sidebarColumn.Width = new GridLength(width);
-        };
-        rightLayout.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-        var sidebar=new ListView {Tag=model.Right,IsItemClickEnabled=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,ItemTemplate=Sidebar.ItemTemplate,AllowDrop=true,Background=(Brush)Application.Current.Resources["SectorSidebarBrush"]};
-        sidebar.GroupStyle.Add(new GroupStyle {HidesIfEmpty=true,HeaderTemplate=Sidebar.GroupStyle[0].HeaderTemplate});
-        sidebar.ItemClick+=Sidebar_Click;sidebar.ContextRequested+=Sidebar_ContextRequested;sidebar.DragOver+=Sidebar_DragOver;sidebar.Drop+=Sidebar_Drop;
+        rightLayout.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+        var sidebar = new SidebarPanel();
+        ConfigureSidebar(sidebar, settings.RightSidebar, rightLayout, sidebarColumn, model.Right);
         TrackPaneInteraction(sidebar, model.Right);
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(sidebar,"Right pane Quick access");
-        ApplySidebarSpacing(Sidebar);
-        ApplySidebarSpacing(sidebar);
-        rightSidebars.Add(model.Right,sidebar);
+        rightSidebars.Add(model.Right, sidebar);
         Grid.SetColumn(right,1);rightLayout.Children.Add(sidebar);rightLayout.Children.Add(right);
         Grid.SetColumn(rightLayout, 2);
         grid.Children.Add(left);grid.Children.Add(divider); grid.Children.Add(rightLayout);
@@ -629,7 +700,13 @@ public sealed partial class MainWindow : Window
         var index = Tabs.TabItems.IndexOf(item);
         if (index < 0) return;
         var selected = ReferenceEquals(item, Tabs.SelectedItem);
-        if (item.Tag is TabViewModel model) { UnwatchTab(model); rightSidebars.Remove(model.Right); paneViews.Remove(model); model.Dispose(); }
+        if (item.Tag is TabViewModel model)
+        {
+            UnwatchTab(model);
+            if (rightSidebars.Remove(model.Right, out var sidebar)) sidebar.Detach();
+            paneViews.Remove(model);
+            model.Dispose();
+        }
         Tabs.TabItems.Remove(item);
         if (Tabs.TabItems.Count == 0) AddTab();
         else if (selected) Tabs.SelectedIndex = Math.Min(index, Tabs.TabItems.Count - 1);
@@ -655,10 +732,14 @@ public sealed partial class MainWindow : Window
     }
     private async void Sidebar_Click(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is not LocationItem location || SelectedTab is not { } model) return;
+        if (SidebarPanel.GetLocation(e.ClickedItem) is not { } location || SelectedTab is not { } model)
+        {
+            SyncSidebar();
+            return;
+        }
         var pane=(sender as FrameworkElement)?.Tag as PaneViewModel ?? model.Left;
         model.Activate(pane);
-        try { await pane.NavigateAsync(location.Folder is null ? location.Path! : knownFolders.Resolve(location.Folder)); }
+        try { await pane.NavigateAsync(location.Folder is null ? location.Path : knownFolders.Resolve(location.Folder)); }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         { Status.Text = $"Cannot open '{location.Name}': {ex.Message} Edit its location in Sidebar folders."; }
         finally { SyncSidebar(); }
@@ -676,8 +757,8 @@ public sealed partial class MainWindow : Window
             pair.Left.RefreshOptions();
             pair.Right.RefreshOptions();
         }
-        ApplySidebarSpacing(Sidebar);
-        foreach (var sidebar in rightSidebars.Values) ApplySidebarSpacing(sidebar);
+        ApplySidebarSpacing(LeftSidebar.Locations);
+        foreach (var sidebar in rightSidebars.Values) ApplySidebarSpacing(sidebar.Locations);
     }
 
     private void ApplySidebarSpacing(ListView sidebar)
@@ -701,20 +782,21 @@ public sealed partial class MainWindow : Window
         try { settingsService.Save(settings); closingSettingsSaved = true; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status.Text = "Settings could not be saved: " + ex.Message; }
     }
-    private LocationItem? SidebarLocation(object? source)
+    private static SidebarLocation? SidebarLocation(object? source)
     {
-        for(var node=source as DependencyObject;node is not null;node=VisualTreeHelper.GetParent(node))
-            if(node is FrameworkElement {DataContext:LocationItem item})return item;
+        for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+            if (node is FrameworkElement element && SidebarPanel.GetLocation(element.DataContext) is { } item)
+                return item;
         return null;
     }
     private void Sidebar_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
         var item=SidebarLocation(args.OriginalSource);
-        if(item is null&&!args.TryGetPosition(sender,out _))item=(sender as ListView)?.SelectedItem as LocationItem;
+        if(item is null&&!args.TryGetPosition(sender,out _))item=SidebarPanel.GetLocation((sender as ListView)?.SelectedItem);
         if(item is null)return;
         args.Handled=true;var menu=new MenuFlyout();
         void Command(string text,Action action){var button=new MenuFlyoutItem {Text=text};button.Click+=(_,_)=>{try{action();}catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){Status.Text=ex.Message;}};menu.Items.Add(button);}
-        Command("Open",()=>{if(SelectedTab is {} tab){var pane=(sender as FrameworkElement)?.Tag as PaneViewModel ?? tab.Left;tab.Activate(pane);_=pane.NavigateAsync(item.IconPath);}});
+        Command("Open",()=>{if(SelectedTab is {} tab){var pane=(sender as FrameworkElement)?.Tag as PaneViewModel ?? tab.Left;tab.Activate(pane);_=pane.NavigateAsync(item.Path);}});
         if(item.Folder is {} folder)
         {
             void Edit(Action<SidebarEditor,KnownFolder> edit)
@@ -745,8 +827,8 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            if(item.Path!=FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{if (settingsWindow is {} window) window.EditShortcut(editor => editor.AddCustom(item.Name, item.Path!));
-                else { var editor = new SidebarEditor(settings.Folders); editor.AddCustom(item.Name, item.Path!); editor.Commit(settings, settingsService.Save); RefreshSidebar(); }});
+            if(item.Path=FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{if (settingsWindow is {} window) window.EditShortcut(editor => editor.AddCustom(item.Name, item.Path));
+                else { var editor = new SidebarEditor(settings.Folders); editor.AddCustom(item.Name, item.Path); editor.Commit(settings, settingsService.Save); RefreshSidebar(); }});
             Command("Sidebar folders...",()=>OpenSettings(2));
         }
         BrowserPane.ShowContextMenu(menu,(FrameworkElement)sender,args);

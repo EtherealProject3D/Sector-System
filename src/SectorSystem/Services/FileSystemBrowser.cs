@@ -5,6 +5,25 @@ public static class FileSystemBrowser
 {
     public const string ThisPc = "This PC";
 
+    public static bool IsVisible(FileAttributes attributes, bool showHidden, bool showProtected) =>
+        (attributes & FileAttributes.System) != 0 ? showProtected :
+            (attributes & FileAttributes.Hidden) == 0 || showHidden;
+
+    public static Task<(string Name, string Path, bool CanExpand)[]> ReadTreeFoldersAsync(
+        string path, bool showHidden, bool showProtected, CancellationToken token) => Task.Run(() =>
+    {
+        var folders = new List<(string Name, string Path, bool CanExpand)>();
+        var options = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false };
+        foreach (var entry in new DirectoryInfo(path).EnumerateDirectories("*", options))
+        {
+            token.ThrowIfCancellationRequested();
+            var attributes = entry.Attributes;
+            if (IsVisible(attributes, showHidden, showProtected))
+                folders.Add((entry.Name, entry.FullName, (attributes & FileAttributes.ReparsePoint) == 0));
+        }
+        return folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+    }, token);
+
     public static Task<IReadOnlyList<FileEntry>> ReadAsync(string location, CancellationToken token)
         => Task.Run<IReadOnlyList<FileEntry>>(() =>
         {

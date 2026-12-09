@@ -10,12 +10,14 @@ namespace SectorSystem.Views;
 public sealed class PaneDivider : UserControl
 {
     private readonly Grid layout;
+    private readonly Func<double> leftSidebarWidth;
     private bool dual;
     private double ratio=0.5;
     private double dragPosition;
-    public PaneDivider(Grid layout)
+    public PaneDivider(Grid layout, Func<double> leftSidebarWidth)
     {
         this.layout=layout;
+        this.leftSidebarWidth = leftSidebarWidth;
         Width=8;IsTabStop=true;HorizontalAlignment=HorizontalAlignment.Stretch;VerticalAlignment=VerticalAlignment.Stretch;
         var thumb=new Thumb {Background=(Brush)Application.Current.Resources["SectorBorderBrush"],HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch};
         Content=thumb;HorizontalContentAlignment=HorizontalAlignment.Stretch;VerticalContentAlignment=VerticalAlignment.Stretch;
@@ -29,14 +31,15 @@ public sealed class PaneDivider : UserControl
         layout.SizeChanged+=(_,_)=>Apply();
     }
     // The left sidebar sits outside the tab content; include it when centering the complete panes.
-    private double CenterPosition=>Math.Max(0,(layout.ActualWidth-196-8)/2);
+    private double CenterPosition=>Math.Max(0,(layout.ActualWidth-leftSidebarWidth()-8)/2);
     public void Center(){ratio=0.5;Apply();}
     public void SetDual(bool enabled){dual=enabled;Visibility=enabled?Visibility.Visible:Visibility.Collapsed;Apply();}
     public void ResizeTo(double position)
     {
         if(!dual||layout.ActualWidth<=8)return;
         if(Math.Abs(position-CenterPosition)<=12)position=CenterPosition;
-        ratio=(position+196+4)/(layout.ActualWidth+196);
+        var sidebar = leftSidebarWidth();
+        ratio=(position+sidebar+4)/(layout.ActualWidth+sidebar);
         Apply();
     }
     private void Apply()
@@ -46,7 +49,8 @@ public sealed class PaneDivider : UserControl
         if(available<=0)return;
         // Keep a usable browser and sidebar; gracefully relax limits on very narrow windows.
         var minimumLeft=Math.Min(240,available*0.35);var minimumRight=Math.Min(420,available*0.55);
-        var left=Math.Clamp((layout.ActualWidth+196)*ratio-200,minimumLeft,available-minimumRight);
+        var sidebar = leftSidebarWidth();
+        var left=Math.Clamp((layout.ActualWidth+sidebar)*ratio-sidebar-4,minimumLeft,available-minimumRight);
         layout.ColumnDefinitions[0].Width=new GridLength(left);
         layout.ColumnDefinitions[1].Width=new GridLength(8);
         layout.ColumnDefinitions[2].Width=new GridLength(1,GridUnitType.Star);

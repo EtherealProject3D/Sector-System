@@ -33,6 +33,8 @@ public sealed class AppSettings
         return true;
     }
 
+    public SidebarLayout LeftSidebar { get; set; } = new();
+    public SidebarLayout RightSidebar { get; set; } = new();
     public bool ShowHiddenItems { get; set; }
     public bool ShowProtectedSystemItems { get; set; }
     public bool CompactSpacing { get; set; }
@@ -69,7 +71,11 @@ public sealed class SettingsService
             if (!File.Exists(path)) return new();
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path))
                 ?? throw new JsonException("Settings document is null.");
-            var repaired = false;
+            var repaired = settings.LeftSidebar is null || settings.RightSidebar is null;
+            settings.LeftSidebar ??= new();
+            settings.RightSidebar ??= new();
+            repaired |= settings.LeftSidebar.Repair();
+            repaired |= settings.RightSidebar.Repair();
             if (settings.DetailsWidths is not { Length: 4 } || settings.DetailsWidths.Any(w => !double.IsFinite(w) || w < 64 || w > 2048))
             {
                 settings.DetailsWidths = new AppSettings().DetailsWidths;

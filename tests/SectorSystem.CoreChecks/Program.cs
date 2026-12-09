@@ -617,6 +617,46 @@ try
         repairedColumns.HiddenDetailsColumns.SequenceEqual(new[] { DetailsColumn.Kind }) &&
         repairedColumns.DetailsWidths[(int)DetailsColumn.Name] == 450,
         "invalid Details column preferences repair only the affected fields");
+    var layoutFile = Path.Combine(root, "sidebar-layout.json");
+    File.WriteAllText(layoutFile, "{}");
+    var sidebarService = new SettingsService(layoutFile);
+    var sidebarLayoutSettings = sidebarService.Load();
+    Check(sidebarLayoutSettings.LeftSidebar.Width == SidebarLayout.DefaultWidth &&
+        sidebarLayoutSettings.RightSidebar.Width == SidebarLayout.DefaultWidth &&
+        !sidebarLayoutSettings.LeftSidebar.IconsOnly && !sidebarLayoutSettings.RightSidebar.ShowFolderTree,
+        "legacy settings start with two expanded sidebars and optional trees off");
+    sidebarLayoutSettings.LeftSidebar.Width = 250;
+    sidebarLayoutSettings.RightSidebar.Width = 180;
+    sidebarLayoutSettings.RightSidebar.IconsOnly = true;
+    sidebarLayoutSettings.RightSidebar.ShowFolderTree = true;
+    sidebarLayoutSettings.LeftSidebar.ToggleGroup(SidebarGroup.QuickAccess);
+    sidebarService.Save(sidebarLayoutSettings);
+    sidebarLayoutSettings = sidebarService.Load();
+    Check(sidebarLayoutSettings.LeftSidebar.WidthFor(320) == 250 &&
+        sidebarLayoutSettings.RightSidebar.WidthFor(320) == SidebarLayout.RailWidth &&
+        sidebarLayoutSettings.LeftSidebar.CollapsedGroups.SequenceEqual(new[] { SidebarGroup.QuickAccess }) &&
+        sidebarLayoutSettings.RightSidebar.CollapsedGroups.Length == 0 && sidebarLayoutSettings.RightSidebar.ShowFolderTree,
+        "sidebar widths, rail mode, group collapse and folder tree persist independently");
+    sidebarLayoutSettings.RightSidebar.IconsOnly = false;
+    Check(sidebarLayoutSettings.RightSidebar.WidthFor(120) == SidebarLayout.RailWidth &&
+        sidebarLayoutSettings.RightSidebar.WidthFor(300) == 180,
+        "automatic icon mode preserves the requested expanded width");
+    File.WriteAllText(layoutFile, """{"LeftSidebar":{"Width":912,"CollapsedGroups":[1,1,999]},"RightSidebar":null}""");
+    sidebarLayoutSettings = sidebarService.Load();
+    Check(sidebarService.Warning is not null && sidebarLayoutSettings.LeftSidebar.Width == SidebarLayout.MaximumWidth &&
+        sidebarLayoutSettings.LeftSidebar.CollapsedGroups.SequenceEqual(new[] { SidebarGroup.QuickAccess }) &&
+        sidebarLayoutSettings.RightSidebar.Width == SidebarLayout.DefaultWidth, "invalid sidebar settings repair locally");
+    var treeRoot = Directory.CreateDirectory(Path.Combine(root, "tree-browse"));
+    treeRoot.CreateSubdirectory("child");
+    File.WriteAllText(Path.Combine(treeRoot.FullName, "file.txt"), "content");
+    if (OperatingSystem.IsWindows())
+    {
+        var hidden = treeRoot.CreateSubdirectory("hidden");
+        hidden.Attributes |= FileAttributes.Hidden;
+    }
+    var treeChildren = await FileSystemBrowser.ReadTreeFoldersAsync(treeRoot.FullName, false, false, CancellationToken.None);
+    Check(treeChildren.Length == 1 && treeChildren[0].Name == "child" && treeChildren[0].CanExpand,
+        "sidebar tree enumerates visible child directories only");
     var liveSettings = new AppSettings();
     var settingsDraft = new SettingsDraft(liveSettings);
     settingsDraft.Values.Appearance.Accent = "#225588";
