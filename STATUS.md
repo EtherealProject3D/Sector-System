@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: Pass 3 tab workflows (SP-009, SP-010, SP-020) in 0.5.0-dev.3.
+Scope: Paused after the verified 0.5.0-dev.6 search build.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -277,3 +277,11 @@ Windows CI passed for the clean 0.5.0-dev.4 build at `8f08971`, including all 19
 ## 0.5.0-dev.5 — Recursive pane search
 
 SP-023 is implemented. Ctrl+F and the pane search button open cancellable, case-insensitive name search for the current folder and subfolders. The results show full paths and follow hidden and protected item settings. Back clears the search and restores the ordinary listing without adding history. The Windows Debug x64 build and all 202 core checks passed locally. Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 202 core checks, launch, rendered search and window checks, and placement persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071)
+
+## Pause checkpoint — 2026-12-09
+
+Development is paused at the user's request while they return to 01C for brainstorming. The current development build is `0.5.0-dev.6` at `f845a428b84d35d11b1fbc39be10d8b1c026c2f3`, with documentation commits after it. Windows CI passed the clean build and identity checks, all 202 core checks, launch, rendered search and window checks, and placement persistence. The approved rollback milestone is `v0.4.0` at `42a5389`. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071)
+
+Pass 3 has shipped the tab actions, middle-click folder opening, and recursive pane search on the feature branch. Classic drive layout and copy or move to the other pane remain on the roadmap. Explorer menu preference inheritance is still blocked on a supported Shell API. Pane layouts (SP-015) were removed from active scope by the user. The 150% DPI and 32:9 desktop checks and integration review remain open.
+
+Resume with `sync`, review any decisions from 01C, then wait for an approved scope and `sector it`.
