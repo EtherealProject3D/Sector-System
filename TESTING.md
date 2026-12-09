@@ -440,3 +440,7 @@ A separate clean local checkout produced the same identity and passed all 195 ch
 - Duplicate a dual-pane tab with the right pane active. Check both locations and views, then navigate the duplicate and reset its name. Confirm the original stays in place with its own name and paths.
 - Open the tab menu with right-click and Shift+F10. Check Close tabs to the right, Close other tabs, and closing the last tab. Confirm that a location icon follows active-pane changes and that the title strip still leaves room for native captions.
 - The Windows Debug x64 build and 195 core checks passed locally. The rendered Windows suite also exercises the duplicate, move, close-to-right, and close-others paths. Full CI evidence is pending.
+
+### 0.5.0-dev.2 — Header drop
+
+On the Windows desktop, dragging a folder tab left and back right changed the order while keeping the folder open and selected. WinUI's default drag lifted the tab but returned it to its previous slot on this desktop. The updated implementation uses captured pointer input on the tab header. The rendered suite exercises the same drop destination calculation.

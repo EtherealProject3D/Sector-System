@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0-dev.2 — Tab drag verification
+
+- Move a tab when its captured header is dropped over another tab. Keep existing pane controls and selection.
+- Load fresh blue folder image sources when tab views are reattached.
+
 ## 0.5.0-dev.1 — Pass 3 tab workflows
 
 - Reorder tabs by dragging their headers or using the tab menu. Keep the selected tab and its pane controls when moving it.

@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: Pass 3 tab workflows (SP-009, SP-010, SP-020) in 0.5.0-dev.1.
+Scope: Pass 3 tab workflows (SP-009, SP-010, SP-020) in 0.5.0-dev.2.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -266,4 +266,4 @@ The feature branch moves from 0.1.0-preview.1 to 0.4.0. Version.props is authori
 
 ## Pass 3 — Tab workflows
 
-Tabs support native reordering, location icons, and actions for New, Duplicate, Rename, Use folder name, Move left or right, Close, Close other tabs, and Close to the right. A duplicate owns separate panes and starts at the source tab's locations with its layout, views, active pane, and optional name. Tab names and order remain session-only. The Windows Debug x64 build and all 195 core checks passed locally. The full Windows CI run is pending.
+Tabs support drag reordering, location icons, and actions for New, Duplicate, Rename, Use folder name, Move left or right, Close, Close other tabs, and Close to the right. A duplicate owns separate panes and starts at the source tab's locations with its layout, views, active pane, and optional name. Tab names and order remain session-only. The Windows Debug x64 build and all 195 core checks passed locally. The full Windows CI run is pending.

@@ -3,11 +3,68 @@ using Microsoft.UI.Xaml.Controls;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+using Microsoft.UI.Xaml.Input;
+using Windows.Foundation;
 
 namespace SectorSystem;
 
 public sealed partial class MainWindow
 {
+    private const double TabDragThreshold = 8;
+
+    private void EnableTabReorder(TabViewItem item, TabTitleVisual header)
+    {
+        uint? pointerId = null;
+        Point start = default;
+        header.PointerPressed += (_, args) =>
+        {
+            var pointer = args.GetCurrentPoint(Tabs);
+            if (pointerId.HasValue || !pointer.Properties.IsLeftButtonPressed ||
+                !header.CapturePointer(args.Pointer)) return;
+            pointerId = args.Pointer.PointerId;
+            start = pointer.Position;
+            Tabs.SelectedItem = item;
+            item.Focus(FocusState.Pointer);
+            args.Handled = true;
+        };
+        header.PointerMoved += (_, args) =>
+        {
+            if (pointerId == args.Pointer.PointerId)
+                header.Opacity = Math.Abs(args.GetCurrentPoint(Tabs).Position.X - start.X) >= TabDragThreshold ? 0.65 : 1;
+        };
+        header.PointerReleased += (_, args) =>
+        {
+            if (pointerId != args.Pointer.PointerId) return;
+            var end = args.GetCurrentPoint(Tabs).Position;
+            pointerId = null;
+            header.Opacity = 1;
+            header.ReleasePointerCapture(args.Pointer);
+            if (Math.Abs(end.X - start.X) >= TabDragThreshold)
+                DropTabAt(item, end);
+            args.Handled = true;
+        };
+        header.PointerCaptureLost += (_, _) =>
+        {
+            pointerId = null;
+            header.Opacity = 1;
+        };
+    }
+
+    private void DropTabAt(TabViewItem item, Point point)
+    {
+        int source = Tabs.TabItems.IndexOf(item);
+        if (source < 0) return;
+        for (int index = 0; index < Tabs.TabItems.Count; index++)
+        {
+            if (Tabs.TabItems[index] is not TabViewItem target || target.ActualWidth <= 0) continue;
+            var bounds = target.TransformToVisual(Tabs)
+                .TransformBounds(new Rect(0, 0, target.ActualWidth, target.ActualHeight));
+            if (!bounds.Contains(point)) continue;
+            if (index != source) MoveTab(item, index - source);
+            return;
+        }
+    }
+
     private void SetTabActions(TabViewItem item, TabViewModel model)
     {
         var menu = new MenuFlyout();
@@ -36,6 +93,7 @@ public sealed partial class MainWindow
             resetName.IsEnabled = model.CustomName is not null;
         };
         item.ContextFlyout = menu;
+        if (item.Header is TabTitleVisual header) EnableTabReorder(item, header);
 
         MenuFlyoutItem Add(string text, Action action)
         {
@@ -103,13 +161,13 @@ public sealed partial class MainWindow
             copy.Title != "Tab fixture" || !copy.DualPane || !ReferenceEquals(copy.ActivePane, copy.Right) ||
             copy.Left.Location != source.Left.Location || copy.Right.Location != source.Right.Location ||
             copy.Left.View != source.Left.View || copy.Left.CanGoBack ||
-            duplicate.Header is not TabTitleVisual { LocationIcon.Path: FileSystemBrowser.ThisPc } ||
-            !Tabs.CanDragTabs || !Tabs.CanReorderTabs || !Tabs.AllowDropTabs)
+            duplicate.Header is not TabTitleVisual { LocationIcon.Path: FileSystemBrowser.ThisPc })
             throw new InvalidOperationException("The duplicated tab did not preserve its independent pane state, title, and icon.");
 
         int index = Tabs.TabItems.IndexOf(duplicate);
         var content = duplicate.Content;
-        MoveTab(duplicate, -1);
+        var target = sourceItem.TransformToVisual(Tabs).TransformPoint(new Point(12, sourceItem.ActualHeight / 2));
+        DropTabAt(duplicate, target);
         if (Tabs.TabItems.IndexOf(duplicate) != index - 1 || !ReferenceEquals(Tabs.SelectedItem, duplicate) ||
             !ReferenceEquals(duplicate.Content, content))
             throw new InvalidOperationException("Moving a tab must preserve its selection and pane controls.");

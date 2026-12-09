@@ -120,6 +120,7 @@ public sealed partial class MainWindow
         public TabTitleVisual(Binding title, Binding location)
         {
             MaxWidth = 220;
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             ColumnSpacing = 6;
             ColumnDefinitions.Add(new() { Width = GridLength.Auto });
             ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
