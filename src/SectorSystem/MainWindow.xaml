@@ -10,7 +10,7 @@
 </StackPanel>
 <views:SidebarPanel x:Name="LeftSidebar" Grid.Row="1"/>
 </Grid></Border>
-<TabView VerticalAlignment="Stretch" HorizontalAlignment="Stretch" x:Name="Tabs" Grid.Column="1" Margin="0,0,0,0" IsAddTabButtonVisible="True" AddTabButtonClick="Tabs_AddTabButtonClick" TabCloseRequested="Tabs_Close" SelectionChanged="Tabs_SelectionChanged">
+<TabView VerticalAlignment="Stretch" HorizontalAlignment="Stretch" x:Name="Tabs" Grid.Column="1" Margin="0,0,0,0" IsAddTabButtonVisible="True" CanDragTabs="True" CanReorderTabs="True" AllowDropTabs="True" AddTabButtonClick="Tabs_AddTabButtonClick" TabCloseRequested="Tabs_Close" SelectionChanged="Tabs_SelectionChanged">
 <TabView.TabStripFooter>
   <Grid x:Name="TitleBarFooter" Height="44">
     <Grid.ColumnDefinitions>

@@ -654,25 +654,46 @@ public sealed partial class MainWindow : Window
         model.Left.PropertyChanged -= PaneLocationChanged; model.Right.PropertyChanged -= PaneLocationChanged;
         model.PropertyChanged -= TabStateChanged;
     }
-    private async void AddTab()
+    private async void AddTab() => await OpenTabAsync();
+
+    private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null)
     {
-        var model = new TabViewModel()
-            { DualPane = settings.DualPane };
+        var model = new TabViewModel
+        {
+            DualPane = source?.DualPane ?? settings.DualPane,
+            CustomName = source?.CustomName
+        };
         model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = (appearancePreview ?? settings.Appearance).PhotoThumbnails;
         model.Left.View = model.Right.View = settings.DefaultFolderView;
-        model.Left.FolderView=model.Right.FolderView=settings.ViewFor;
+        model.Left.FolderView = model.Right.FolderView = settings.ViewFor;
         model.Left.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         model.Right.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
+        if (source is not null && ReferenceEquals(source.ActivePane, source.Right))
+            model.Activate(model.Right);
+
         var item = new TabViewItem { Tag = model };
-        model.Left.PropertyChanged += PaneLocationChanged; model.Right.PropertyChanged += PaneLocationChanged;
+        model.Left.PropertyChanged += PaneLocationChanged;
+        model.Right.PropertyChanged += PaneLocationChanged;
         model.PropertyChanged += TabStateChanged;
         SetTabHeader(item, model);
+        SetTabActions(item, model);
         item.Content = MakePanes(model);
-        Tabs.TabItems.Add(item);
+        Tabs.TabItems.Insert(insertAt ?? Tabs.TabItems.Count, item);
         Tabs.SelectedItem = item;
+
         var startup = StartupPolicy.Resolve(settings);
-        if (startup.Warning is not null) Status.Text = startup.Warning;
-        await Task.WhenAll(OpenStartupAsync(model, model.Left, startup.Location), OpenStartupAsync(model, model.Right, startup.Location));
+        if (source is null && startup.Warning is not null) Status.Text = startup.Warning;
+        await Task.WhenAll(OpenPaneAsync(model.Left, source?.Left), OpenPaneAsync(model.Right, source?.Right));
+        return item;
+
+        async Task OpenPaneAsync(PaneViewModel pane, PaneViewModel? original)
+        {
+            var path = original is { Location.Length: > 0 } ? original.Location : startup.Location;
+            var view = original?.View;
+            await OpenStartupAsync(model, pane, path);
+            if (view.HasValue && paneViews.ContainsKey(model) && pane.Location == path)
+                pane.View = view.Value;
+        }
     }
     private async Task OpenStartupAsync(TabViewModel tab, PaneViewModel pane, string location)
     {

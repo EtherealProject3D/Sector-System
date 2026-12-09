@@ -178,6 +178,7 @@ public sealed class TabViewModel : ObservableObject, IDisposable
 {
     private bool dualPane;
     private PaneViewModel activePane;
+    private string? customName;
     public Guid Id { get; } = Guid.NewGuid();
     public PaneViewModel Left { get; }
     public PaneViewModel Right { get; }
@@ -186,7 +187,18 @@ public sealed class TabViewModel : ObservableObject, IDisposable
         Left = new(read); Right = new(read); activePane = Left;
         Left.PropertyChanged += PaneChanged; Right.PropertyChanged += PaneChanged;
     }
-    public string Title => DualPane ? $"{Left.DisplayName} | {Right.DisplayName}" : Left.DisplayName;
+    public string? CustomName
+    {
+        get => customName;
+        set
+        {
+            if (Set(ref customName, string.IsNullOrWhiteSpace(value) ? null : value.Trim()))
+                Notify(nameof(Title));
+        }
+    }
+
+    public string Title => CustomName ?? (DualPane ? $"{Left.DisplayName} | {Right.DisplayName}" : Left.DisplayName);
+    public string IconLocation => ActivePane.Location;
     public bool DualPane
     {
         get => dualPane;
@@ -204,10 +216,13 @@ public sealed class TabViewModel : ObservableObject, IDisposable
         if (!ReferenceEquals(pane, Left) && (!DualPane || !ReferenceEquals(pane, Right))) return;
         activePane = pane;
         Notify(nameof(ActivePane));
+        Notify(nameof(IconLocation));
     }
     private void PaneChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PaneViewModel.DisplayName)) Notify(nameof(Title));
+        if (e.PropertyName == nameof(PaneViewModel.Location) && ReferenceEquals(sender, ActivePane))
+            Notify(nameof(IconLocation));
     }
     public void Dispose()
     {

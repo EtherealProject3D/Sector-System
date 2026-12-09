@@ -363,3 +363,7 @@ Resume from the current feature branch head. Start with Version.props, Version.t
 Run `./scripts/Verify.ps1 -Launch` and use the version acceptance checks in TESTING.md. For a clean acceptance build, use CI or a clean checkout of the verified commit. The 0.4.0 milestone tag requires explicit approval after desktop review. The earlier preview checkpoint remains available in Git history. Pass 3 implementation requires its own approved scope and `sector it`.
 
 Use `42a5389a42b603baef5da7cc7ddafc0564c5c751` for the 0.4.0 acceptance build. The approved milestone [v0.4.0](https://github.com/EtherealProject3D/Sector-System/tree/v0.4.0) points to this exact commit. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48253449244)
+
+## 0.5.0-dev.1 — Pass 3 tab workflows
+
+The first Pass 3 batch covers SP-009, SP-010, and SP-020. The tab menu is in MainWindow.Tabs.cs, tab creation and pane ownership are in MainWindow.xaml.cs, and the icon binding and rendered checks are in MainWindow.TitleBar.cs and MainWindow.Tabs.cs. Duplicate opens independent panes without copying navigation history. Names and order are session-only. See TESTING.md for Windows and desktop evidence. The other Pass 3 items remain on ROADMAP.md.

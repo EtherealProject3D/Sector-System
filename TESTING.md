@@ -433,3 +433,10 @@ The local Debug x64 build and all 195 core checks passed. The scripted local UI 
 Windows CI built `42a5389a42b603baef5da7cc7ddafc0564c5c751` from a clean checkout and verified Product Version `0.4.0+42a5389a42b603baef5da7cc7ddafc0564c5c751` and Windows File Version `0.4.0.0`. All 195 core checks, launch, rendered About and browser checks, and window persistence passed. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48253449244)
 
 A separate clean local checkout produced the same identity and passed all 195 checks. The scripted launch locally exited with `0xC0000374`. Opening that same executable directly on the desktop succeeded, and About showed the clean Git commit and Release channel. The copied report matched every displayed field and the EXE metadata. The clean build identity differs from the earlier dirty build on `f92d822`.
+
+## 0.5.0-dev.1 — Tab workflows
+
+- Open two tabs with different pane locations and give them optional names. Drag either header in both directions, then use Move tab left and Move tab right from the tab menu. Confirm selection and pane state survive.
+- Duplicate a dual-pane tab with the right pane active. Check both locations and views, then navigate the duplicate and reset its name. Confirm the original stays in place with its own name and paths.
+- Open the tab menu with right-click and Shift+F10. Check Close tabs to the right, Close other tabs, and closing the last tab. Confirm that a location icon follows active-pane changes and that the title strip still leaves room for native captions.
+- The Windows Debug x64 build and 195 core checks passed locally. The rendered Windows suite also exercises the duplicate, move, close-to-right, and close-others paths. Full CI evidence is pending.

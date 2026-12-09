@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
 using SectorSystem.Services;
+using SectorSystem.Views;
 using SectorSystem.ViewModels;
 using Windows.Foundation;
 using Windows.Graphics;
@@ -90,7 +91,10 @@ public sealed partial class MainWindow
         {
             Source = model, Path = new PropertyPath(nameof(TabViewModel.Title)), Mode = BindingMode.OneWay
         };
-        item.Header = new TabTitleVisual(TitleBinding());
+        item.Header = new TabTitleVisual(TitleBinding(), new Binding
+        {
+            Source = model, Path = new PropertyPath(nameof(TabViewModel.IconLocation)), Mode = BindingMode.OneWay
+        });
         item.SetBinding(AutomationProperties.NameProperty, TitleBinding());
         var tooltip = new TextBlock();
         tooltip.SetBinding(TextBlock.TextProperty, TitleBinding());
@@ -113,13 +117,26 @@ public sealed partial class MainWindow
             Visibility = Visibility.Collapsed, IsHitTestVisible = false
         };
 
-        public TabTitleVisual(Binding title)
+        public TabTitleVisual(Binding title, Binding location)
         {
             MaxWidth = 220;
+            ColumnSpacing = 6;
+            ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+            ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+            LocationIcon.SetBinding(ShellIcon.PathProperty, location);
+            AutomationProperties.SetAccessibilityView(LocationIcon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
             label.SetBinding(TextBlock.TextProperty, title);
+            SetColumn(label, 1);
+            SetColumnSpan(indicator, 2);
+            Children.Add(LocationIcon);
             Children.Add(label);
             Children.Add(indicator);
         }
+
+        public ShellIcon LocationIcon { get; } = new()
+        {
+            Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false
+        };
 
         public bool Selected
         {
@@ -171,6 +188,7 @@ public sealed partial class MainWindow
             }
             await Task.Delay(160);
             if (!CheckGeometry()) throw new InvalidOperationException("Tabs or controls overlap native captions at the narrow width.");
+            await VerifyTabActionsAsync(initial, created);
             Tabs.SelectedItem = initial;
             return ReferenceEquals(SelectedTab, initialModel)
                 && initial.Header is TabTitleVisual { Selected: true }

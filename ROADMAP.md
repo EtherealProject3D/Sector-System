@@ -22,7 +22,7 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 
 ## Version milestones
 
-The first three entries classify historical development. The current feature branch targets 0.4.0 for desktop acceptance. Initial distribution is unpackaged.
+The first three entries classify historical development. The approved 0.4.0 milestone is tagged. Pass 3 starts with 0.5.0-dev.1. Initial distribution is unpackaged.
 
 | Version | Milestone |
 |---|---|
@@ -107,7 +107,7 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 ### Pass 3 — Advanced usability
 
 - **SP-005** Keep native Windows item context menus and follow the user's Windows style preference where the Shell supports it. Items currently open the native full menu through `IContextMenu`. Hosting File Explorer's modern menu and inheriting its style choice are blocked on a supported Windows API.
-- **SP-009 / SP-010 / SP-020** Tab drag reorder, tab context actions (new, duplicate, close, close others, close to the right and move), location icons and optional names.
+- **SP-009 / SP-010 / SP-020** Implemented in 0.5.0-dev.1. Tab drag reorder, tab context actions, location icons, and optional names. See TESTING.md for verification.
 - **SP-013** Classic drive layout and modern cards, both drives-only, with improved labels, capacity contrast and wrapping.
 - **SP-015** Split orientations, pane swap and opt-in named layouts. Persist only an explicitly saved layout. Resolve which paths it stores under the existing no-history rule before implementation.
 - **SP-023** Responsive pane search. Define scope, cancellation and result behavior first.

@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: VER-001 through VER-006, version management and 0.4.0 desktop acceptance.
+Scope: Pass 3 tab workflows (SP-009, SP-010, SP-020) in 0.5.0-dev.1.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -263,3 +263,7 @@ The next work is preview acceptance at 150% and 32:9 using TESTING.md, followed 
 The feature branch moves from 0.1.0-preview.1 to 0.4.0. Version.props is authoritative for the application and future distribution projects. About Sector shows the embedded identity and copies it for troubleshooting. The local Windows build passed all 195 existing core checks and the executable identity checks. The versioning build launched locally and its About fields matched the copied report. Clean Windows CI evidence and desktop acceptance are tracked in TESTING.md. The user approved the build, and [v0.4.0](https://github.com/EtherealProject3D/Sector-System/tree/v0.4.0) points to commit `42a5389`. Pass 3 remains pending.
 
 `42a5389` is the acceptance source commit. Windows CI passed the clean build identity check, all 195 core checks, launch, rendered UI, and window persistence. A clean local build of the same commit opened on the desktop and its About and clipboard reports matched the EXE. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48253449244)
+
+## Pass 3 — Tab workflows
+
+Tabs support native reordering, location icons, and actions for New, Duplicate, Rename, Use folder name, Move left or right, Close, Close other tabs, and Close to the right. A duplicate owns separate panes and starts at the source tab's locations with its layout, views, active pane, and optional name. Tab names and order remain session-only. The Windows Debug x64 build and all 195 core checks passed locally. The full Windows CI run is pending.

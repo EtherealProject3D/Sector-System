@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0-dev.1 — Pass 3 tab workflows
+
+- Reorder tabs by dragging their headers or using the tab menu. Keep the selected tab and its pane controls when moving it.
+- Right-click a tab to open, duplicate, rename, reset its name, move, or close tabs. Duplicates reopen both pane locations with the source layout, views, and active pane.
+- Show the active location's Shell icon in each tab. Custom names are optional and last for the tab's lifetime.
+
 ## 0.4.0 — Accepted milestone
 
 The approved build is commit `42a5389`. [v0.4.0](https://github.com/EtherealProject3D/Sector-System/tree/v0.4.0)

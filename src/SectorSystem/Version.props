@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>0.4.0</Version>
+    <Version>0.5.0-dev.1</Version>
     <Product>Sector System</Product>
     <Company>EtherealProject3D</Company>
     <SectorTagline>Your computer. Your control.</SectorTagline>
