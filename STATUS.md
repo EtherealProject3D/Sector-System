@@ -293,3 +293,7 @@ SP-024 adds Copy to other pane and Move to other pane under Other pane in the du
 The Windows smoke suite covers copy and move in both directions across the pair, a collision, an unavailable destination, the hidden pane, and the rendered drive layouts. Verification results are tracked in TESTING.md. Explorer menu preference inheritance, the 150% DPI and 32:9 desktop checks, and integration review remain open.
 
 The verified application source is f2d67f815af30c475358000020d0c66a8ad0b909. Local Windows build and desktop checks passed. CI verified the clean executable identity, all 204 core checks, rendered smoke, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48428478055)
+
+## 0.5.7 — Stable checkpoint
+
+The approved [v0.5.7](https://github.com/EtherealProject3D/Sector-System/tree/v0.5.7) checkpoint points to db5a6fe82e39270e8624e633f9fa3adae965c9da on main. Pull request #1 integrated the feature branch into dev, and pull request #2 promoted the same content to main. Windows CI verified the exact tagged source. The earlier v0.4.0 tag remains available for rollback. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)

@@ -470,6 +470,8 @@ On the local Windows desktop, icon-view folders in both panes, both sidebar driv
 
 Windows CI runs the build identity check, the core checks, and launch, rendered UI, and window persistence smoke tests against the exact main commit before the checkpoint tag is created. The hardware-specific 150% DPI and 32:9 desktop checks remain open. The prior v0.4.0 checkpoint remains available for rollback.
 
+The clean tagged main source db5a6fe82e39270e8624e633f9fa3adae965c9da built as 0.5.7 with Windows file version 0.5.7.0. All 204 core checks, launch, rendered UI, and window persistence passed. The local Windows build also passed the core suite and displayed 0.5.7 in About Sector. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)
+
 ## 0.5.0-dev.7 — Pane transfers and This PC layouts
 
 - In dual-pane mode, open distinct folders with disposable files. Use Other pane in the source pane's command bar to copy a multi-selection, including a filename collision. Verify the original and incoming files are retained. Move a file back from the other pane and verify both listings refresh.
