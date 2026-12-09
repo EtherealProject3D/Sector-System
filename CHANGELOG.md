@@ -221,3 +221,5 @@ Windows compilation, launch and all 193 core checks passed. [Windows verificatio
 ## Sidebar toolbar
 
 Move Dual pane and Settings next to Show folder tree. Match their dimensions and corners at each spacing preset, and stack the window buttons in the icon rail.
+
+Windows compilation, launch and all 193 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48243758324)

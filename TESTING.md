@@ -409,4 +409,4 @@ Desktop acceptance at 150% remains pending.
 - Toggle dual pane with a tab selected, then switch between tabs with different layouts. Check that focusing Settings leaves the pane selection intact and that Ctrl+comma opens Settings. Drag the window using the blank part of the title strip.
 - Right-click a file and a folder to confirm the existing full Shell menu opens.
 
-Windows build and rendered verification pending.
+Windows CI built and launched `ae288228935a534090e5fe39515175eb541b2f72`, passed all 193 core checks, and verified window controls fit the expanded sidebar and icon rail. The dual-pane, Settings window and title bar smoke checks also passed. The local Debug x64 build compiled. Desktop acceptance is pending. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48243758324)
