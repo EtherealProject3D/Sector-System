@@ -33,6 +33,8 @@ public sealed partial class BrowserPane
 
     private void InitializeFileControls()
     {
+        DialogAccent.Apply(Address);
+
         FileCommands.Loaded += (_, _) =>
         {
             // Keep the native bar at pane width for its overflow calculations.
@@ -181,7 +183,7 @@ public sealed partial class BrowserPane
         EditAddressSpace.Visibility = Visibility.Visible;
     }
 
-    internal async Task VerifyAddressBarAsync()
+    internal async Task VerifyAddressBarAsync(Windows.UI.Color accent)
     {
         var initialPath = ViewModel.Location;
         var originalWidth = AddressField.MaxWidth;
@@ -212,6 +214,13 @@ public sealed partial class BrowserPane
             if (Address.Visibility != Visibility.Visible || Address.Text != leaf || Address.SelectedText != leaf ||
                 Breadcrumbs.Visibility != Visibility.Collapsed || EditAddressSpace.Visibility != Visibility.Collapsed)
                 throw new InvalidOperationException("Blank address space must open and select the full path.");
+
+            await Task.Delay(120);
+            var focusedBorder = Find<Border>(Address).FirstOrDefault(border => border.Name == "BorderElement");
+            if (Address.FocusState == FocusState.Unfocused ||
+                focusedBorder?.BorderBrush is not SolidColorBrush focusBrush || focusBrush.Color != accent ||
+                Address.SelectionHighlightColor.Color != accent)
+                throw new InvalidOperationException($"Address editor accent did not apply to both focus and selection (focus state: {Address.FocusState}).");
 
             Address.Text = parent;
             FocusAddress();
