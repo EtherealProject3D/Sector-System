@@ -382,3 +382,11 @@ Repeatedly collapse and reopen Quick access and Drives on the desktop. Confirm t
 Windows CI built and launched `ddd05cccbc0b8c96d32f7fe95e6ba358e8898a48` and passed all 179 core checks. The render check verified matching icon inputs and a visible image source for This PC, a PNG shortcut and a drive before and after repeated Quick access and Drives collapse and reopen cycles. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48234668175)
 
 The local WinUI Debug x64 build also compiled. The user’s reported desktop configuration remains to be retested after update.
+
+## SP-008 — Spacing presets
+
+Desktop acceptance at 150%: switch among the three presets in a narrow dual-pane layout, with Small icons, List, Details and Content views. Inspect text and icons for clipping, open the command overflow and address field, and verify both sidebars follow. Check that Settings draft changes take effect on Apply and the choice survives restart.
+
+Windows CI built and launched `134299f37bc73cdeec5930f52584608e1beb4261` and passed all 186 core checks. The rendered checks verified the three presets in a 400-DIP pane, including Small icons, List, Details, the navigation and command toolbars, the sidebar and the Settings selector. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48238996588)
+
+Local Visual Studio 2022 MSBuild Debug x64 and all 186 core checks passed. The local test window reported 120 DPI (125%) and did not complete its smoke run. The 150% desktop check remains pending.

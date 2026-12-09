@@ -89,7 +89,7 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 ### Pass 2 — Customization and visual refinement
 
 - **SP-002 — Implemented on the feature branch.** The sidebars save independent widths, icon-only and tree modes, and group choices. Optional folder trees are loaded on demand. Drive labels include the available volume name and drive letter. See TESTING.md.
-- **SP-008** Compact, Standard and Comfortable density across lists, Details, sidebars and toolbars. Migrate the existing compact toggle and check clipping at supported DPI scales.
+- **SP-008 — Implemented on the feature branch.** Compact, Standard and Comfortable spacing applies across lists, Details, sidebars and browser toolbars. The saved compact flag migrates on load. See TESTING.md for verification.
 - **SP-014** Accent audit, swatches, optional rounded selection and alternating Details rows, disabled and focus contrast in light and dark themes. Includes SP-019.
 - **SP-006** Improve filename wrapping and truncation, full names on hover, thumbnail sizing and alignment, and Ctrl+wheel icon sizing. Preserve aspect ratio, asynchronous loading and virtualization.
 - **SP-018** Extend the current shared status bar with quick view switches and an icon-size slider. Retain item/selection counts, selected size, active pane and operation feedback at narrow widths.

@@ -203,3 +203,9 @@ Windows compilation, launch and all 179 core checks passed. [Windows verificatio
 Fixed missing and mismatched sidebar icons after collapsing and reopening a group.
 
 Windows CI built and launched `ddd05cccbc0b8c96d32f7fe95e6ba358e8898a48` and passed all 179 core checks. The render check verified matching icon inputs and a visible image source for This PC, a PNG shortcut and a drive before and after repeated Quick access and Drives collapse and reopen cycles. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48234668175)
+
+## SP-008 — Spacing presets
+
+Choose Compact, Standard, or Comfortable under Settings → Folder views → Spacing, or from View → Spacing in a pane. The setting applies across tabs and both panes. It adjusts Small icons and List rows, Details rows, Content padding, sidebar rows and controls, and the navigation and command toolbars. The old enabled Compact setting becomes Compact. A disabled or missing flag becomes Standard, and an explicitly saved preset takes precedence.
+
+Windows compilation, launch and all 186 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48238996588)
