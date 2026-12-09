@@ -227,3 +227,5 @@ Windows compilation, launch and all 193 core checks passed. [Windows verificatio
 ## Desktop stabilization
 
 Preserve multi-selection in the native item menu and across refresh, anchor keyboard context menus to the focused item, align the right command bar from its first template application, and show the running build version in About Sector.
+
+Keep View visible in This PC while folder commands retain grouped overflow in narrow panes.

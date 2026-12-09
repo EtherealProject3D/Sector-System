@@ -69,7 +69,7 @@
             HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed"
             IsHitTestVisible="False" Background="{ThemeResource SectorAccentBrush}" />
     <local:FolderCommandBar x:Name="FileCommands" Grid.Row="1" MinHeight="40" HorizontalAlignment="Stretch" Background="Transparent"
-                IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
+                IsDynamicOverflowEnabled="{Binding IsFileSystem}" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
                 AutomationProperties.Name="Folder commands">
       <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder"
                     Click="NewFolder_Click" IsEnabled="{Binding CanRefresh}"

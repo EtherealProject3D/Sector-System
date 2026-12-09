@@ -418,3 +418,7 @@ Windows CI built and launched `ae288228935a534090e5fe39515175eb541b2f72`, passed
 - Open the right pane from single-pane mode. Check New folder aligns with the navigation area in each pane the first time, then narrow either pane and check Sort and View remain available through overflow. Check About Sector shows `0.1.0-preview.1` from the running assembly.
 
 Windows verification is pending.
+
+### Command overflow follow-up
+
+The Windows Debug x64 build and all 195 core checks passed locally. The launched preview showed a left-aligned View command in both This PC panes. The rendered regression also checks that More is visible with View and Sort in overflow at 220 DIPs, that View stays inline on This PC at the same width, and that returning to a folder restores overflow. Full Windows CI verification is pending.

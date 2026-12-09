@@ -247,3 +247,7 @@ The live review found that the native item menu reduced selections to one, Escap
 - About Sector shows the version from assembly metadata. This build identifies as `0.1.0-preview.1`. The tag follows desktop acceptance.
 
 Windows verification is pending.
+
+### Command overflow follow-up
+
+This PC keeps View directly in the toolbar. Folder panes still move grouped commands into More at narrow widths. The Windows Debug x64 build compiled and all 195 core checks passed locally. The full rendered Windows CI run is pending.

@@ -140,8 +140,20 @@ public sealed partial class BrowserPane
             FileCommands.MaxWidth = 220;
             await Task.Delay(100);
             UpdateLayout();
-            if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow)
-                throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}.");
+            if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
+                !FileCommands.HasVisibleOverflow)
+                throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, More visible={FileCommands.HasVisibleOverflow}.");
+
+            await ViewModel.NavigateAsync(FileSystemBrowser.ThisPc);
+            await Task.Delay(80);
+            UpdateLayout();
+            VerifyCommandStart();
+
+            await ViewModel.BackAsync();
+            await Task.Delay(80);
+            UpdateLayout();
+            if (!SortButton.IsInOverflow || !ViewButton.IsInOverflow || !FileCommands.HasVisibleOverflow)
+                throw new InvalidOperationException("Returning from This PC must restore folder-command overflow.");
         }
         finally { FileCommands.MaxWidth = originalWidth; }
     }
@@ -151,7 +163,7 @@ public sealed partial class BrowserPane
         var first = ViewModel.IsThisPc ? ViewButton : CreateFolderButton;
         if (!FileCommands.PrimaryItemsAreAligned)
             throw new InvalidOperationException("The pane command template did not align its primary items.");
-        if (first.IsInOverflow && FileCommands.HasVisibleOverflow) return;
+        if (ViewModel.IsFileSystem && first.IsInOverflow && FileCommands.HasVisibleOverflow) return;
         var start = first.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
         if (first.ActualWidth <= 0 || first.IsInOverflow || start.X < 0 || start.X > 24)
             throw new InvalidOperationException($"Pane command '{first.Label}' must start at the left inset or have a visible overflow button: x={start.X}, bar width={FileCommands.ActualWidth}, command width={first.ActualWidth}, overflow={first.IsInOverflow}.");

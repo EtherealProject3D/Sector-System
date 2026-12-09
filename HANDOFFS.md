@@ -346,3 +346,5 @@ The live review found that the native item menu reduced selections to one, Escap
 Windows verification is pending.
 
 Use the feature branch head and the desktop checks in `TESTING.md`. `ShellContextMenu.cs` passes sibling Shell item IDs to Windows. The context menu and refresh checks use disposable files. The existing full Shell menu remains the supported menu surface.
+
+The command overflow follow-up keeps View visible on This PC and retains native dynamic overflow for folder panes. Resume verification from the feature branch and use the preview acceptance checks in TESTING.md. The preview tag follows desktop acceptance.
