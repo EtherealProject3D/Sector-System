@@ -87,9 +87,12 @@ public sealed partial class BrowserPane
                 throw new InvalidOperationException("Details header menu must show hidden columns and keep Name visible.");
 
             ApplySort(nameof(DetailsColumn.Bytes), true);
-            if (!ReferenceEquals(header, ItemsList.Header) ||
-                Find<SymbolIcon>(size).SingleOrDefault()?.RenderTransform is not RotateTransform { Angle: 180 })
-                throw new InvalidOperationException("Details sorting must show its direction without replacing the header.");
+            await Task.Delay(80);
+            ItemsList.UpdateLayout();
+            var displayedArrow = Find<Viewbox>(size).SingleOrDefault();
+            var angle = (displayedArrow?.Child.RenderTransform as RotateTransform)?.Angle;
+            if (!ReferenceEquals(header, ItemsList.Header) || displayedArrow?.Visibility != Visibility.Visible || angle != 180)
+                throw new InvalidOperationException($"Details sort indicator: same header={ReferenceEquals(header, ItemsList.Header)}, visibility={displayedArrow?.Visibility}, angle={angle}.");
         }
         finally
         {
@@ -112,6 +115,7 @@ public sealed partial class BrowserPane
             var button = new Button
             {
                 Tag = column,
+                Content = CreateDetailsHeading(column),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Padding = new Thickness(column == DetailsColumn.Name ? 36 : 8, 2, 12, 2),
@@ -181,6 +185,39 @@ public sealed partial class BrowserPane
         _ => "Name"
     };
 
+    private static Grid CreateDetailsHeading(DetailsColumn column)
+    {
+        bool right = column == DetailsColumn.Bytes;
+        var label = new TextBlock
+        {
+            Text = ColumnLabel(column),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextAlignment = right ? TextAlignment.Right : TextAlignment.Left,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        var arrow = new Viewbox
+        {
+            Width = 12,
+            Height = 12,
+            Margin = right ? new Thickness(0, 0, 5, 0) : new Thickness(5, 0, 0, 0),
+            Visibility = Visibility.Collapsed,
+            Child = new SymbolIcon(Symbol.Up)
+            {
+                Foreground = (Brush)Application.Current.Resources["SectorAccentBrush"],
+                RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
+                RenderTransform = new RotateTransform()
+            }
+        };
+        var content = new Grid();
+        content.ColumnDefinitions.Add(new() { Width = right ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
+        content.ColumnDefinitions.Add(new() { Width = right ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+        Grid.SetColumn(label, right ? 1 : 0);
+        Grid.SetColumn(arrow, right ? 0 : 1);
+        content.Children.Add(label);
+        content.Children.Add(arrow);
+        return content;
+    }
+
     private void UpdateDetailsSortIndicators()
     {
         if (ItemsList.Header is not DetailsGrid header) return;
@@ -188,36 +225,9 @@ public sealed partial class BrowserPane
         {
             var column = (DetailsColumn)button.Tag;
             bool sorted = sort == column.ToString();
-            bool right = column == DetailsColumn.Bytes;
-            var label = new TextBlock
-            {
-                Text = ColumnLabel(column),
-                VerticalAlignment = VerticalAlignment.Center,
-                TextAlignment = right ? TextAlignment.Right : TextAlignment.Left,
-                TextTrimming = TextTrimming.CharacterEllipsis
-            };
-            var content = new Grid { ColumnSpacing = 5 };
-            content.ColumnDefinitions.Add(new() { Width = right ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
-            content.ColumnDefinitions.Add(new() { Width = right ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
-            Grid.SetColumn(label, right ? 1 : 0);
-            content.Children.Add(label);
-            if (sorted)
-            {
-                var arrow = new Viewbox
-                {
-                    Width = 12,
-                    Height = 12,
-                    Child = new SymbolIcon(Symbol.Up)
-                    {
-                        Foreground = (Brush)Application.Current.Resources["SectorAccentBrush"],
-                        RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
-                        RenderTransform = new RotateTransform { Angle = descending ? 180 : 0 }
-                    }
-                };
-                Grid.SetColumn(arrow, right ? 0 : 1);
-                content.Children.Add(arrow);
-            }
-            button.Content = content;
+            var arrow = ((Grid)button.Content).Children.OfType<Viewbox>().Single();
+            arrow.Visibility = sorted ? Visibility.Visible : Visibility.Collapsed;
+            ((RotateTransform)arrow.Child.RenderTransform).Angle = descending ? 180 : 0;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(button,
                 sorted ? (descending ? "Sorted descending" : "Sorted ascending") : "");
         }
