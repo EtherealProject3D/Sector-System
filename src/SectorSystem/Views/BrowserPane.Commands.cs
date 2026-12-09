@@ -1,9 +1,11 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using SectorSystem.Models;
 using SectorSystem.Services;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace SectorSystem.Views;
 
@@ -11,8 +13,10 @@ public sealed partial class BrowserPane
 {
     private AppSettings options = new();
     public event Action? OptionsChanged;
-    internal event Action? WidthsChanged;
-    internal double[] Widths => options.DetailsWidths;
+    internal event Action? DetailsLayoutChanged;
+    internal DetailsColumn[] DetailsColumnOrder => options.DetailsColumnOrder;
+    internal double DetailsWidth(DetailsColumn column) => options.DetailsWidths[(int)column];
+    internal bool IsDetailsColumnVisible(DetailsColumn column) => options.IsDetailsColumnVisible(column);
 
     internal void ConfigureOptions(AppSettings settings)
     {
@@ -31,7 +35,7 @@ public sealed partial class BrowserPane
                 new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch)
             }
         };
-        WidthsChanged?.Invoke();
+        DetailsLayoutChanged?.Invoke();
         SizeIconPanel();
     }
 
@@ -42,77 +46,258 @@ public sealed partial class BrowserPane
         ItemsList.UpdateLayout();
         var header = (DetailsGrid)ItemsList.Header;
         var container = ItemsList.ContainerFromIndex(0) as ListViewItem;
-        var row = container == null ? null : Find<DetailsGrid>(container).FirstOrDefault();
-        if (row == null) throw new InvalidOperationException($"Missing first Details row in {ItemsList.ActualWidth} x {ItemsList.ActualHeight} viewport.");
-        double previous = Widths[0];
+        var row = container is null ? null : Find<DetailsGrid>(container).FirstOrDefault();
+        if (row is null) throw new InvalidOperationException("Missing first rendered Details row.");
+        var name = header.Children.OfType<Button>().Single(button => Equals(button.Tag, DetailsColumn.Name));
+        var size = header.Children.OfType<Button>().Single(button => Equals(button.Tag, DetailsColumn.Bytes));
+        var modified = header.Children.OfType<Button>().Single(button => Equals(button.Tag, DetailsColumn.Modified));
+        var sizeText = row.Children.OfType<TextBlock>().Single(text => Grid.GetColumn(text) == Grid.GetColumn(size));
+        var order = DetailsColumnOrder;
+        var hidden = options.HiddenDetailsColumns;
+        double previous = DetailsWidth(DetailsColumn.Name);
+        double previousSize = DetailsWidth(DetailsColumn.Bytes);
         try
         {
-            Widths[0] = previous == 420 ? 380 : 420;
-            WidthsChanged?.Invoke();
+            SetDetailsWidth(DetailsColumn.Name, previous == 420 ? 380 : 420);
+            SetDetailsWidth(DetailsColumn.Bytes, 800);
+            FitDetailsColumn(DetailsColumn.Bytes, size.FontSize);
+            if (DetailsWidth(DetailsColumn.Bytes) >= 800 || !size.CanDrag || !size.AllowDrop)
+                throw new InvalidOperationException("Details headers must allow fit, drag and drop.");
+            MoveDetailsColumn(DetailsColumn.Name, DetailsColumn.Bytes, after: true);
+            SetDetailsColumnVisibility(DetailsColumn.Modified, visible: false);
             await Task.Delay(80);
             ItemsList.UpdateLayout();
-            if (Math.Abs(header.ColumnDefinitions[0].ActualWidth - Widths[0]) > 1 ||
-                Math.Abs(row.ColumnDefinitions[0].ActualWidth - Widths[0]) > 1)
-                throw new InvalidOperationException($"Expected {Widths[0]}, header {header.ColumnDefinitions[0].ActualWidth}, first row {row.ColumnDefinitions[0].ActualWidth}.");
+            int nameSlot = Grid.GetColumn(name);
+            int sizeSlot = Grid.GetColumn(size);
+            int modifiedSlot = Grid.GetColumn(modified);
+            double expected = DetailsWidth(DetailsColumn.Name);
+            if (nameSlot <= sizeSlot || Math.Abs(header.ColumnDefinitions[nameSlot].ActualWidth - expected) > 1 ||
+                Math.Abs(row.ColumnDefinitions[nameSlot].ActualWidth - expected) > 1 ||
+                Grid.GetColumn(row.Children.OfType<Grid>().Single()) != nameSlot)
+                throw new InvalidOperationException("The Name header, row and width must move together.");
+
+            if (modified.Visibility != Visibility.Collapsed || header.ColumnDefinitions[modifiedSlot].ActualWidth > 0.5 ||
+                row.ColumnDefinitions[modifiedSlot].ActualWidth > 0.5 || sizeText.TextAlignment != TextAlignment.Right ||
+                Grid.GetColumn(sizeText) != sizeSlot || header.Children.OfType<Thumb>().Any(grip => grip.Width < 14))
+                throw new InvalidOperationException("Details visibility, numeric alignment or resize targets did not apply.");
+
+            var menu = BuildDetailsColumnMenu(DetailsColumn.Name);
+            if (menu.Items.OfType<ToggleMenuFlyoutItem>().Single(item => item.Text == "Date modified").IsChecked ||
+                menu.Items.OfType<ToggleMenuFlyoutItem>().Single(item => item.Text == "Name").IsEnabled)
+                throw new InvalidOperationException("Details header menu must show hidden columns and keep Name visible.");
+
+            ApplySort(nameof(DetailsColumn.Bytes), true);
+            if (!ReferenceEquals(header, ItemsList.Header) ||
+                Find<SymbolIcon>(size).SingleOrDefault()?.RenderTransform is not RotateTransform { Angle: 180 })
+                throw new InvalidOperationException("Details sorting must show its direction without replacing the header.");
         }
-        finally { Widths[0] = previous; WidthsChanged?.Invoke(); }
+        finally
+        {
+            options.DetailsColumnOrder = order;
+            options.HiddenDetailsColumns = hidden;
+            SetDetailsWidth(DetailsColumn.Name, previous);
+            SetDetailsWidth(DetailsColumn.Bytes, previousSize);
+            ApplySort(nameof(DetailsColumn.Name), false);
+        }
     }
 
     private void BuildDetailsHeader()
     {
-        var header = new DetailsGrid { Margin = new Thickness(0,0,0,3), HorizontalAlignment=HorizontalAlignment.Left };
-        string[] labels = ["Name", "Date modified", "Type", "Size"];
-        string[] keys = ["Name", "Modified", "Kind", "Bytes"];
-        for (int i = 0; i < 4; i++)
+        const string dragFormat = "SectorSystem.DetailsColumn";
+        DetailsColumn? draggedColumn = null;
+        var header = new DetailsGrid { Margin = new Thickness(0, 0, 0, 3), HorizontalAlignment = HorizontalAlignment.Left };
+        foreach (var column in Enum.GetValues<DetailsColumn>())
         {
-            int column = i;
+            var label = ColumnLabel(column);
             var button = new Button
             {
-                Content = labels[i] + (sort == keys[i] ? (descending ? " ↓" : " ↑") : ""),
+                Tag = column,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = i == 3 ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-                Padding = new Thickness(i == 0 ? 36 : 8, 2, 10, 2),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(column == DetailsColumn.Name ? 36 : 8, 2, 12, 2),
                 Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                BorderThickness = new Thickness(0)
+                BorderThickness = new Thickness(0),
+                CanDrag = true,
+                AllowDrop = true
             };
-            button.Click += (_, _) =>
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+            button.Click += (_, _) => ApplySort(column.ToString(), sort == column.ToString() && !descending);
+            button.ContextRequested += (_, args) => OpenDetailsColumnMenu(button, column, args);
+            button.DragStarting += (_, args) =>
             {
-                ApplySort(keys[column], sort == keys[column] && !descending);
+                draggedColumn = column;
+                args.Data.SetData(dragFormat, label);
+                args.Data.RequestedOperation = DataPackageOperation.Move;
             };
-            Grid.SetColumn(button, i);
+            button.DropCompleted += (_, _) => draggedColumn = null;
+            button.DragOver += (_, args) =>
+            {
+                if (!args.DataView.Contains(dragFormat)) return;
+                args.Handled = true;
+                if (draggedColumn is not { } source || source == column) return;
+                args.AcceptedOperation = DataPackageOperation.Move;
+                args.DragUIOverride.IsContentVisible = false;
+                args.DragUIOverride.Caption = args.GetPosition(button).X >= button.ActualWidth / 2
+                    ? $"Move after {label}" : $"Move before {label}";
+            };
+            button.Drop += (_, args) =>
+            {
+                if (!args.DataView.Contains(dragFormat)) return;
+                args.Handled = true;
+                if (draggedColumn is { } source)
+                    MoveDetailsColumn(source, column, args.GetPosition(button).X >= button.ActualWidth / 2);
+            };
+            Grid.SetColumn(button, (int)column);
             header.Children.Add(button);
-            var grip = new Thumb { Width = 8, HorizontalAlignment = HorizontalAlignment.Right };
-            ToolTipService.SetToolTip(grip, "Drag to resize or double-click to fit");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(grip, "Resize " + labels[i]);
-            grip.DragDelta += (_, args) =>
+
+            var grip = new Thumb
             {
-                Widths[column] = Math.Clamp(Widths[column] + args.HorizontalChange, 64, 2048);
-                WidthsChanged?.Invoke();
+                Width = 14,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Template = (ControlTemplate)Resources["DetailsResizeGrip"]
             };
+            ToolTipService.SetToolTip(grip, "Drag to resize or double-click to fit");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(grip, "Resize " + label);
+            grip.ContextRequested += (_, args) => OpenDetailsColumnMenu(grip, column, args);
+            grip.DragDelta += (_, args) => SetDetailsWidth(column, DetailsWidth(column) + args.HorizontalChange);
             grip.DragCompleted += (_, _) => OptionsChanged?.Invoke();
-            grip.AddHandler(UIElement.DoubleTappedEvent, new Microsoft.UI.Xaml.Input.DoubleTappedEventHandler((_,args) =>
+            grip.AddHandler(UIElement.DoubleTappedEvent, new DoubleTappedEventHandler((_, args) =>
             {
-                var measure = new TextBlock { FontSize = button.FontSize };
-                double largest = 0;
-                var values = ViewModel.Entries.Select(entry => column switch
-                {
-                    0 => entry.Name, 1 => entry.ModifiedText, 2 => entry.Kind, _ => entry.SizeText
-                }).Append(labels[column] + " ↓").Distinct();
-                foreach (string value in values)
-                {
-                    measure.Text = value;
-                    measure.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-                    largest = Math.Max(largest, measure.DesiredSize.Width);
-                }
-                Widths[column] = Math.Clamp(Math.Ceiling(largest) + (column == 0 ? 52 : 24), 64, 2048);
-                WidthsChanged?.Invoke();
-                OptionsChanged?.Invoke();
+                FitDetailsColumn(column, button.FontSize);
                 args.Handled = true;
             }), true);
-            Grid.SetColumn(grip, i);
+            Grid.SetColumn(grip, (int)column);
             header.Children.Add(grip);
         }
         ItemsList.Header = header;
+        UpdateDetailsSortIndicators();
+    }
+
+    private static string ColumnLabel(DetailsColumn column) => column switch
+    {
+        DetailsColumn.Modified => "Date modified",
+        DetailsColumn.Kind => "Type",
+        DetailsColumn.Bytes => "Size",
+        _ => "Name"
+    };
+
+    private void UpdateDetailsSortIndicators()
+    {
+        if (ItemsList.Header is not DetailsGrid header) return;
+        foreach (var button in header.Children.OfType<Button>())
+        {
+            var column = (DetailsColumn)button.Tag;
+            bool sorted = sort == column.ToString();
+            bool right = column == DetailsColumn.Bytes;
+            var label = new TextBlock
+            {
+                Text = ColumnLabel(column),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = right ? TextAlignment.Right : TextAlignment.Left,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            var content = new Grid { ColumnSpacing = 5 };
+            content.ColumnDefinitions.Add(new() { Width = right ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
+            content.ColumnDefinitions.Add(new() { Width = right ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            Grid.SetColumn(label, right ? 1 : 0);
+            content.Children.Add(label);
+            if (sorted)
+            {
+                var arrow = new Viewbox
+                {
+                    Width = 12,
+                    Height = 12,
+                    Child = new SymbolIcon(Symbol.Up)
+                    {
+                        Foreground = (Brush)Application.Current.Resources["SectorAccentBrush"],
+                        RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
+                        RenderTransform = new RotateTransform { Angle = descending ? 180 : 0 }
+                    }
+                };
+                Grid.SetColumn(arrow, right ? 0 : 1);
+                content.Children.Add(arrow);
+            }
+            button.Content = content;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(button,
+                sorted ? (descending ? "Sorted descending" : "Sorted ascending") : "");
+        }
+    }
+
+    private void OpenDetailsColumnMenu(FrameworkElement target, DetailsColumn column, ContextRequestedEventArgs args)
+    {
+        args.Handled = true;
+        ShowContextMenu(BuildDetailsColumnMenu(column), target, args);
+    }
+
+    private MenuFlyout BuildDetailsColumnMenu(DetailsColumn column)
+    {
+        var menu = new MenuFlyout();
+        var visible = DetailsColumnOrder.Where(IsDetailsColumnVisible).ToArray();
+        int index = Array.IndexOf(visible, column);
+        var left = new MenuFlyoutItem { Text = "Move left", IsEnabled = index > 0 };
+        var right = new MenuFlyoutItem { Text = "Move right", IsEnabled = index >= 0 && index < visible.Length - 1 };
+        if (left.IsEnabled) left.Click += (_, _) => MoveDetailsColumn(column, visible[index - 1], after: false);
+        if (right.IsEnabled) right.Click += (_, _) => MoveDetailsColumn(column, visible[index + 1], after: true);
+        menu.Items.Add(left);
+        menu.Items.Add(right);
+        menu.Items.Add(new MenuFlyoutSeparator());
+
+        foreach (var candidate in Enum.GetValues<DetailsColumn>())
+        {
+            var toggle = new ToggleMenuFlyoutItem
+            {
+                Text = ColumnLabel(candidate),
+                IsChecked = IsDetailsColumnVisible(candidate),
+                IsEnabled = candidate != DetailsColumn.Name
+            };
+            toggle.Click += (_, _) => SetDetailsColumnVisibility(candidate, toggle.IsChecked);
+            menu.Items.Add(toggle);
+        }
+        return menu;
+    }
+
+    private void MoveDetailsColumn(DetailsColumn source, DetailsColumn target, bool after)
+    {
+        if (options.MoveDetailsColumn(source, target, after)) CommitDetailsLayout();
+    }
+
+    private void SetDetailsColumnVisibility(DetailsColumn column, bool visible)
+    {
+        if (options.SetDetailsColumnVisibility(column, visible)) CommitDetailsLayout();
+    }
+
+    private void CommitDetailsLayout()
+    {
+        DetailsLayoutChanged?.Invoke();
+        OptionsChanged?.Invoke();
+    }
+
+    private void SetDetailsWidth(DetailsColumn column, double width)
+    {
+        options.DetailsWidths[(int)column] = Math.Clamp(width, 64, 2048);
+        DetailsLayoutChanged?.Invoke();
+    }
+
+    private void FitDetailsColumn(DetailsColumn column, double fontSize)
+    {
+        var measure = new TextBlock { FontSize = fontSize };
+        var values = ViewModel.Entries.Select(entry => column switch
+        {
+            DetailsColumn.Name => entry.Name,
+            DetailsColumn.Modified => entry.ModifiedText,
+            DetailsColumn.Kind => entry.Kind,
+            _ => entry.SizeText
+        }).Append(ColumnLabel(column)).Distinct();
+        double largest = 0;
+        foreach (var value in values)
+        {
+            measure.Text = value;
+            measure.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+            largest = Math.Max(largest, measure.DesiredSize.Width);
+        }
+        double padding = column == DetailsColumn.Name ? 48 : 20;
+        SetDetailsWidth(column, Math.Ceiling(largest) + padding + 17);
+        OptionsChanged?.Invoke();
     }
 
     private async void NewFolder_Click(object sender, RoutedEventArgs e) => await NewFolderAsync();

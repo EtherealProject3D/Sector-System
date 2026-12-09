@@ -4,6 +4,35 @@ namespace SectorSystem.Services;
 public sealed class AppSettings
 {
     public double[] DetailsWidths { get; set; } = [360, 170, 160, 100];
+    public DetailsColumn[] DetailsColumnOrder { get; set; } = Enum.GetValues<DetailsColumn>();
+    public DetailsColumn[] HiddenDetailsColumns { get; set; } = [];
+
+    public bool IsDetailsColumnVisible(DetailsColumn column) => !HiddenDetailsColumns.Contains(column);
+
+    public bool SetDetailsColumnVisibility(DetailsColumn column, bool visible)
+    {
+        if (!Enum.IsDefined(column) || column == DetailsColumn.Name || visible == IsDetailsColumnVisible(column))
+            return false;
+        HiddenDetailsColumns = visible
+            ? HiddenDetailsColumns.Where(hidden => hidden != column).ToArray()
+            : [.. HiddenDetailsColumns, column];
+        return true;
+    }
+
+    public bool MoveDetailsColumn(DetailsColumn source, DetailsColumn target, bool after)
+    {
+        if (source == target || !IsDetailsColumnVisible(source) || !IsDetailsColumnVisible(target) ||
+            !DetailsColumnOrder.Contains(source) || !DetailsColumnOrder.Contains(target))
+            return false;
+
+        var order = DetailsColumnOrder.ToList();
+        order.Remove(source);
+        order.Insert(order.IndexOf(target) + (after ? 1 : 0), source);
+        if (order.SequenceEqual(DetailsColumnOrder)) return false;
+        DetailsColumnOrder = order.ToArray();
+        return true;
+    }
+
     public bool CompactSpacing { get; set; }
     public bool DualPane { get; set; }
     public List<KnownFolder> Folders { get; set; } = KnownFolderService.Defaults();
@@ -44,6 +73,16 @@ public sealed class SettingsService
                 settings.DetailsWidths = new AppSettings().DetailsWidths;
                 repaired = true;
             }
+            var columns = Enum.GetValues<DetailsColumn>();
+            var order = (settings.DetailsColumnOrder ?? []).Where(Enum.IsDefined).Concat(columns).Distinct().ToArray();
+            var hidden = (settings.HiddenDetailsColumns ?? [])
+                .Where(column => Enum.IsDefined(column) && column != DetailsColumn.Name).Distinct().ToArray();
+            if (settings.DetailsColumnOrder is null || !settings.DetailsColumnOrder.SequenceEqual(order) ||
+                settings.HiddenDetailsColumns is null || !settings.HiddenDetailsColumns.SequenceEqual(hidden))
+                repaired = true;
+            settings.DetailsColumnOrder = order;
+            settings.HiddenDetailsColumns = hidden;
+
             if(!Enum.IsDefined(settings.DefaultFolderView)){settings.DefaultFolderView=ItemView.MediumIcons;repaired=true;}
             var views=new Dictionary<string,ItemView>(StringComparer.OrdinalIgnoreCase);
             foreach(var entry in settings.FolderViews??new())

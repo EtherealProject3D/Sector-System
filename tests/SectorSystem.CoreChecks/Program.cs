@@ -502,6 +502,31 @@ try
     viewService.Save(reopenedViews);
     var layoutSettings = viewService.Load();
     Check(layoutSettings.CompactSpacing && layoutSettings.DetailsWidths.SequenceEqual(reopenedViews.DetailsWidths), "Details widths and compact spacing survive restart");
+    var oldColumnsPath = Path.Combine(root, "legacy-columns.json");
+    File.WriteAllText(oldColumnsPath, """{"DetailsWidths":[455,175,165,105]}""");
+    var columnsService = new SettingsService(oldColumnsPath);
+    var columns = columnsService.Load();
+    Check(columnsService.Warning is null && columns.DetailsColumnOrder.SequenceEqual(Enum.GetValues<DetailsColumn>()) &&
+        columns.DetailsWidths.SequenceEqual(new double[] { 455, 175, 165, 105 }) && columns.HiddenDetailsColumns.Length == 0,
+        "legacy Details widths retain their IDs and all columns start visible");
+    Check(columns.MoveDetailsColumn(DetailsColumn.Name, DetailsColumn.Bytes, after: true) &&
+        columns.SetDetailsColumnVisibility(DetailsColumn.Modified, false) &&
+        !columns.MoveDetailsColumn(DetailsColumn.Modified, DetailsColumn.Name, after: true) &&
+        !columns.SetDetailsColumnVisibility(DetailsColumn.Name, false),
+        "Details columns reorder and toggle visibility while Name stays available");
+    columnsService.Save(columns);
+    var savedColumns = columnsService.Load();
+    Check(savedColumns.DetailsColumnOrder.SequenceEqual(new[] { DetailsColumn.Modified, DetailsColumn.Kind, DetailsColumn.Bytes, DetailsColumn.Name }) &&
+        savedColumns.HiddenDetailsColumns.SequenceEqual(new[] { DetailsColumn.Modified }) &&
+        savedColumns.DetailsWidths.SequenceEqual(columns.DetailsWidths),
+        "Details order, visibility and per-column widths survive restart");
+    File.WriteAllText(oldColumnsPath, """{"DetailsWidths":[450,180,155,100],"DetailsColumnOrder":[3,3,99],"HiddenDetailsColumns":[0,2,2,99]}""");
+    var repairedColumns = columnsService.Load();
+    Check(columnsService.Warning is not null &&
+        repairedColumns.DetailsColumnOrder.SequenceEqual(new[] { DetailsColumn.Bytes, DetailsColumn.Name, DetailsColumn.Modified, DetailsColumn.Kind }) &&
+        repairedColumns.HiddenDetailsColumns.SequenceEqual(new[] { DetailsColumn.Kind }) &&
+        repairedColumns.DetailsWidths[(int)DetailsColumn.Name] == 450,
+        "invalid Details column preferences repair only the affected fields");
     var liveSettings = new AppSettings();
     var settingsDraft = new SettingsDraft(liveSettings);
     settingsDraft.Values.Appearance.Accent = "#225588";
@@ -512,6 +537,8 @@ try
     liveSettings.FolderViews[AppSettings.FolderViewKey(root)] = ItemView.Details;
     liveSettings.CompactSpacing = true;
     liveSettings.DetailsWidths[0] = 420;
+    liveSettings.MoveDetailsColumn(DetailsColumn.Bytes, DetailsColumn.Name, after: false);
+    liveSettings.SetDetailsColumnVisibility(DetailsColumn.Kind, false);
     var separatePlacement = new WindowPlacement(new ScreenRect(30, 40, 1000, 700), new ScreenRect(0, 0, 1920, 1080), 1, true);
     liveSettings.SettingsWindowPlacement = separatePlacement;
     try { settingsDraft.Apply(liveSettings, _ => throw new IOException("Write failed")); }
@@ -524,6 +551,7 @@ try
     Check(appliedSettings.Appearance.Accent == "#225588" && appliedSettings.Folders[0].Name == "Draft shortcut",
         "Settings apply persists owned preferences together");
     Check(appliedSettings.CompactSpacing && appliedSettings.DetailsWidths[0] == 420 &&
+        appliedSettings.DetailsColumnOrder[0] == DetailsColumn.Bytes && !appliedSettings.IsDetailsColumnVisible(DetailsColumn.Kind) &&
         appliedSettings.ViewFor(root) == ItemView.Details && appliedSettings.SettingsWindowPlacement == separatePlacement,
         "Settings apply preserves browser edits and independent Settings placement");
 

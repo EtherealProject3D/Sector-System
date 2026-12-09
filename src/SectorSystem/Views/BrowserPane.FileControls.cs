@@ -428,6 +428,6 @@ public sealed partial class BrowserPane
         sort = key;
         descending = reverse;
         ViewModel.SortEntries(key, reverse);
-        if (ViewModel.View == ItemView.Details) BuildDetailsHeader();
+        if (ViewModel.View == ItemView.Details) UpdateDetailsSortIndicators();
     }
 }
