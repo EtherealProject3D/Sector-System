@@ -96,7 +96,7 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 
 ### Pass 3 — Advanced usability
 
-- **SP-005** Compact Sector context menus with native Shell and third-party actions through Show more options.
+- **SP-005** Keep native Windows item context menus and follow the user's Windows style preference where the Shell supports it. Items currently open the native full menu through `IContextMenu`. Hosting File Explorer's modern menu and inheriting its style choice are blocked on a supported Windows API.
 - **SP-009 / SP-010 / SP-020** Tab drag reorder, tab context actions (new, duplicate, close, close others, close to the right and move), location icons and optional names.
 - **SP-013** Classic drive layout and modern cards, both drives-only, with improved labels, capacity contrast and wrapping.
 - **SP-015** Split orientations, pane swap and opt-in named layouts. Persist only an explicitly saved layout. Resolve which paths it stores under the existing no-history rule before implementation.

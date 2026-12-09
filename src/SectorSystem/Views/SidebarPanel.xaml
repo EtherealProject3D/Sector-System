@@ -38,14 +38,22 @@
   <Grid Background="{ThemeResource SectorSidebarBrush}">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="6"/></Grid.ColumnDefinitions>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-    <StackPanel Orientation="Horizontal" Spacing="2" Margin="5,3">
+    <StackPanel x:Name="Toolbar" Orientation="Horizontal" Spacing="2" Margin="5,3" HorizontalAlignment="Left">
       <Button x:Name="CollapseButton" Width="30" MinWidth="0" Padding="0" Click="Collapse_Click">
         <FontIcon Glyph="&#xE700;" FontSize="14" />
       </Button>
-      <ToggleButton x:Name="TreeButton" Width="30" MinWidth="0" Padding="0" Click="TreeMode_Click"
+      <ToggleButton x:Name="TreeButton" Width="30" MinWidth="0" Padding="0" CornerRadius="4" Click="TreeMode_Click"
                     AutomationProperties.Name="Show folder tree" ToolTipService.ToolTip="Show folder tree">
         <SymbolIcon Symbol="Folder" />
       </ToggleButton>
+      <ToggleButton x:Name="DualPaneButton" Width="30" MinWidth="0" Padding="0" CornerRadius="4" Visibility="Collapsed"
+                    AutomationProperties.Name="Dual pane" ToolTipService.ToolTip="Toggle dual pane">
+        <SymbolIcon Symbol="TwoPage" />
+      </ToggleButton>
+      <Button x:Name="SettingsButton" Width="30" MinWidth="0" Padding="0" CornerRadius="4" Visibility="Collapsed"
+              AutomationProperties.Name="Settings" ToolTipService.ToolTip="Settings (Ctrl+,)">
+        <SymbolIcon Symbol="Setting" />
+      </Button>
     </StackPanel>
     <ListView x:Name="Items" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="Single" AllowDrop="True"
               HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollMode="Disabled"

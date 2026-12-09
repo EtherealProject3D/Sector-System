@@ -402,3 +402,11 @@ Windows CI built and launched `be13589326a1ef574a0bea24f635034fffd8b0eb`, passed
 Local Visual Studio 2022 MSBuild Debug x64 compilation also passed. Automatic review blocked the separate local core-check command because of a Visual Studio telemetry connection. The CI workflow ran `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` with the CLI telemetry opt-out.
 
 Desktop acceptance at 150% remains pending.
+
+## Sidebar toolbar
+
+- Check Dual pane and Settings beside Show folder tree at Compact, Standard and Comfortable. Resize the main sidebar to minimum width and collapse it to the icon rail. Verify the buttons remain accessible and the right sidebar has its own tree control.
+- Toggle dual pane with a tab selected, then switch between tabs with different layouts. Check that focusing Settings leaves the pane selection intact and that Ctrl+comma opens Settings. Drag the window using the blank part of the title strip.
+- Right-click a file and a folder to confirm the existing full Shell menu opens.
+
+Windows build and rendered verification pending.

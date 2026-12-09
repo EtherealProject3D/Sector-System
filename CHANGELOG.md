@@ -217,3 +217,7 @@ Windows compilation, launch and all 186 core checks passed. [Windows verificatio
 - Add Details, List, Icons and icon sizing to the shared status bar. The controls follow the active pane and save explicit folder view changes.
 
 Windows compilation, launch and all 193 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48241471364)
+
+## Sidebar toolbar
+
+Move Dual pane and Settings next to Show folder tree. Match their dimensions and corners at each spacing preset, and stack the window buttons in the icon rail.

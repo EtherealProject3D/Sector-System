@@ -3,7 +3,7 @@
 Updated: 2026-12-08 (America/Los_Angeles).
 Owner: Work development environment.
 Branch: feature/fm-000-foundation. Integration: dev. Main unchanged.
-Scope: Pass 2 visual refinement (SP-014 including SP-019, SP-006 and SP-018).
+Scope: Sidebar toolbar relocation and native context menu requirements.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -228,3 +228,11 @@ The user accepted the spacing presets and requested one batch for SP-014 (includ
 Windows CI built and launched `be13589326a1ef574a0bea24f635034fffd8b0eb`, passed all 193 core checks and completed rendered UI and window persistence checks. The render checks exercised icon sizing, full filename tooltips, rounded selection, alternating Details rows, and status view controls for active panes and narrow layouts. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48241471364)
 
 Desktop acceptance at 150% remains pending.
+
+## Sidebar toolbar and native item menus
+
+The user confirmed the Pass 2 batch works and looks good on their desktop. Dual pane and Settings now sit beside Show folder tree in the main sidebar, with the same width, corners and height at the chosen spacing. In the icon rail, the window buttons stack vertically. The right sidebar keeps its own tree control. Settings still opens with Ctrl+comma.
+
+File and folder items keep the native full Windows Shell menu. The user wants Sector to inherit Explorer's modern or full menu preference. Microsoft's supported interfaces document hosting the full menu and extending Explorer's modern menu. Modern menu hosting and preference inheritance remain open. [Windows Shell API](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-icontextmenu) · [Explorer extensions](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)
+
+Windows build and rendered verification pending.

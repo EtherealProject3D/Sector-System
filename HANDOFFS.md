@@ -325,3 +325,11 @@ Windows CI built and launched `be13589326a1ef574a0bea24f635034fffd8b0eb`, passed
 Desktop acceptance at 150% remains pending.
 
 Use the current `feature/fm-000-foundation` head. `BrowserPane.FileControls.cs` shares view changes between the View menu, Ctrl+wheel and `MainWindow.StatusBar.cs`. `ItemChrome.cs` applies the saved appearance to realized and recycled rows. `TESTING.md` records the desktop checks for the batch. Pass 3 remains on the roadmap.
+
+## Sidebar toolbar and native item menus
+
+The user confirmed the Pass 2 batch works and looks good on their desktop. Dual pane and Settings now sit beside Show folder tree in the main sidebar, with the same width, corners and height at the chosen spacing. In the icon rail, the window buttons stack vertically. The right sidebar keeps its own tree control. Settings still opens with Ctrl+comma.
+
+File and folder items keep the native full Windows Shell menu. The user wants Sector to inherit Explorer's modern or full menu preference. Microsoft's supported interfaces document hosting the full menu and extending Explorer's modern menu. Modern menu hosting and preference inheritance remain open. [Windows Shell API](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-icontextmenu) · [Explorer extensions](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)
+
+Windows build and rendered verification pending.

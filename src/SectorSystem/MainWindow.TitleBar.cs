@@ -149,12 +149,10 @@ public sealed partial class MainWindow
                 .TransformBounds(new Rect(0, 0, TitleBarFooter.ActualWidth, TitleBarFooter.ActualHeight));
             var drag = TitleDragRegion.TransformToVisual(Root)
                 .TransformBounds(new Rect(0, 0, TitleDragRegion.ActualWidth, TitleDragRegion.ActualHeight));
-            var actions = TitleBarActions.TransformToVisual(Root)
-                .TransformBounds(new Rect(0, 0, TitleBarActions.ActualWidth, TitleBarActions.ActualHeight));
             double captionStart = (AppWindow.ClientSize.Width - integratedTitleBar.RightInset) / root.RasterizationScale;
             return integratedTitleBar.RightInset > 0 && footer.Y <= 2 && footer.Height >= MinimumTitleStripHeight
                 && drag.Width >= 27 && drag.Height >= MinimumTitleStripHeight
-                && actions.Right <= drag.X + 1 && drag.Right <= captionStart + 1
+                && drag.X >= footer.X - 1 && drag.Right <= captionStart + 1
                 && initial.Header is TabTitleVisual && Tabs.SelectedItem is TabViewItem { Header: TabTitleVisual { Selected: true } };
         }
 

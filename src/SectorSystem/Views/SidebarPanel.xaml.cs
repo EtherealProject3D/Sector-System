@@ -53,6 +53,7 @@ public sealed partial class SidebarPanel : UserControl
     private InterfaceDensity? appliedDensity;
 
     internal ListView Locations => Items;
+    internal ToggleButton DualPaneToggle => DualPaneButton;
     internal bool ShowsLabels => labels;
     internal event Action? PreferencesChanged;
     internal event Action<string>? StatusChanged;
@@ -92,6 +93,43 @@ public sealed partial class SidebarPanel : UserControl
         };
     }
 
+    internal void ShowWindowCommands(RoutedEventHandler toggleDualPane, RoutedEventHandler openSettings)
+    {
+        DualPaneButton.Click += toggleDualPane;
+        SettingsButton.Click += openSettings;
+        DualPaneButton.Visibility = SettingsButton.Visibility = Visibility.Visible;
+    }
+
+    internal bool IsWindowCommand(object source)
+    {
+        for (var element = source as DependencyObject; element is not null && element != this; element = VisualTreeHelper.GetParent(element))
+            if (element == DualPaneButton || element == SettingsButton) return true;
+        return false;
+    }
+
+    internal void VerifyWindowCommandLayout(bool showsCommands)
+    {
+        var expected = showsCommands ? Visibility.Visible : Visibility.Collapsed;
+        if (DualPaneButton.Visibility != expected || SettingsButton.Visibility != expected)
+            throw new InvalidOperationException("Window commands must appear only in the main sidebar.");
+        if (!showsCommands) return;
+
+        var controls = new Control[] { TreeButton, DualPaneButton, SettingsButton };
+        if (controls.Skip(labels ? 0 : 1).Any(button =>
+            Math.Abs(button.ActualWidth - TreeButton.Width) > 0.5 ||
+            Math.Abs(button.ActualHeight - DualPaneButton.ActualHeight) > 0.5 ||
+            button.ActualHeight <= 0 || !button.CornerRadius.Equals(TreeButton.CornerRadius)))
+            throw new InvalidOperationException("Sidebar toolbar controls must share the folder tree button's size and shape.");
+
+        var dual = DualPaneButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
+        var settings = SettingsButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
+        var tree = TreeButton.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
+        if (labels ? Math.Abs(dual.Y - settings.Y) > 0.5 || settings.X <= dual.X ||
+                     Math.Abs(dual.Y - tree.Y) > 0.5 || dual.X <= tree.X
+            : Math.Abs(dual.X - settings.X) > 0.5 || settings.Y <= dual.Y)
+            throw new InvalidOperationException("Sidebar commands must fit in both the expanded toolbar and the icon rail.");
+    }
+
     internal void Configure(SidebarLayout options, FrameworkElement sizeHost, ColumnDefinition widthColumn, bool isRight)
     {
         settings = options;
@@ -126,7 +164,8 @@ public sealed partial class SidebarPanel : UserControl
                 new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)
             }
         };
-        CollapseButton.MinHeight = TreeButton.MinHeight = spacing.SidebarButtonHeight;
+        CollapseButton.MinHeight = TreeButton.MinHeight =
+            DualPaneButton.MinHeight = SettingsButton.MinHeight = spacing.SidebarButtonHeight;
     }
 
     internal async Task VerifyDensityAsync()
@@ -172,6 +211,7 @@ public sealed partial class SidebarPanel : UserControl
         AutomationProperties.SetName(CollapseButton, action);
         TreeButton.IsChecked = settings.ShowFolderTree;
         TreeButton.Visibility = newLabels ? Visibility.Visible : Visibility.Collapsed;
+        Toolbar.Orientation = newLabels ? Orientation.Horizontal : Orientation.Vertical;
         Grip.Visibility = TreeButton.Visibility;
         if (labels == newLabels) return;
         labels = newLabels;

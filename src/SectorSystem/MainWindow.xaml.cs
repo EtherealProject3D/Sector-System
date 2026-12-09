@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -19,6 +20,7 @@ public sealed partial class MainWindow : Window
     private SettingsWindow? settingsWindow;
     private AppearanceSettings? appearancePreview;
     private bool browserClosing;
+    private ToggleButton DualPaneToggle => LeftSidebar.DualPaneToggle;
 
     private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
 
@@ -191,8 +193,10 @@ public sealed partial class MainWindow : Window
         };
         LeftSidebar.LabelModeChanged += () => BrandLabel.Visibility = LeftSidebar.ShowsLabels ? Visibility.Visible : Visibility.Collapsed;
         ConfigureSidebar(LeftSidebar, settings.LeftSidebar, BrowserWorkspace, LeftSidebarColumn);
-        LeftSidebar.GotFocus += (_, _) => ActivateLeftSidebar();
-        LeftSidebar.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => ActivateLeftSidebar()), true);
+        LeftSidebar.ShowWindowCommands(DualPane_Click, Settings_Click);
+        LeftSidebar.GotFocus += (_, args) => ActivateLeftSidebar(args.OriginalSource);
+        LeftSidebar.AddHandler(UIElement.PointerPressedEvent,
+            new PointerEventHandler((_, args) => ActivateLeftSidebar(args.OriginalSource)), true);
         RefreshSidebar();
         _ = RefreshDriveLabelsAsync();
         AddTab();
@@ -292,13 +296,21 @@ public sealed partial class MainWindow : Window
         {
             left.Configure(leftOptions, fixture, leftColumn, false);
             right.Configure(rightOptions, fixture, rightColumn, true);
-            left.ResizeTo(220);
+            left.ShowWindowCommands((_, _) => { }, (_, _) => { });
+            left.ApplyDensity(InterfaceDensity.Standard);
+            left.ResizeTo(SidebarLayout.MinimumWidth);
             right.ResizeTo(250);
             right.ToggleLabels();
             fixture.UpdateLayout();
-            if (!left.ShowsLabels || right.ShowsLabels || leftColumn.Width.Value != 220 ||
+            left.VerifyWindowCommandLayout(showsCommands: true);
+            right.VerifyWindowCommandLayout(showsCommands: false);
+            if (!left.ShowsLabels || right.ShowsLabels || leftColumn.Width.Value != SidebarLayout.MinimumWidth ||
                 rightColumn.Width.Value != SidebarLayout.RailWidth)
                 throw new InvalidOperationException("Sidebar resizes and icon rails must remain independent.");
+            left.ToggleLabels();
+            fixture.UpdateLayout();
+            left.VerifyWindowCommandLayout(showsCommands: true);
+            left.ToggleLabels();
             right.ToggleLabels();
             if (!right.ShowsLabels || rightColumn.Width.Value != 250)
                 throw new InvalidOperationException("Expanding the icon rail must restore its saved width.");
@@ -606,9 +618,9 @@ public sealed partial class MainWindow : Window
     }
     private void PaneLocationChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     { if (e.PropertyName == nameof(PaneViewModel.Location)) SyncSidebar(); }
-    private void ActivateLeftSidebar()
+    private void ActivateLeftSidebar(object source)
     {
-        if (SelectedTab is { } tab) tab.Activate(tab.Left);
+        if (!LeftSidebar.IsWindowCommand(source) && SelectedTab is { } tab) tab.Activate(tab.Left);
     }
 
     private void TabStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

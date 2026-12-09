@@ -14,15 +14,10 @@
 <TabView.TabStripFooter>
   <Grid x:Name="TitleBarFooter" Height="44">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="Auto"/>
       <ColumnDefinition Width="*" MinWidth="28"/>
       <ColumnDefinition x:Name="CaptionInset" Width="8"/>
     </Grid.ColumnDefinitions>
-    <StackPanel x:Name="TitleBarActions" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0" VerticalAlignment="Center">
-      <ToggleButton x:Name="DualPaneToggle" Click="DualPane_Click" Padding="8" ToolTipService.ToolTip="Toggle dual pane" AutomationProperties.Name="Dual pane"><SymbolIcon Symbol="TwoPage"/></ToggleButton>
-      <Button Padding="8" ToolTipService.ToolTip="Settings (Ctrl+,)" AutomationProperties.Name="Settings" Click="Settings_Click"><SymbolIcon Symbol="Setting"/></Button>
-    </StackPanel>
-    <Grid x:Name="TitleDragRegion" Grid.Column="1" Background="Transparent"/>
+    <Grid x:Name="TitleDragRegion" Background="Transparent"/>
   </Grid>
 </TabView.TabStripFooter>
 </TabView>
