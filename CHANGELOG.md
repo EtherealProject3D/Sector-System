@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0-dev.3 — Tab icon rendering during moves
+
+- Keep the selected pane mounted when a tab changes position. Recreate Shell icon controls for headers that are reattached.
+
 ## 0.5.0-dev.2 — Tab drag verification
 
 - Move a tab when its captured header is dropped over another tab. Keep existing pane controls and selection.

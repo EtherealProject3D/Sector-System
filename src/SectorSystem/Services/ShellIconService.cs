@@ -17,9 +17,7 @@ public static class ShellIconService
             var key=(path.ToUpperInvariant(),directory,blueFolders,pixels);
             if(!cache.TryGetValue(key,out var task)){if(cache.Count>=128)cache.Clear();cache[key]=task=LoadAsync(path,directory,blueFolders,pixels);}
             var value=await task;
-            // Decode a fresh source for an Image that is being reattached after a tab move.
-            if (value?.Blue == true)
-                return await PreviewService.GetAsync(Path.Combine(AppContext.BaseDirectory, "Assets", "SectorFolder.png"), false, pixels);
+            if(value?.Blue==true)return new BitmapImage(new Uri("ms-appx:///Assets/SectorFolder.png"));
             if(value?.Pixels is not {} data)return null;
             using var bitmap=SoftwareBitmap.CreateCopyFromBuffer(CryptographicBuffer.CreateFromByteArray(data.Pixels),BitmapPixelFormat.Bgra8,data.Width,data.Height,BitmapAlphaMode.Premultiplied);
             var source=new SoftwareBitmapSource();await source.SetBitmapAsync(bitmap);return source;

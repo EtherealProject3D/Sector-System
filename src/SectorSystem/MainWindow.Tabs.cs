@@ -108,11 +108,31 @@ public sealed partial class MainWindow
     {
         int index = Tabs.TabItems.IndexOf(item);
         int destination = index + offset;
-        if (index < 0 || destination < 0 || destination >= Tabs.TabItems.Count) return;
+        if (index < 0 || destination < 0 || destination >= Tabs.TabItems.Count || offset == 0) return;
         var selected = Tabs.SelectedItem;
-        Tabs.TabItems.RemoveAt(index);
-        Tabs.TabItems.Insert(destination, item);
-        Tabs.SelectedItem = selected;
+        if (ReferenceEquals(item, selected))
+        {
+            // Keep the selected tab in the strip so its content and icon stay attached.
+            int step = Math.Sign(offset);
+            while (index != destination)
+            {
+                Relocate(index + step, index);
+                index += step;
+            }
+        }
+        else
+        {
+            Relocate(index, destination);
+        }
+        if (!ReferenceEquals(Tabs.SelectedItem, selected)) Tabs.SelectedItem = selected;
+
+        void Relocate(int from, int to)
+        {
+            var tab = Tabs.TabItems[from];
+            Tabs.TabItems.RemoveAt(from);
+            Tabs.TabItems.Insert(to, tab);
+            if (tab is TabViewItem { Header: TabTitleVisual title }) title.RefreshLocationIcon();
+        }
     }
 
     private void CloseNeighborTabs(TabViewItem keep, bool rightOnly)

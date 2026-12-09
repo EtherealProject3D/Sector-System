@@ -91,10 +91,7 @@ public sealed partial class MainWindow
         {
             Source = model, Path = new PropertyPath(nameof(TabViewModel.Title)), Mode = BindingMode.OneWay
         };
-        item.Header = new TabTitleVisual(TitleBinding(), new Binding
-        {
-            Source = model, Path = new PropertyPath(nameof(TabViewModel.IconLocation)), Mode = BindingMode.OneWay
-        });
+        item.Header = new TabTitleVisual(TitleBinding(), model);
         item.SetBinding(AutomationProperties.NameProperty, TitleBinding());
         var tooltip = new TextBlock();
         tooltip.SetBinding(TextBlock.TextProperty, TitleBinding());
@@ -117,27 +114,41 @@ public sealed partial class MainWindow
             Visibility = Visibility.Collapsed, IsHitTestVisible = false
         };
 
-        public TabTitleVisual(Binding title, Binding location)
+        private readonly TabViewModel model;
+
+        public TabTitleVisual(Binding title, TabViewModel model)
         {
             MaxWidth = 220;
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             ColumnSpacing = 6;
             ColumnDefinitions.Add(new() { Width = GridLength.Auto });
             ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
-            LocationIcon.SetBinding(ShellIcon.PathProperty, location);
-            AutomationProperties.SetAccessibilityView(LocationIcon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+            this.model = model;
             label.SetBinding(TextBlock.TextProperty, title);
             SetColumn(label, 1);
             SetColumnSpan(indicator, 2);
-            Children.Add(LocationIcon);
             Children.Add(label);
             Children.Add(indicator);
+            RefreshLocationIcon();
         }
 
-        public ShellIcon LocationIcon { get; } = new()
+        public ShellIcon? LocationIcon { get; private set; }
+
+        public void RefreshLocationIcon()
         {
-            Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false
-        };
+            if (LocationIcon is not null) Children.Remove(LocationIcon);
+            var icon = new ShellIcon
+            {
+                Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false
+            };
+            icon.SetBinding(ShellIcon.PathProperty, new Binding
+            {
+                Source = model, Path = new PropertyPath(nameof(TabViewModel.IconLocation)), Mode = BindingMode.OneWay
+            });
+            AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+            LocationIcon = icon;
+            Children.Insert(0, icon);
+        }
 
         public bool Selected
         {

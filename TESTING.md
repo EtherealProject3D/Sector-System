@@ -444,3 +444,7 @@ A separate clean local checkout produced the same identity and passed all 195 ch
 ### 0.5.0-dev.2 — Header drop
 
 On the Windows desktop, dragging a folder tab left and back right changed the order while keeping the folder open and selected. WinUI's default drag lifted the tab but returned it to its previous slot on this desktop. The updated implementation uses captured pointer input on the tab header. The rendered suite exercises the same drop destination calculation.
+
+### 0.5.0-dev.3 — Icons after reorder
+
+Keep the selected tab in the collection during a move. Verify ordinary blue folder artwork remains visible in its pane and the reattached neighbor retains its location icon.
