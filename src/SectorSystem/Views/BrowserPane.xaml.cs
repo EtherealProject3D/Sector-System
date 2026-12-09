@@ -40,8 +40,10 @@ public sealed partial class BrowserPane : UserControl
     {
         var originalDensity = options.Density;
         var originalView = ViewModel.View;
+        var originalWidth = MaxWidth;
         try
         {
+            MaxWidth = 400;
             foreach (var preset in Enum.GetValues<InterfaceDensity>())
             {
                 options.Density = preset;
@@ -56,10 +58,13 @@ public sealed partial class BrowserPane : UserControl
                     list.UpdateLayout();
                     var row = list.ContainerFromIndex(0) as FrameworkElement;
                     var presenter = row is null ? null : Find<ContentPresenter>(row).FirstOrDefault();
-                    var minimum = view == ItemView.Details ? spacing.RowHeight : spacing.ListTileHeight;
-                    if (row is null || row.ActualHeight + 0.5 < minimum ||
-                        presenter is null || presenter.DesiredSize.Height > row.ActualHeight + 0.5)
-                        throw new InvalidOperationException($"Row layout for {preset} {view}: height={row?.ActualHeight}, minimum={minimum}, content={presenter?.DesiredSize.Height}.");
+                    // A GridView item is inset by its native container margin inside the tile.
+                    var applied = view == ItemView.Details ? row?.MinHeight :
+                        (IconGrid.ItemsPanelRoot as ItemsWrapGrid)?.ItemHeight;
+                    var expected = view == ItemView.Details ? spacing.RowHeight : spacing.ListTileHeight;
+                    if (row is null || applied != expected || presenter is null ||
+                        presenter.DesiredSize.Height > row.ActualHeight + 0.5)
+                        throw new InvalidOperationException($"Row layout for {preset} {view}: height={row?.ActualHeight}, spacing={applied}, expected={expected}, content={presenter?.DesiredSize.Height}.");
                 }
 
                 UpdateLayout();
@@ -71,6 +76,7 @@ public sealed partial class BrowserPane : UserControl
         }
         finally
         {
+            MaxWidth = originalWidth;
             options.Density = originalDensity;
             ViewModel.View = originalView;
             RefreshOptions();
