@@ -22,8 +22,9 @@
                 Visibility="{Binding TreeVisibility}" AutomationProperties.Name="{Binding ActionLabel}" ToolTipService.ToolTip="{Binding ActionLabel}">
           <FontIcon Glyph="{Binding Chevron}" FontSize="10" />
         </Button>
-        <local:ShellIcon Grid.Column="1" Path="{Binding Location.Path}" CustomIcon="{Binding Location.CustomIcon}"
-                         FallbackGlyph="{Binding Location.Glyph}" Width="22" Height="22" AutomationProperties.AccessibilityView="Raw" />
+        <ContentControl Grid.Column="1" Width="22" Height="22" Padding="0" IsTabStop="False"
+                        Loaded="SidebarIcon_Loaded" DataContextChanged="SidebarIcon_DataContextChanged"
+                        AutomationProperties.AccessibilityView="Raw" />
         <TextBlock Grid.Column="2" Text="{Binding Name}" Visibility="{Binding LabelVisibility}" VerticalAlignment="Center"
                    Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis" />
       </Grid>

@@ -315,6 +315,7 @@ public sealed partial class MainWindow : Window
             if (!right.ShowsLabels || rightColumn.Width.Value != 250)
                 throw new InvalidOperationException("Expanding the icon rail must restore its saved width.");
             await right.VerifyTreeAndGroupsAsync(folder);
+            await right.VerifyIconsAcrossGroupTogglesAsync(folder);
         }
         finally
         {

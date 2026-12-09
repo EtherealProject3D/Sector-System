@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
@@ -211,10 +212,41 @@ public sealed partial class SidebarPanel : UserControl
         }
     }
 
+    private void SidebarIcon_Loaded(object sender, RoutedEventArgs args)
+    {
+        var slot = (ContentControl)sender;
+        AttachSidebarIcon(slot, slot.DataContext);
+    }
+
+    private void SidebarIcon_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
+    {
+        if (sender is ContentControl { IsLoaded: true } slot && !ReferenceEquals(slot.Tag, args.NewValue))
+            AttachSidebarIcon(slot, args.NewValue);
+    }
+
+    private static void AttachSidebarIcon(ContentControl slot, object? row)
+    {
+        // A recycled container can outlive its ShellIcon and its native image source.
+        // Apply all icon inputs together for the row currently represented by the slot.
+        slot.Tag = row;
+        slot.Content = GetLocation(row) is { } location ? new ShellIcon
+        {
+            Path = location.Path,
+            CustomIcon = location.CustomIcon,
+            FallbackGlyph = location.Glyph,
+            Width = 22,
+            Height = 22
+        } : null;
+    }
+
     private void Group_Click(object sender, RoutedEventArgs args)
     {
-        if (sender is not FrameworkElement { DataContext: Row row }) return;
-        settings.ToggleGroup(row.Group);
+        if (sender is FrameworkElement { DataContext: Row row }) ToggleGroup(row.Group);
+    }
+
+    private void ToggleGroup(SidebarGroup group)
+    {
+        settings.ToggleGroup(group);
         UpdateRows();
         PreferencesChanged?.Invoke();
     }
@@ -281,6 +313,65 @@ public sealed partial class SidebarPanel : UserControl
         UpdateRows();
         if (!ReferenceEquals(Items.SelectedItem, child))
             throw new InvalidOperationException("Reopening a group must restore its selected child.");
+    }
+
+    internal async Task VerifyIconsAcrossGroupTogglesAsync(string folder)
+    {
+        var custom = Path.Combine(AppContext.BaseDirectory, "Assets", "SectorLogo.png");
+        var drive = Path.GetPathRoot(folder)!;
+        SetLocations([
+            new("This PC", FileSystemBrowser.ThisPc, SidebarGroup.Browse, CanExpand: false),
+            new("Custom icon fixture", folder, SidebarGroup.QuickAccess, new KnownFolder { IconPath = custom }),
+            new("Test drive", drive, SidebarGroup.Drives)
+        ], false, false);
+
+        await CheckIconsAsync();
+        for (int pass = 0; pass < 2; pass++)
+        {
+            ToggleGroup(SidebarGroup.QuickAccess);
+            ToggleGroup(SidebarGroup.Drives);
+            Items.UpdateLayout();
+            ToggleGroup(SidebarGroup.Drives);
+            ToggleGroup(SidebarGroup.QuickAccess);
+            await CheckIconsAsync();
+        }
+
+        async Task CheckIconsAsync()
+        {
+            foreach (var row in roots)
+            {
+                var expected = row.Location!;
+                Items.ScrollIntoView(row);
+                ShellIcon? actual = null;
+                bool matches = false;
+                for (int attempt = 0; attempt < 15 && !matches; attempt++)
+                {
+                    await Task.Delay(100);
+                    Items.UpdateLayout();
+                    if (Items.ContainerFromItem(row) is not ListViewItem container) continue;
+                    actual = FindIcon(container);
+                    matches = actual is { Content: Grid parts } && actual.Path == expected.Path &&
+                        actual.CustomIcon == expected.CustomIcon && actual.FallbackGlyph == expected.Glyph &&
+                        parts.Children.OfType<Image>().Single().Source is { } source &&
+                        (expected.CustomIcon.Length == 0 || source is Microsoft.UI.Xaml.Media.Imaging.BitmapImage) &&
+                        parts.Children.OfType<FontIcon>().Single().Visibility == Visibility.Collapsed;
+                }
+
+                if (!matches)
+                    throw new InvalidOperationException($"Sidebar icon did not render for {expected.Name}; icon path: {actual?.Path}.");
+            }
+        }
+
+        static ShellIcon? FindIcon(DependencyObject root)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                var icon = child as ShellIcon ?? FindIcon(child);
+                if (icon is not null) return icon;
+            }
+            return null;
+        }
     }
 
     internal static SidebarLocation? GetLocation(object? value) => (value as Row)?.Location;
