@@ -370,6 +370,7 @@ public sealed partial class MainWindow : Window
             VerifyToolbarAlignment();
 
             pair.Divider.ResizeTo(10000);
+            await Task.Delay(90);
             Root.UpdateLayout();
             VerifyToolbarAlignment();
 

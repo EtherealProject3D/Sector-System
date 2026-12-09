@@ -149,9 +149,12 @@ public sealed partial class BrowserPane
     internal void VerifyCommandStart()
     {
         var first = ViewModel.IsThisPc ? ViewButton : CreateFolderButton;
+        if (!FileCommands.PrimaryItemsAreAligned)
+            throw new InvalidOperationException("The pane command template did not align its primary items.");
+        if (first.IsInOverflow && FileCommands.HasVisibleOverflow) return;
         var start = first.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
         if (first.ActualWidth <= 0 || first.IsInOverflow || start.X < 0 || start.X > 24)
-            throw new InvalidOperationException($"Pane command must start at the left inset: x={start.X}, width={first.ActualWidth}, overflow={first.IsInOverflow}.");
+            throw new InvalidOperationException($"Pane command '{first.Label}' must start at the left inset or have a visible overflow button: x={start.X}, bar width={FileCommands.ActualWidth}, command width={first.ActualWidth}, overflow={first.IsInOverflow}.");
     }
 
     internal async Task VerifyContextAndRefreshAsync()

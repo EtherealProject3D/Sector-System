@@ -10,8 +10,18 @@ public sealed class FolderCommandBar : CommandBar
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
-        // Keep the bar at pane width so the native overflow layout still has room to measure.
+        // Use the overflow layout from the first template pass, even before its visual state is applied.
+        if (GetTemplateChild("ContentControlColumnDefinition") is ColumnDefinition contentColumn)
+            contentColumn.Width = GridLength.Auto;
+        if (GetTemplateChild("PrimaryItemsControlColumnDefinition") is ColumnDefinition primaryColumn)
+            primaryColumn.Width = new GridLength(1, GridUnitType.Star);
         if (GetTemplateChild("PrimaryItemsControl") is FrameworkElement primary)
             primary.HorizontalAlignment = HorizontalAlignment.Left;
     }
+
+    internal bool PrimaryItemsAreAligned =>
+        GetTemplateChild("PrimaryItemsControl") is FrameworkElement { HorizontalAlignment: HorizontalAlignment.Left };
+
+    internal bool HasVisibleOverflow =>
+        GetTemplateChild("MoreButton") is FrameworkElement { Visibility: Visibility.Visible, ActualWidth: > 0 };
 }
