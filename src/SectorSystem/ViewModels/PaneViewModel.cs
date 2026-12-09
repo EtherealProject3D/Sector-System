@@ -107,6 +107,8 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
         Location.Length == 0 ? "Files" :
         Path.GetFileName(Path.TrimEndingDirectorySeparator(Location)) is { Length: > 0 } name ? name : Location;
     public ObservableCollection<FileEntry> Entries { get; } = [];
+    internal event Action? BeforeListingRefresh;
+    internal event Action? AfterListingRefresh;
 
     public Task NavigateAsync(string path) => NavigateCoreAsync(path, null, false);
     public Task BackAsync() => CanGoBack ? NavigateCoreAsync(history[historyIndex - 1], historyIndex - 1, false) : Task.CompletedTask;
@@ -139,7 +141,9 @@ public sealed class PaneViewModel : ObservableObject, IDisposable
                 historyIndex = history.Count - 1;
             }
             listedEntries = entries;
+            if (refresh) BeforeListingRefresh?.Invoke();
             RebuildVisibleEntries(fullPath == FileSystemBrowser.ThisPc);
+            if (refresh) AfterListingRefresh?.Invoke();
             if(!refresh&&!fullPath.Equals(Location,StringComparison.OrdinalIgnoreCase)&&fullPath!=FileSystemBrowser.ThisPc&&FolderView is not null)View=FolderView(fullPath);
             Location = fullPath;
             Notify(nameof(DisplayName));

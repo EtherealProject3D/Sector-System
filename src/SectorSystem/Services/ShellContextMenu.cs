@@ -2,11 +2,15 @@ using System.Runtime.InteropServices;
 using System.Text;
 namespace SectorSystem.Services;
 
+internal enum ShellMenuResult { Dismissed, Invoked, Rename }
+
 // Classic Windows Shell menu (the menu exposed by Explorer's "Show more options").
 public static class ShellContextMenu
 {
-    public static int CountCommands(string path) => WithMenu(0, path, (_, menu) => GetMenuItemCount(menu));
-    public static bool Show(nint owner, string path) => WithMenu(owner, path, (context, menu) =>
+    public static int CountCommands(params string[] paths) => WithMenu(0, paths, (_, menu) => GetMenuItemCount(menu));
+
+    internal static ShellMenuResult Show(nint owner, IReadOnlyList<string> paths, int clientX, int clientY) =>
+        WithMenu(owner, paths, (context, menu) =>
     {
         IContextMenu2? extended = context as IContextMenu2;
         IContextMenu3? extended3 = context as IContextMenu3;
@@ -24,31 +28,51 @@ public static class ShellContextMenu
         var hooked = SetWindowSubclass(owner, callback, 0x53454354, 0);
         try
         {
-            GetCursorPos(out var point);
+            var point = new Point { X = clientX, Y = clientY };
+            if (!ClientToScreen(owner, ref point))
+                throw new InvalidOperationException("Windows could not position the context menu.");
             var command = TrackPopupMenuEx(menu, 0x100 | 2, point.X, point.Y, owner, 0);
-            if (command == 0) return false;
+            if (command == 0) return ShellMenuResult.Dismissed;
             var verb = new StringBuilder(256);
             context.GetCommandString((nuint)(command - 1), 4, 0, verb, verb.Capacity);
-            if (verb.ToString().Equals("rename", StringComparison.OrdinalIgnoreCase)) return true;
+            if (paths.Count == 1 && verb.ToString().Equals("rename", StringComparison.OrdinalIgnoreCase))
+                return ShellMenuResult.Rename;
             var invoke = new InvokeInfo { Size = Marshal.SizeOf<InvokeInfo>(), Owner = owner, Verb = (nint)(command - 1), Show = 1 };
             Marshal.ThrowExceptionForHR(context.InvokeCommand(ref invoke));
-            return false;
+            return ShellMenuResult.Invoked;
         }
         finally { if (hooked) RemoveWindowSubclass(owner, callback, 0x53454354); GC.KeepAlive(callback); }
     });
-    private static T WithMenu<T>(nint owner, string path, Func<IContextMenu, nint, T> action)
+    private static T WithMenu<T>(nint owner, IReadOnlyList<string> paths, Func<IContextMenu, nint, T> action)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        nint pidl = 0, menu = 0, pointer = 0;
+        if (paths.Count == 0) throw new ArgumentException("Select at least one item.", nameof(paths));
+        var identifiers = new nint[paths.Count];
+        var children = new nint[paths.Count];
+        nint parent = 0, menu = 0, pointer = 0;
         IShellFolder? folder = null; IContextMenu? context = null;
         var com = CoInitializeEx(0, 2);
         try
         {
-            Marshal.ThrowExceptionForHR(SHParseDisplayName(path, 0, out pidl, 0, out _));
+            Marshal.ThrowExceptionForHR(SHParseDisplayName(paths[0], 0, out identifiers[0], 0, out _));
             var folderId = typeof(IShellFolder).GUID;
-            Marshal.ThrowExceptionForHR(SHBindToParent(pidl, ref folderId, out folder, out var child));
+            Marshal.ThrowExceptionForHR(SHBindToParent(identifiers[0], ref folderId, out folder, out children[0]));
+            if (paths.Count > 1)
+            {
+                parent = ILClone(identifiers[0]);
+                if (parent == 0 || !ILRemoveLastID(parent))
+                    throw new InvalidOperationException("Windows could not identify the selected items' folder.");
+                for (int index = 1; index < paths.Count; index++)
+                {
+                    Marshal.ThrowExceptionForHR(SHParseDisplayName(paths[index], 0, out identifiers[index], 0, out _));
+                    if (!ILIsParent(parent, identifiers[index], true))
+                        throw new ArgumentException("The selected items must belong to the same Windows Shell folder.");
+                    children[index] = ILFindLastID(identifiers[index]);
+                }
+            }
+
             var contextId = typeof(IContextMenu).GUID;
-            Marshal.ThrowExceptionForHR(folder.GetUIObjectOf(owner, 1, new[] { child }, ref contextId, 0, out pointer));
+            Marshal.ThrowExceptionForHR(folder.GetUIObjectOf(owner, (uint)children.Length, children, ref contextId, 0, out pointer));
             context = (IContextMenu)Marshal.GetObjectForIUnknown(pointer);
             menu = CreatePopupMenu();
             if (menu == 0) throw new InvalidOperationException("Windows could not create the context menu.");
@@ -61,7 +85,9 @@ public static class ShellContextMenu
             if (context is not null) Marshal.ReleaseComObject(context);
             if (pointer != 0) Marshal.Release(pointer);
             if (folder is not null) Marshal.ReleaseComObject(folder);
-            if (pidl != 0) Marshal.FreeCoTaskMem(pidl);
+            if (parent != 0) ILFree(parent);
+            foreach (var identifier in identifiers)
+                if (identifier != 0) Marshal.FreeCoTaskMem(identifier);
             if (com >= 0) CoUninitialize();
         }
     }
@@ -106,13 +132,18 @@ public static class ShellContextMenu
     private delegate nint SubclassProc(nint hwnd,uint message,nuint wparam,nint lparam,nuint id,nuint data);
     [DllImport("shell32.dll",CharSet=CharSet.Unicode)] private static extern int SHParseDisplayName(string path,nint bind,out nint pidl,uint attributes,out uint result);
     [DllImport("shell32.dll")] private static extern int SHBindToParent(nint pidl,ref Guid iid,[MarshalAs(UnmanagedType.Interface)] out IShellFolder folder,out nint child);
+    [DllImport("shell32.dll")] private static extern nint ILClone(nint pidl);
+    [DllImport("shell32.dll")] private static extern bool ILRemoveLastID(nint pidl);
+    [DllImport("shell32.dll")] private static extern bool ILIsParent(nint parent, nint child, bool immediate);
+    [DllImport("shell32.dll")] private static extern nint ILFindLastID(nint pidl);
+    [DllImport("shell32.dll")] private static extern void ILFree(nint pidl);
     [DllImport("ole32.dll")] private static extern int CoInitializeEx(nint reserved,uint mode);
     [DllImport("ole32.dll")] private static extern void CoUninitialize();
     [DllImport("user32.dll")] private static extern nint CreatePopupMenu();
     [DllImport("user32.dll")] private static extern bool DestroyMenu(nint menu);
     [DllImport("user32.dll")] private static extern int GetMenuItemCount(nint menu);
     [DllImport("user32.dll")] private static extern uint TrackPopupMenuEx(nint menu,uint flags,int x,int y,nint hwnd,nint parameters);
-    [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(nint owner, ref Point point);
     [DllImport("comctl32.dll")] private static extern bool SetWindowSubclass(nint hwnd,SubclassProc callback,nuint id,nuint data);
     [DllImport("comctl32.dll")] private static extern bool RemoveWindowSubclass(nint hwnd,SubclassProc callback,nuint id);
     [DllImport("comctl32.dll")] private static extern nint DefSubclassProc(nint hwnd,uint message,nuint wparam,nint lparam);

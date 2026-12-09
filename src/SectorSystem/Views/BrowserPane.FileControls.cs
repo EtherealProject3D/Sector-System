@@ -14,6 +14,7 @@ public sealed partial class BrowserPane
     private List<string> breadcrumbPaths = [];
     private static string? cutFormat;
     private bool creatingOrTransferring;
+    private HashSet<string>? refreshSelection;
     private ListViewBase ActiveList => ViewModel.IsThisPc ? DriveGrid : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
     public event Action? SummaryChanged;
@@ -73,12 +74,9 @@ public sealed partial class BrowserPane
         DialogAccent.Apply(Address);
         IconGrid.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(IconGrid_Wheel), true);
 
-        FileCommands.Loaded += (_, _) =>
-        {
-            // Keep the native bar at pane width for its overflow calculations.
-            var primary = Find<ItemsControl>(FileCommands).FirstOrDefault(item => item.Name == "PrimaryItemsControl");
-            if (primary != null) primary.HorizontalAlignment = HorizontalAlignment.Left;
-        };
+        ViewModel.BeforeListingRefresh += () => refreshSelection =
+            Selection.Select(item => item.FullPath).ToHashSet(StringComparer.Ordinal);
+        ViewModel.AfterListingRefresh += RestoreRefreshSelection;
 
         var views = new MenuFlyout();
         views.Opening += (_, _) => PopulateViewChoices(views.Items);
@@ -91,6 +89,24 @@ public sealed partial class BrowserPane
             list.SelectionChanged += (_, _) => UpdateFileControls();
         UpdateBreadcrumbs();
         UpdateFileControls();
+    }
+
+    private void RestoreRefreshSelection()
+    {
+        var saved = refreshSelection;
+        refreshSelection = null;
+        if (saved is not { Count: > 0 }) return;
+
+        var list = ActiveList;
+        foreach (var entry in ViewModel.Entries.Where(item => saved.Contains(item.FullPath)))
+        {
+            if (list.SelectionMode == ListViewSelectionMode.Single)
+            {
+                list.SelectedItem = entry;
+                break;
+            }
+            list.SelectedItems.Add(entry);
+        }
     }
 
     internal void UpdateFileControls()
@@ -128,6 +144,66 @@ public sealed partial class BrowserPane
                 throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}.");
         }
         finally { FileCommands.MaxWidth = originalWidth; }
+    }
+
+    internal void VerifyCommandStart()
+    {
+        var first = ViewModel.IsThisPc ? ViewButton : CreateFolderButton;
+        var start = first.TransformToVisual(this).TransformPoint(new Windows.Foundation.Point());
+        if (first.ActualWidth <= 0 || first.IsInOverflow || start.X < 0 || start.X > 24)
+            throw new InvalidOperationException($"Pane command must start at the left inset: x={start.X}, width={first.ActualWidth}, overflow={first.IsInOverflow}.");
+    }
+
+    internal async Task VerifyContextAndRefreshAsync()
+    {
+        var location = ViewModel.Location;
+        var folder = Directory.CreateTempSubdirectory("Sector-Selection-").FullName;
+        var firstPath = Path.Combine(folder, "alpha.txt");
+        var secondPath = Path.Combine(folder, "beta.txt");
+        var thirdPath = Path.Combine(folder, "gamma.txt");
+        try
+        {
+            File.WriteAllText(firstPath, "one");
+            File.WriteAllText(secondPath, "two");
+            File.WriteAllText(thirdPath, "three");
+            await ViewModel.NavigateAsync(folder);
+            ViewModel.View = ItemView.Details;
+            var first = ViewModel.Entries.Single(item => item.FullPath == firstPath);
+            var second = ViewModel.Entries.Single(item => item.FullPath == secondPath);
+            var third = ViewModel.Entries.Single(item => item.FullPath == thirdPath);
+            ItemsList.ScrollIntoView(first);
+            await Task.Delay(125);
+            UpdateLayout();
+            if (ItemsList.ContainerFromItem(second) is not FrameworkElement row || row.ActualHeight <= 0 ||
+                ContextMenuPoint(ItemsList, first, null).Y >= ContextMenuPoint(ItemsList, second, null).Y)
+                throw new InvalidOperationException("Keyboard menu placement must follow the target row.");
+
+            ItemsList.SelectedItems.Add(first);
+            ItemsList.SelectedItems.Add(second);
+            if (!ContextItems(ItemsList, second).Select(item => item.FullPath).ToHashSet().SetEquals([firstPath, secondPath]) ||
+                Selection.Length != 2)
+                throw new InvalidOperationException("Opening the context menu on a selected row must keep the whole selection.");
+            if (!ContextItems(ItemsList, third).SequenceEqual([third]) || !Selection.SequenceEqual([third]))
+                throw new InvalidOperationException("Opening the context menu on an unselected row must target that row.");
+
+            ItemsList.SelectedItems.Clear();
+            ItemsList.SelectedItems.Add(first);
+            ItemsList.SelectedItems.Add(second);
+            File.AppendAllText(firstPath, " refreshed");
+            File.Delete(secondPath);
+            await ViewModel.RefreshAsync();
+            if (Selection is not [var current] || current.FullPath != firstPath ||
+                current.Bytes != new FileInfo(firstPath).Length)
+                throw new InvalidOperationException("Refresh must preserve surviving selections with current metadata.");
+        }
+        finally
+        {
+            await ViewModel.NavigateAsync(location);
+            File.Delete(firstPath);
+            File.Delete(secondPath);
+            File.Delete(thirdPath);
+            Directory.Delete(folder);
+        }
     }
 
     internal bool VerifyFileControls()

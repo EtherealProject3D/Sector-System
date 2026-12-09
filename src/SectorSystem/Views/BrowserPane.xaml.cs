@@ -158,8 +158,12 @@ public sealed partial class BrowserPane : UserControl
     private async void Items_KeyDown(object sender,KeyRoutedEventArgs e){if(e.Key==Windows.System.VirtualKey.Enter && sender is ListViewBase {SelectedItem:FileEntry entry}){e.Handled=true;await Open(entry);}}
     private async void Items_ContextRequested(UIElement sender,ContextRequestedEventArgs e)
     {
-        e.Handled=true;var entry=Entry(e.OriginalSource);
-        if(entry is null && !e.TryGetPosition(sender,out _) && sender is ListViewBase {SelectedItem:FileEntry selected})entry=selected;
+        if (sender is not ListViewBase list) return;
+        e.Handled = true;
+        var pointerRequest = e.TryGetPosition(list, out var position);
+        var entry = pointerRequest ? Entry(e.OriginalSource)
+            : Entry(FocusManager.GetFocusedElement(list.XamlRoot)) ?? Entry(e.OriginalSource) ?? list.SelectedItem as FileEntry;
+        if (entry is not null && !list.Items.Contains(entry)) entry = null;
         if(entry is null)
         {
             var menu = new MenuFlyout();
@@ -169,18 +173,47 @@ public sealed partial class BrowserPane : UserControl
             var changeView = new MenuFlyoutSubItem { Text = "View" };
             PopulateViewChoices(changeView.Items);
             menu.Items.Add(changeView);
-            ShowContextMenu(menu,(FrameworkElement)sender,e);
+            ShowContextMenu(menu,list,e);
             return;
         }
-        if(sender is ListViewBase list)list.SelectedItem=entry;
+
+        var paths = ContextItems(list, entry).Select(item => item.FullPath).ToArray();
+        var anchor = ContextMenuPoint(list, entry, pointerRequest ? position : null);
         modal?.Invoke(true);
-        try{
-            if(ShellContextMenu.Show(owner,entry.FullPath)){
-                await RenameEntryAsync(entry);
+        try
+        {
+            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y);
+            if (result == ShellMenuResult.Rename) await RenameEntryAsync(entry);
+            if (result == ShellMenuResult.Invoked)
+            {
+                PreviewService.Clear();
+                await ViewModel.RefreshAsync();
             }
-            PreviewService.Clear();await ViewModel.RefreshAsync();
         }catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
         finally {modal?.Invoke(false);}
+    }
+
+    private static FileEntry[] ContextItems(ListViewBase list, FileEntry entry)
+    {
+        if (list.SelectedItems.Contains(entry)) return list.SelectedItems.OfType<FileEntry>().ToArray();
+        if (list.SelectionMode != ListViewSelectionMode.Single) list.SelectedItems.Clear();
+        list.SelectedItem = entry;
+        return [entry];
+    }
+
+    private static (int X, int Y) ContextMenuPoint(ListViewBase list, FileEntry entry, Windows.Foundation.Point? position)
+    {
+        FrameworkElement origin = list;
+        if (position is null && list.ContainerFromItem(entry) is FrameworkElement row)
+        {
+            origin = row;
+            position = new Windows.Foundation.Point(8, row.ActualHeight / 2);
+        }
+
+        var rootPoint = origin.TransformToVisual(list.XamlRoot.Content as UIElement)
+            .TransformPoint(position ?? new Windows.Foundation.Point(8, 8));
+        double scale = list.XamlRoot.RasterizationScale;
+        return ((int)Math.Round(rootPoint.X * scale), (int)Math.Round(rootPoint.Y * scale));
     }
     internal static void ShowContextMenu(MenuFlyout menu,FrameworkElement target,ContextRequestedEventArgs args)
     {

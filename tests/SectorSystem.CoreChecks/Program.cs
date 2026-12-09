@@ -510,6 +510,19 @@ try
         Check(windowsIcon is {Length:36864} && Enumerable.Range(0,96*96).Any(i=>windowsIcon[i*4+3]>0), "Windows icon library resources render at the requested size");
         var commands = await Task.Run(() => ShellContextMenu.CountCommands(Path.Combine(root,"one","sample.txt")));
         Check(commands > 0, "native Windows item menu can be created without invoking any command");
+        var menuFile = Path.Combine(root, "one", "sample.txt");
+        var otherMenuFile = Path.Combine(root, "one", "second.txt");
+        File.WriteAllText(otherMenuFile, "another selected file");
+        try
+        {
+            Check(await Task.Run(() => ShellContextMenu.CountCommands(menuFile, otherMenuFile)) > 0,
+                "the native Windows menu accepts a selection of two file items");
+            bool differentParentsRejected = false;
+            try { await Task.Run(() => ShellContextMenu.CountCommands(menuFile, Path.Combine(root, "two"))); }
+            catch (ArgumentException) { differentParentsRejected = true; }
+            Check(differentParentsRejected, "native menu creation rejects selections across Shell folders");
+        }
+        finally { File.Delete(otherMenuFile); }
     }
     var renameSource = Path.Combine(root,"rename-source.txt"); File.WriteAllText(renameSource,"uncommitted content");
     var renameTarget = ItemOperations.Rename(renameSource,"renamed.txt");

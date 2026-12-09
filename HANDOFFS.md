@@ -333,3 +333,16 @@ The user confirmed the Pass 2 batch works and looks good on their desktop. Dual 
 File and folder items keep the native full Windows Shell menu. The user wants Sector to inherit Explorer's modern or full menu preference. Microsoft's supported interfaces document hosting the full menu and extending Explorer's modern menu. Modern menu hosting and preference inheritance remain open. [Windows Shell API](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-icontextmenu) · [Explorer extensions](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)
 
 Windows CI built and launched `ae288228935a534090e5fe39515175eb541b2f72`, passed all 193 core checks, and verified window controls fit the expanded sidebar and icon rail. The dual-pane, Settings window and title bar smoke checks also passed. The local Debug x64 build compiled. Desktop acceptance is pending. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48243758324)
+
+## Desktop stabilization
+
+The live review found that the native item menu reduced selections to one, Escape and F5 cleared selections, keyboard context menus used the mouse location, the right command bar could start at the trailing edge, and About Sector omitted the version.
+
+- The native full Shell menu receives every selected item in the same folder. Keyboard invocation anchors to the focused row. Dismissing the menu keeps the selection and skips refresh.
+- Refresh restores selection for entries that remain in the folder, using the refreshed file metadata.
+- The command bar aligns its primary items when WinUI applies its template. The bar still measures at pane width for overflow.
+- About Sector shows the version from assembly metadata. This build identifies as `0.1.0-preview.1`. The tag follows desktop acceptance.
+
+Windows verification is pending.
+
+Use the feature branch head and the desktop checks in `TESTING.md`. `ShellContextMenu.cs` passes sibling Shell item IDs to Windows. The context menu and refresh checks use disposable files. The existing full Shell menu remains the supported menu surface.

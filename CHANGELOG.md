@@ -223,3 +223,7 @@ Windows compilation, launch and all 193 core checks passed. [Windows verificatio
 Move Dual pane and Settings next to Show folder tree. Match their dimensions and corners at each spacing preset, and stack the window buttons in the icon rail.
 
 Windows compilation, launch and all 193 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48243758324)
+
+## Desktop stabilization
+
+Preserve multi-selection in the native item menu and across refresh, anchor keyboard context menus to the focused item, align the right command bar from its first template application, and show the running build version in About Sector.

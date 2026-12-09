@@ -410,3 +410,11 @@ Desktop acceptance at 150% remains pending.
 - Right-click a file and a folder to confirm the existing full Shell menu opens.
 
 Windows CI built and launched `ae288228935a534090e5fe39515175eb541b2f72`, passed all 193 core checks, and verified window controls fit the expanded sidebar and icon rail. The dual-pane, Settings window and title bar smoke checks also passed. The local Debug x64 build compiled. Desktop acceptance is pending. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48243758324)
+
+## Desktop stabilization
+
+- Select two disposable files in one folder. Right-click either selected file and press Escape. Confirm both remain selected. Open the native menu again, choose Copy, and check a paste into an empty test folder yields both files. Right-click an unselected row and confirm the selection switches to that row.
+- Leave the pointer away from the selection, move keyboard focus to a visible file, and use Shift+F10. Verify the native menu opens beside the focused row. Press F5 after changing or removing one selected fixture outside Sector; the remaining file should stay selected with current metadata.
+- Open the right pane from single-pane mode. Check New folder aligns with the navigation area in each pane the first time, then narrow either pane and check Sort and View remain available through overflow. Check About Sector shows `0.1.0-preview.1` from the running assembly.
+
+Windows verification is pending.

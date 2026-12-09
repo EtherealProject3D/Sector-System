@@ -68,7 +68,7 @@
     <Border x:Name="ActivePaneAccent" Width="44" Height="3" CornerRadius="1"
             HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed"
             IsHitTestVisible="False" Background="{ThemeResource SectorAccentBrush}" />
-    <CommandBar x:Name="FileCommands" Grid.Row="1" MinHeight="40" HorizontalAlignment="Stretch" Background="Transparent"
+    <local:FolderCommandBar x:Name="FileCommands" Grid.Row="1" MinHeight="40" HorizontalAlignment="Stretch" Background="Transparent"
                 IsDynamicOverflowEnabled="True" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
                 AutomationProperties.Name="Folder commands">
       <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder"
@@ -90,7 +90,7 @@
       <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" DynamicOverflowOrder="1"
                     Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}"/>
       <AppBarButton x:Name="ViewButton" Icon="View" Label="View" DynamicOverflowOrder="1"/>
-    </CommandBar>
+    </local:FolderCommandBar>
     <GridView x:Name="DriveGrid" Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsThisPc, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SizeChanged="DriveGrid_SizeChanged" Loaded="DriveGrid_Loaded" SelectionMode="Single" AutomationProperties.Name="Devices and drives" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <GridView.Header>
         <TextBlock Foreground="{ThemeResource SectorTextBrush}" Margin="8,2,0,8" Text="Devices and drives" FontSize="18" FontWeight="SemiBold"/>

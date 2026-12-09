@@ -90,6 +90,8 @@ public sealed partial class MainWindow : Window
             await Task.Delay(120);
             if (!ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id) ||
                 !await window.VerifyFolderVisibilityAsync()) return false;
+            window.ShowCategory(8);
+            if (!window.VerifyAboutVersion()) return false;
             var draft = settings.Appearance.Clone();
             var originalAccent = ((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color;
             draft.Accent = originalAccent == AppearanceSettingsPage.Parse("#337755") ? "#224477" : "#337755";
@@ -262,6 +264,7 @@ public sealed partial class MainWindow : Window
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             await pane.VerifyCommandBarAsync();
             await pane.VerifyAddressBarAsync(accent);
+            await pane.VerifyContextAndRefreshAsync();
             await model.NavigateAsync(FileSystemBrowser.ThisPc);
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("This PC must offer View without filesystem actions.");
             bool HasAccent(DependencyObject root)=>Descendants(root).Any(node=>node is Border {Background:SolidColorBrush b}&&b.Color==accent || node is ContentPresenter {Background:SolidColorBrush background}&&background.Color==accent || node is Microsoft.UI.Xaml.Shapes.Shape {Fill:SolidColorBrush fill}&&fill.Color==accent);
@@ -338,7 +341,10 @@ public sealed partial class MainWindow : Window
         var leftWidth = pair.Layout.ColumnDefinitions[0].ActualWidth;
         try
         {
-            await Task.WhenAll(tab.Left.NavigateAsync(AppContext.BaseDirectory), tab.Right.NavigateAsync(FileSystemBrowser.ThisPc));
+            await Task.WhenAll(tab.Left.NavigateAsync(AppContext.BaseDirectory), tab.Right.NavigateAsync(AppContext.BaseDirectory));
+            await Task.Delay(80);
+            VerifyToolbarAlignment();
+            await tab.Right.NavigateAsync(FileSystemBrowser.ThisPc);
             await Task.Delay(80);
             VerifyToolbarAlignment();
 
@@ -383,6 +389,8 @@ public sealed partial class MainWindow : Window
         void VerifyToolbarAlignment()
         {
             Root.UpdateLayout();
+            pair.Left.VerifyCommandStart();
+            pair.Right.VerifyCommandStart();
             foreach (var name in new[] { "NavigationToolbar", "FileCommands" })
             {
                 var left = (FrameworkElement)pair.Left.FindName(name);

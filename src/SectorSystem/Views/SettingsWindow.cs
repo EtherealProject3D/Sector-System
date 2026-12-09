@@ -1,4 +1,5 @@
 using Microsoft.UI.Windowing;
+using System.Reflection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -197,10 +198,25 @@ internal sealed class SettingsWindow : Window
                 "Alt+Left / Alt+Right     Back or forward", "Alt+Up     Parent folder",
                 "F5     Refresh", "Ctrl+Shift+N     New folder"),
             7 => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history."),
-            _ => Info("Sector System", "A Windows file browser with tabs, independent panes, and folder shortcuts.")
+            _ => Info("Sector System", VersionText, "A Windows file browser with tabs, independent panes, and folder shortcuts.")
         };
         page.Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
+
+    private static string VersionText
+    {
+        get
+        {
+            var assembly = typeof(SettingsWindow).Assembly;
+            string version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                ?? assembly.GetName().Version?.ToString() ?? "unavailable";
+            return $"Version {version}";
+        }
+    }
+
+    internal bool VerifyAboutVersion() =>
+        page.Content is ScrollViewer { Content: StackPanel body } &&
+        body.Children.OfType<TextBlock>().Any(text => text.Text == VersionText && text.Text != "Version unavailable");
 
     private UIElement GeneralPage()
     {
