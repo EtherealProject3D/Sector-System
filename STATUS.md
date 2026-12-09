@@ -276,4 +276,4 @@ Windows CI passed for the clean 0.5.0-dev.4 build at `8f08971`, including all 19
 
 ## 0.5.0-dev.5 — Recursive pane search
 
-SP-023 is implemented. Ctrl+F and the pane search button open cancellable, case-insensitive name search for the current folder and subfolders. The results show full paths and follow hidden and protected item settings. Back clears the search and restores the ordinary listing without adding history. The Windows Debug x64 build and all 202 core checks passed locally. Full Windows CI is pending.
+SP-023 is implemented. Ctrl+F and the pane search button open cancellable, case-insensitive name search for the current folder and subfolders. The results show full paths and follow hidden and protected item settings. Back clears the search and restores the ordinary listing without adding history. The Windows Debug x64 build and all 202 core checks passed locally. Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 202 core checks, launch, rendered search and window checks, and placement persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071)

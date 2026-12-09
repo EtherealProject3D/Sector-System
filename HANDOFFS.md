@@ -379,3 +379,5 @@ Windows CI passed for the clean 0.5.0-dev.4 build at `8f08971`, including all 19
 ## 0.5.0-dev.5 — Recursive pane search
 
 The search worker is in FileSystemBrowser.cs, per-pane state is in PaneViewModel.Search.cs, and the controls are in BrowserPane.Search.cs and BrowserPane.xaml. Search queries, results, and cancellation stay in the pane and are never persisted. Descend through visible, available directories. Link targets and offline directories are skipped. Classic drive layout and other-pane transfers remain in Pass 3.
+
+Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 202 core checks, launch, rendered search and window checks, and placement persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48261799071) Stop clears the running state immediately, and canceled directory reads cannot replace the listing.
