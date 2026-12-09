@@ -342,3 +342,11 @@ For desktop acceptance, select a custom accent, click the address field, and che
 Windows CI built and launched `34554ebfc6827751467969e2440ba08d0eeac06b`, passed 156 core checks, and verified that the address editor’s focused border and text selection brush matched the configured accent. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48203147976)
 
 Visual Studio 2022 MSBuild Debug x64 and all 156 core checks also passed locally.
+
+## SP-003 — Active pane and toolbar alignment
+
+For desktop acceptance at 150%, open This PC and a folder side by side. Click file items, blank space and each sidebar, then Tab between controls. Confirm the accent and status change sides and Ctrl+L edits the active address. Drag the divider and start editing an address to check toolbar alignment. Close and reopen the right pane.
+
+Windows CI built and launched `c11cf0891cc9d76e0e4cda5e56ba5ffe85d628c5` and passed all 156 core checks. The rendered smoke verified matching navigation and command rows across This PC and a folder, including while editing a narrow pane. It also verified real keyboard focus transitions, the active accent and status, the Ctrl+L handler, and the return to single-pane mode. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48204617936)
+
+Local Visual Studio 2022 MSBuild Debug x64 and all 156 core checks passed. Direct pointer input and the user's 150% display layout remain desktop checks.

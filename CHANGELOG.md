@@ -173,3 +173,9 @@ Windows compilation, launch and the 156 core checks passed. [Windows verificatio
 The focused address field and selected path text use the accent chosen in Sector.
 
 Windows CI built and launched `34554ebfc6827751467969e2440ba08d0eeac06b`, passed 156 core checks, and verified that the address editor’s focused border and text selection brush matched the configured accent. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48203147976)
+
+## SP-003 — Active pane and toolbar alignment
+
+Dual-pane mode marks the pane that receives shortcuts with a short line in the selected accent color beneath its navigation toolbar. Keyboard focus and pointer presses in a pane or its sidebar update command ownership. The status bar follows the same state. Both panes use matching toolbar sizing, including when one shows This PC and the other shows a folder. Closing the right pane returns command ownership to the left and hides the dual-pane markers.
+
+Windows compilation, launch and all 156 core checks passed. [Windows verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48204617936)
