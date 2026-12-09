@@ -251,3 +251,9 @@ Windows CI built and launched `eb26e8b`, passed all 195 core checks, and passed 
 This PC uses a separate left-aligned command bar for View. Folder panes keep native group overflow. On the Windows desktop at 125% scaling, two disposable files stayed selected through right-click, Escape, and F5. Shift+F10 followed keyboard focus. Both folder panes aligned on first open. The rebuilt preview kept View visible when switching a narrow pane to This PC, and Back restored More for the folder.
 
 Desktop acceptance at 150% and on a 32:9 display is pending, along with approval to tag `v0.1.0-preview.1`.
+
+### Continuation checkpoint
+
+The stabilization pass is complete on `feature/fm-000-foundation`. Windows CI verified `eb26e8b` and `bfeb867` recorded the evidence. The D: checkout carries the handoff on top of those commits. When this handoff was written, the local Debug executable still reported `0.1.0-preview.1+4c1abbc`, the build used for the live toolbar check. Rebuild the feature branch before desktop acceptance.
+
+The next work is preview acceptance at 150% and 32:9 using TESTING.md, followed by the preview tag after explicit user approval. Pass 3 feature work requires a new approved scope and `sector it`. The native full Shell menu remains in use, and Explorer's modern menu and preference inheritance remain open.
