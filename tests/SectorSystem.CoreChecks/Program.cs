@@ -554,6 +554,16 @@ try
     Check(tabA.Left.View != tabA.Right.View && tabB.Left.View == ItemView.LargeIcons, "view choices stay independent across panes and tabs");
     appearanceSettings.Appearance.View = ItemView.Tiles; appearanceStore.Save(appearanceSettings);
     Check(appearanceStore.Load().Appearance.View == ItemView.Tiles, "default view survives preference save and reload");
+    var paddedFolder = new byte[8 * 6 * 4];
+    for (int y = 2; y <= 3; y++)
+        for (int x = 2; x <= 5; x++)
+            paddedFolder[(y * 8 + x) * 4 + 3] = 255;
+    var fittedFolder = new IconPixels(paddedFolder, 8, 6).TrimTransparentPadding();
+    Check(fittedFolder.Width == 6 && fittedFolder.Height == 4 &&
+        fittedFolder.Pixels.Count(value => value == 255) == 8 &&
+        fittedFolder.Pixels[(1 * 6 + 1) * 4 + 3] == 255,
+        "folder artwork trims transparent margins without resampling or removing visible pixels");
+
     var resourceIcon = Path.Combine(Environment.SystemDirectory, "imageres.dll") + "|2";
     Check(AppearanceSettings.IconFile(resourceIcon) == resourceIcon, "Windows library icon references survive normalization");
     var normalMetadata = await FileSystemBrowser.ReadAsync(Path.Combine(root,"one"), CancellationToken.None);

@@ -90,7 +90,10 @@ public sealed partial class BrowserPane
         SortButton.Flyout = sorting;
 
         foreach (var list in new ListViewBase[] { DriveGrid, ClassicDriveList, IconGrid, ItemsList })
-            list.SelectionChanged += (_, _) => UpdateFileControls();
+            list.SelectionChanged += (_, _) =>
+            {
+                if (!updatingMarqueeSelection) UpdateFileControls();
+            };
         UpdateBreadcrumbs();
         UpdateFileControls();
     }

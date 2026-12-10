@@ -118,6 +118,10 @@ Future candidates: SP-011 file operation progress, SP-012 optional preview pane 
 
 The user accepted the v0.5.8 distribution hotfix after Windows Explorer verification. The release uses the accepted archive. This is separate from the six approved Phase 4 development passes. See [RELEASE_PACKAGING.md](RELEASE_PACKAGING.md).
 
+## Phase 4 Pass 1 — Core usability and visual fixes
+
+The v0.6.0 milestone groups SD-024 marquee selection, SD-026 folder icon sizing, and SD-027 icon-grid and filename alignment. The first candidate is 0.6.0-dev.1. Acceptance covers desktop pointer operation, eight views, three densities, and display scaling.
+
 ## Windows release signing
 
 - **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

@@ -21,6 +21,7 @@ public sealed partial class BrowserPane : UserControl
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
+        InitializeMarquee();
         DialogAccent.Apply(SearchBox);
         foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList })
             list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Items_PointerPressed), true);
@@ -93,6 +94,9 @@ public sealed partial class BrowserPane : UserControl
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(PaneViewModel.IsSearchOpen) or nameof(PaneViewModel.View) or nameof(PaneViewModel.Location))
+            FinishMarquee();
+
         if (e.PropertyName == nameof(PaneViewModel.IsSearchOpen))
         {
             ShowSearchEditor(ViewModel.IsSearchOpen);
@@ -127,7 +131,25 @@ public sealed partial class BrowserPane : UserControl
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
         string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
         string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
-        string body=compact?$"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>":tiles?$"<StackPanel Orientation='Horizontal' Spacing='10' Width='260'>{icon}<StackPanel Width='190' VerticalAlignment='Center'>{name} TextWrapping='Wrap' MaxLines='2'/><TextBlock Text='{{Binding Kind}}' Opacity='0.7'/><TextBlock Text='{{Binding SizeText}}' Opacity='0.7'/></StackPanel></StackPanel>":$"<StackPanel Width='{size+24}' Padding='6' Spacing='6'>{icon}{name} TextWrapping='Wrap' MaxLines='2' TextAlignment='Center'/></StackPanel>";
+        const string twoLines = " TextWrapping='WrapWholeWords' MaxLines='2' LineHeight='18' LineStackingStrategy='BlockLineHeight' VerticalAlignment='Top'";
+        const string trim = " TextTrimming='CharacterEllipsis'";
+        string body;
+        if (compact)
+        {
+            body = $"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>";
+        }
+        else if (tiles)
+        {
+            body = $"<Grid Width='260' ColumnSpacing='10'><Grid.ColumnDefinitions><ColumnDefinition Width='{size}'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
+                   $"{icon}<Grid Grid.Column='1' VerticalAlignment='Center'><Grid.RowDefinitions><RowDefinition Height='36'/><RowDefinition Height='18'/><RowDefinition Height='18'/></Grid.RowDefinitions>" +
+                   $"{name}{twoLines}/><TextBlock Grid.Row='1' Text='{{Binding Kind}}' Opacity='0.7'{trim}/>" +
+                   $"<TextBlock Grid.Row='2' Text='{{Binding SizeText}}' Opacity='0.7'{trim}/></Grid></Grid>";
+        }
+        else
+        {
+            body = $"<Grid Width='{size+24}' Padding='6' RowSpacing='6'><Grid.RowDefinitions><RowDefinition Height='{size}'/><RowDefinition Height='36'/></Grid.RowDefinitions>" +
+                   $"{icon}{name}{twoLines} Grid.Row='1' TextAlignment='Center'/></Grid>";
+        }
         IconGrid.ItemTemplate=LoadItemTemplate(body);
         IconGrid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
         SizeIconPanel();
@@ -149,7 +171,11 @@ public sealed partial class BrowserPane : UserControl
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;
     private void Items_DragCompleted(object sender,DragItemsCompletedEventArgs args){if(args.DropResult!=Windows.ApplicationModel.DataTransfer.DataPackageOperation.None){if(FilesTransferred is not null)FilesTransferred.Invoke();else _=ViewModel.RefreshAsync();}}
-    private void Items_DragStarting(object sender,DragItemsStartingEventArgs args)=>DragDropSupport.Starting(sender,args);
+    private void Items_DragStarting(object sender, DragItemsStartingEventArgs args)
+    {
+        if (marquee is not null) { args.Cancel = true; return; }
+        DragDropSupport.Starting(sender, args);
+    }
     private void Items_DragOver(object sender,DragEventArgs args)=>DragDropSupport.Over(args,DragDropSupport.Folder(args.OriginalSource)??(ViewModel.IsThisPc?null:ViewModel.Location));
     private async void Items_Drop(object sender,DragEventArgs args)
     {

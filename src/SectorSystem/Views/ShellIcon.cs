@@ -72,6 +72,7 @@ public sealed class ShellIcon : UserControl
         var version = ++request;
         image.Source = null; fallback.Glyph = FallbackGlyph; fallback.Visibility = Visibility.Visible;
         if (!live) return;
+        fallback.FontSize = Math.Max(12, Math.Min(ActualWidth, ActualHeight) * 0.78);
         var pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth, ActualHeight) * (XamlRoot?.RasterizationScale ?? 1)), 32, 512);
         var source = !string.IsNullOrEmpty(CustomIcon) ? await PreviewService.GetAsync(CustomIcon, false, pixels) : null;
         if (version != request || !live) return;

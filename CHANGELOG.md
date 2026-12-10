@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0-dev.1 — Folder selection and icon layout
+
+- Drag from empty space in any folder view to select multiple items. Ctrl toggles the items under the rectangle, Shift adds them, and dragging near the edges scrolls the pane.
+- Align icon frames and filename baselines. Reserve two lines for icon-grid and tile names, with word-boundary wrapping, ellipses, and the full name on hover.
+- Fit the native ordinary folder artwork to the same frame as the blue folder icon while retaining native special and custom artwork.
+
 ## 0.5.8 — Windows ZIP packaging hotfix
 
 - Use a conventional Deflate ZIP with normalized paths so Windows File Explorer can open and extract the portable download.

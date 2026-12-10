@@ -48,6 +48,43 @@ public sealed partial class BrowserPane
                 Equals(ToolTipService.GetToolTip(label), ViewModel.Entries[0].Name)))
             throw new InvalidOperationException("Icon sizing did not reset or the full filename tooltip is missing.");
 
+        var originalDensity = options.Density;
+        try
+        {
+            foreach (var density in Enum.GetValues<InterfaceDensity>())
+            {
+                options.Density = density;
+                RefreshOptions();
+                foreach (var mode in new[] { ItemView.MediumIcons, ItemView.LargeIcons })
+                {
+                    ViewModel.View = mode;
+                    IconGrid.ScrollIntoView(ViewModel.Entries[0]);
+                    await Task.Delay(65);
+                    IconGrid.UpdateLayout();
+                    var next = IconGrid.ContainerFromIndex(1);
+                    first = IconGrid.ContainerFromIndex(0);
+                    if (first is null || next is null) throw new InvalidOperationException($"Missing icon tiles for {density} {mode}.");
+                    var firstIcon = Find<ShellIcon>(first).First();
+                    var nextIcon = Find<ShellIcon>(next).First();
+                    var firstLabel = Find<TextBlock>(first).First(label => Equals(label.Text, ViewModel.Entries[0].Name));
+                    var nextLabel = Find<TextBlock>(next).First(label => Equals(label.Text, ViewModel.Entries[1].Name));
+                    double iconDelta = firstIcon.TransformToVisual(IconGrid).TransformPoint(default).Y -
+                        nextIcon.TransformToVisual(IconGrid).TransformPoint(default).Y;
+                    double labelDelta = firstLabel.TransformToVisual(IconGrid).TransformPoint(default).Y -
+                        nextLabel.TransformToVisual(IconGrid).TransformPoint(default).Y;
+                    if (Math.Abs(iconDelta) > 0.5 || Math.Abs(labelDelta) > 0.5 ||
+                        firstLabel.TextWrapping != TextWrapping.WrapWholeWords || firstLabel.MaxLines != 2 ||
+                        firstLabel.TextTrimming != TextTrimming.CharacterEllipsis)
+                        throw new InvalidOperationException($"Icon frames or filename lines are misaligned in {density} {mode}.");
+                }
+            }
+        }
+        finally
+        {
+            options.Density = originalDensity;
+            RefreshOptions();
+        }
+
         ViewModel.View = ItemView.Details;
         ItemsList.ScrollIntoView(ViewModel.Entries[1]);
         await Task.Delay(120);

@@ -256,5 +256,10 @@
         </DataTemplate>
       </ListView.ItemTemplate>
     </ListView>
+    <Canvas x:Name="MarqueeLayer" Grid.Row="2" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+      <Border x:Name="MarqueeOutline" BorderThickness="1" BorderBrush="{ThemeResource SectorAccentBrush}" Visibility="Collapsed">
+        <Border Background="{ThemeResource SectorAccentBrush}" Opacity="0.18"/>
+      </Border>
+    </Canvas>
   </Grid>
 </UserControl>

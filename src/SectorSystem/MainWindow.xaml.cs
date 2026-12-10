@@ -274,6 +274,7 @@ public sealed partial class MainWindow : Window
             fixture.UpdateLayout();
             await pane.VerifyDetailsLayoutAsync();
             await pane.VerifyItemAppearanceAsync();
+            await pane.VerifyMarqueeAsync();
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             await pane.VerifyCommandBarAsync();
             await pane.VerifyAddressBarAsync(accent);
