@@ -70,15 +70,8 @@ public sealed partial class BrowserPane
                 {
                     ViewModel.View = mode;
                     IconGrid.ScrollIntoView(ViewModel.Entries[0]);
-                    await Task.Delay(65);
-                    IconGrid.UpdateLayout();
-                    var next = IconGrid.ContainerFromIndex(1);
-                    first = IconGrid.ContainerFromIndex(0);
-                    if (first is null || next is null) throw new InvalidOperationException($"Missing icon tiles for {density} {mode}.");
-                    var firstIcon = Find<ShellIcon>(first).First();
-                    var nextIcon = Find<ShellIcon>(next).First();
-                    var firstLabel = Find<TextBlock>(first).First(label => Equals(label.Text, ViewModel.Entries[0].Name));
-                    var nextLabel = Find<TextBlock>(next).First(label => Equals(label.Text, ViewModel.Entries[1].Name));
+                    var (firstIcon, firstLabel) = await WaitForIconTileAsync(0, density, mode);
+                    var (nextIcon, nextLabel) = await WaitForIconTileAsync(1, density, mode);
                     double iconDelta = firstIcon.TransformToVisual(IconGrid).TransformPoint(default).Y -
                         nextIcon.TransformToVisual(IconGrid).TransformPoint(default).Y;
                     double labelDelta = firstLabel.TransformToVisual(IconGrid).TransformPoint(default).Y -
@@ -115,6 +108,24 @@ public sealed partial class BrowserPane
             throw new InvalidOperationException("A selected row must use the selection background.");
         odd.IsSelected = false;
         SetItemAppearance(new AppearanceSettings());
+    }
+
+    private async Task<(ShellIcon Icon, TextBlock Label)> WaitForIconTileAsync(int index, InterfaceDensity density, ItemView view)
+    {
+        var entry = ViewModel.Entries[index];
+        var deadline = DateTime.UtcNow.AddSeconds(2);
+        do
+        {
+            await Task.Delay(40);
+            IconGrid.UpdateLayout();
+            if (IconGrid.ContainerFromIndex(index) is DependencyObject tile &&
+                Find<ShellIcon>(tile).FirstOrDefault() is { } icon &&
+                Find<TextBlock>(tile).FirstOrDefault(label => label.Text == entry.Name) is { } label)
+                return (icon, label);
+        }
+        while (DateTime.UtcNow < deadline);
+
+        throw new InvalidOperationException($"Icon tile {index} did not bind to its entry in {density} {view}.");
     }
 
     private void ShadeDetailsRow(SelectorItem container)

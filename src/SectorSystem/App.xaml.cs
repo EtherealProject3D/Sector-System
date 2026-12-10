@@ -35,6 +35,6 @@ public partial class App : Application
             File.WriteAllText(report + ".tmp", json);
             File.Move(report + ".tmp", report, true);
         }
-        catch (Exception ex) { File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { Error = ex.Message })); }
+        catch (Exception ex) { File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { Error = ex.Message, StackTrace = ex.StackTrace })); }
     }
 }
