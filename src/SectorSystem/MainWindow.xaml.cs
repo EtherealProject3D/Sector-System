@@ -235,6 +235,19 @@ public sealed partial class MainWindow : Window
         var symbols=Descendants(Root).OfType<SymbolIcon>().Select(icon=>icon.Symbol).ToHashSet();
         return new[]{Symbol.Back,Symbol.Forward,Symbol.Up,Symbol.Refresh}.All(symbols.Contains);
     }
+    internal async Task VerifyHiddenItemsAsync()
+    {
+        using var model = new PaneViewModel();
+        var pane = new BrowserPane(model)
+        {
+            Width = 640, Height = 360, HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        Root.Children.Add(pane);
+        try { await pane.VerifyHiddenItemAppearanceAsync(); }
+        finally { Root.Children.Remove(pane); }
+    }
+
     public async Task<bool> VerifyUiPolishAsync()
     {
         var original=settings.Appearance.Accent;

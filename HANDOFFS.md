@@ -433,3 +433,7 @@ Resume from 0.6.0-dev.2 on feature/fm-000-foundation. The application source wit
 ## 2026-12-09 — Phase 4 Pass 2 baseline
 
 Resume on feature/fm-000-foundation from 0.6.1-dev.1. Application source b1056fa2b4c9a3edd240572fcacd189b92525a23 passed the clean Windows x64 build and 205 core checks. The benchmark runner, measured values and opt-in List crash capture are in TESTING.md. The real settings file matched before and after three trials. Start-CrashCapture.ps1 was exercised on a normal List session. Use the optional ProcDump path to retain a full dump if the native crash recurs. Continue with large-directory and thumbnail performance, startup, stress and physical display checks. The stable public checkpoint is v0.5.8.
+
+## 2026-12-09 — Hidden item appearance
+
+Resume on feature/fm-000-foundation from 0.6.1-dev.2. Issue #3 is addressed in the folder views and search. The local x64 launch, 205 core checks and rendered hidden-item checks passed. Continue Phase 4 Pass 2 performance, crash diagnosis and physical display checks. See TESTING.md for the pane-focus smoke discrepancy and accessibility verification scope. The public baseline remains v0.5.8.

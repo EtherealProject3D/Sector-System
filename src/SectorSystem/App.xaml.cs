@@ -37,6 +37,7 @@ public partial class App : Application
     }
     private static async Task VerifyPreviewsAsync(string report, MainWindow main)
     {
+        bool hiddenItems = false;
         try
         {
             var asset = Path.Combine(AppContext.BaseDirectory, "Assets", "SectorFolder.png");
@@ -47,17 +48,19 @@ public partial class App : Application
             await Task.Delay(150);
             var driveBars=main.VerifyDriveBars(out var heights);
             var dragData=await Views.DragDropSupport.VerifyStorageDataAsync(asset);
+            await main.VerifyHiddenItemsAsync();
+            hiddenItems = true;
             var json = System.Text.Json.JsonSerializer.Serialize(new
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
                 BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress,
                 NavigationSymbols=main.VerifyNavigationSymbols(), DriveBars=driveBars, BarHeights=heights, DragData=dragData, UiPolish=await main.VerifyUiPolishAsync(),
-                SettingsWindow = await main.VerifySettingsWindowAsync(),
+                HiddenItems = hiddenItems, SettingsWindow = await main.VerifySettingsWindowAsync(),
                 TitleBar = await main.VerifyTitleBarAsync()
             });
             File.WriteAllText(report + ".tmp", json);
             File.Move(report + ".tmp", report, true);
         }
-        catch (Exception ex) { File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { Error = ex.Message, StackTrace = ex.StackTrace })); }
+        catch (Exception ex) { File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { HiddenItems = hiddenItems, Error = ex.Message, StackTrace = ex.StackTrace })); }
     }
 }

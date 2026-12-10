@@ -78,7 +78,7 @@ try {
             if (Test-Path -LiteralPath $previewReport) {
                 try {
                     $preview = Get-Content -LiteralPath $previewReport -Raw | ConvertFrom-Json
-                    $previewPassed = $preview.CustomPng -eq $true -and $preview.PhotoThumbnail -eq $true -and $preview.BlueFolder -eq $true -and $preview.ViewTemplates -eq $true -and $preview.NavigationStress -eq $true -and $preview.NavigationSymbols -eq $true -and $preview.DriveBars -eq $true -and $preview.DragData -eq $true -and $preview.UiPolish -eq $true -and $preview.SettingsWindow -eq $true -and $preview.TitleBar -eq $true
+                    $previewPassed = $preview.CustomPng -eq $true -and $preview.PhotoThumbnail -eq $true -and $preview.BlueFolder -eq $true -and $preview.ViewTemplates -eq $true -and $preview.NavigationStress -eq $true -and $preview.NavigationSymbols -eq $true -and $preview.DriveBars -eq $true -and $preview.DragData -eq $true -and $preview.UiPolish -eq $true -and $preview.HiddenItems -eq $true -and $preview.SettingsWindow -eq $true -and $preview.TitleBar -eq $true
                     Write-Host ('Preview smoke report: ' + ($preview | ConvertTo-Json -Compress))
                 } finally { [IO.File]::Delete($previewReport) }
             }
@@ -94,8 +94,8 @@ try {
                 Stop-Process -Id $process.Id
                 throw 'Application did not close cleanly; settings persistence is unverified.'
             }
-            if (!$previewPassed) { throw 'Custom PNG, photo thumbnail or blue generic-folder rendering smoke failed.' }
-            Write-Host 'Preview smoke passed: custom PNG, real photo thumbnail, Sector blue folder and all eight view templates and 40 navigation/recycling cycles.'
+            if (!$previewPassed) { throw 'One or more rendered Windows smoke checks failed. See the preview report above.' }
+            Write-Host 'Preview smoke passed: custom PNG, real photo thumbnail, Sector blue folder, hidden items in both themes across all eight views and search, and 40 navigation/recycling cycles.'
             $settingsPath = Join-Path $env:LOCALAPPDATA 'SectorSystem/settings.json'
             if (!(Test-Path -LiteralPath $settingsPath)) { throw 'Application did not write settings on close.' }
             if ((Get-Item -LiteralPath $settingsPath).LastWriteTimeUtc -lt $launchStarted.AddSeconds(-1)) {

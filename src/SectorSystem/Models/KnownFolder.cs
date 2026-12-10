@@ -45,6 +45,8 @@ public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, s
     string Detail = "", double UsedPercent = 0, bool IsDrive = false, long? Bytes = null, DateTime? Modified = null)
 {
     public FileAttributes Attributes { get; init; }
+    public bool IsHidden => (Attributes & FileAttributes.Hidden) != 0;
+    public double IconOpacity => IsHidden ? 0.55 : 1.0;
     public string IconGlyph => IsDrive ? "\uEDA2" : IsDirectory ? "\uE8B7" : "\uE8A5";
     public bool HasDetail => Detail.Length > 0;
     public string SizeText => Bytes is null ? "" : $"{Math.Ceiling(Bytes.Value / 1024d):N0} KB";

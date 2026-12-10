@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1-dev.2 — Hidden item appearance
+
+- When hidden items are shown, fade their icons and thumbnails in all eight folder views and search results. Filenames stay at full opacity, and hidden entries expose a Hidden status to assistive technology. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
+
 ## 0.6.1-dev.1 — Performance baseline and crash capture
 
 - Add a repeatable Windows desktop benchmark for startup, folder loading and first-item rendering in List and Medium Icons, and thumbnail time and sampled memory with an empty or warmed process cache.

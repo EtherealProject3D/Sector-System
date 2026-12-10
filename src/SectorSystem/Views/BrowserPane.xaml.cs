@@ -138,7 +138,7 @@ public sealed partial class BrowserPane : UserControl
         appliedView=ViewModel.View;
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
         string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
-        string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
+        string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' Opacity='{{Binding IconOpacity, FallbackValue=1}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
         const string twoLines = " TextWrapping='WrapWholeWords' MaxLines='2' LineHeight='18' LineStackingStrategy='BlockLineHeight' VerticalAlignment='Top'";
         const string trim = " TextTrimming='CharacterEllipsis'";
         string body;
@@ -173,7 +173,7 @@ public sealed partial class BrowserPane : UserControl
     private DataTemplate ContentRowTemplate() => LoadItemTemplate(
         "<Grid ColumnSpacing='16' Padding='8," + Spacing.ContentVerticalPadding +
         "'><Grid.ColumnDefinitions><ColumnDefinition Width='48'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
-        "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
+        "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' Opacity='{Binding IconOpacity, FallbackValue=1}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
         "<StackPanel Grid.Column='1'><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'/>" +
         "<TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></Grid>");
     private static DataTemplate LoadItemTemplate(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");

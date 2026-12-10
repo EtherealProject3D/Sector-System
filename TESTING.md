@@ -610,3 +610,9 @@ With Microsoft ProcDump already available, add the argument below to capture a f
 The launcher prints the capture directory under SectorSystem\Diagnostics in Local AppData. The trace records the build, process ID, startup, view changes, marquee boundaries and clean close. It omits folder paths and filenames. Keep any dump local for analysis, since a full dump can contain private process memory. Use the matching executable and symbols when opening it in WinDbg. [Microsoft ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump) · [Microsoft WinUI crash debugging](https://github.com/microsoft/microsoft-ui-xaml/blob/main/docs/external/debugging_crashes.md)
 
 A local 325-item desktop test recorded launch, the List switch, a three-row marquee, the return to Medium Icons and a clean exit. The trace contained no fixture paths or filenames. The crash did not recur during that run, and a ProcDump capture remains unverified on this machine.
+
+## Hidden item appearance — 0.6.1-dev.2
+
+Run `.\scripts\Verify.ps1 -Launch -CloseAfterSmokeTest` on Windows x64. The rendered test uses a temporary folder with a hidden directory and PNG plus an ordinary directory and file. It checks that the default listing excludes hidden entries. With Show hidden items enabled, it verifies icon/thumbnail opacity, full-opacity filenames and UI Automation ItemStatus in all eight views and recursive search in Light and Dark. It also selects the hidden entries and checks that the icon and filename styling remains in effect.
+
+The local development build passed all 205 core checks, showed a top-level Sector window and reported `HiddenItems: true`. The broader local smoke subsequently stopped at the existing pane-focus assertion. The check exercises the automation property in WinUI. Listening to the status in a screen-reader session remains a manual check.
