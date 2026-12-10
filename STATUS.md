@@ -309,3 +309,5 @@ Pending desktop checks are a launch on a clean Windows 11 x64 machine or VM, UI 
 ## SD-028 — Portable ZIP packaging
 
 SD-028 corrects the ZIP layout for native Windows Explorer. Candidate verification and final promotion are tracked in TESTING.md.
+
+The candidate at a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810 passed Windows Explorer Extract All and launch from the freshly downloaded GitHub artifact. All 204 core checks passed. User acceptance on both test computers is next. The stable baseline, v0.5.7 asset, and v0.4.0 rollback checkpoint are preserved. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)

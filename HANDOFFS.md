@@ -410,3 +410,7 @@ Next, launch the downloaded ZIP on a clean Windows 11 x64 machine or VM, then co
 ## SD-028 — Portable ZIP packaging
 
 The portable v0.5.7 download has a Windows Explorer ZIP path compatibility defect. See RELEASE_PACKAGING.md and TESTING.md for candidate checks and the acceptance gate. Preserve v0.5.7 and v0.4.0, and keep Phase 4 queued.
+
+The GitHub artifact contains the exact v0.5.8 acceptance ZIP and SHA-256 sidecar. Signed-in GitHub users can download the outer artifact and use Windows Explorer Extract All on the inner SectorSystem-v0.5.8-win-x64.zip. Run SectorSystem.exe and confirm About shows 0.5.8. The candidate source is a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810. The ZIP SHA-256 is 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)
+
+The author verified the same GitHub download with native Explorer extraction, About, and a settings comparison. Wait for both test computers to accept before stable promotion and final tagging. Then validate the final tagged asset again after release upload using RELEASE_PACKAGING.md.
