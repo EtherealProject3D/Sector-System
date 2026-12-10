@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.8 — Windows ZIP packaging hotfix candidate
+
+- Use a conventional Deflate ZIP with normalized paths so Windows File Explorer can open and extract the portable download.
+- Add repeatable packaging, integrity and checksum verification, and a Windows desktop acceptance gate.
+
 ## 0.5.7 — Stable checkpoint
 
 - Checkpoints the Pass 3 tab actions and reordering, background folder tabs via middle click, recursive pane search, and copy or move to the other pane.

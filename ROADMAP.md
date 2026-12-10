@@ -114,6 +114,10 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 
 Future candidates: SP-011 file operation progress, SP-012 optional preview pane and SP-016 subtle animations.
 
+## SD-028 — Windows ZIP packaging hotfix
+
+Prepare v0.5.8 as a distribution-only hotfix, validate the candidate in Windows Explorer, and obtain acceptance before stable promotion. This is separate from the six approved Phase 4 development passes. See [RELEASE_PACKAGING.md](RELEASE_PACKAGING.md).
+
 ## Windows release signing
 
 - **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

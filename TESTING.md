@@ -496,3 +496,7 @@ GitHub serves the ZIP without authentication as a regular release. The anonymous
 - **Clean Windows 11 x64 machine or VM.** Download and extract the entire ZIP. As a standard user, launch SectorSystem.exe on a machine with no separately installed .NET or Windows App SDK runtime. Confirm that This PC and Settings open, About shows v0.5.7 and x64, and the app closes and relaunches.
 - **150% display scaling.** Check readability and clipping in Settings, the address bar, and the drive layouts. Narrow either pane and verify command overflow, keyboard focus, and context-menu placement stay usable.
 - **32:9 ultrawide.** Maximize on a physical 32:9 display. Test independent pane navigation, divider resize and center snapping, both sidebars, command alignment and overflow, and window placement after reopening.
+
+## SD-028 — Portable ZIP packaging
+
+The original archive contains 542 dot-prefixed paths, including a root dot-directory. Its single central directory used ordinary Deflate for 448 files and stored entries for 94 directories. All names were ASCII. Local headers and central entries use the same paths, and the ZIP has no ZIP64 end records. The full CRC test passed. File Explorer does not handle dot directory path components in ZIP archives. [libarchive issue #2489](https://github.com/libarchive/libarchive/issues/2489)

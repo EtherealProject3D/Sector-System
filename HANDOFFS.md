@@ -406,3 +406,7 @@ GitHub lists v0.5.7 as a regular release. Testers should extract the complete Wi
 Resume from the feature checkout after sync. Main and the release tag point to db5a6fe82e39270e8624e633f9fa3adae965c9da. The build passed all 204 core checks, and the extracted ZIP opened on the development desktop. Its SHA-256 matched the anonymous GitHub download.
 
 Next, launch the downloaded ZIP on a clean Windows 11 x64 machine or VM, then complete the 150% DPI and 32:9 display checks in TESTING.md. Matching Explorer's context-menu preference remains open pending a supported Windows Shell API.
+
+## SD-028 — Portable ZIP packaging
+
+The portable v0.5.7 download has a Windows Explorer ZIP path compatibility defect. See RELEASE_PACKAGING.md and TESTING.md for candidate checks and the acceptance gate. Preserve v0.5.7 and v0.4.0, and keep Phase 4 queued.
