@@ -2,7 +2,7 @@
 
 ## 0.6.1-dev.7 — Long executable path startup
 
-- Retry a local path-too-long startup error through a short temporary junction and remove the junction on normal exit.
+- Retry a local path-too-long startup error through an existing Windows short name or a temporary junction. Remove a created junction on normal exit.
 - Exercise a 240-character executable path in the Windows portable ZIP smoke test.
 
 ## 0.6.1-dev.6 — Startup reliability

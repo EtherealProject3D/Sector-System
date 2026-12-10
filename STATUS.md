@@ -7,7 +7,7 @@ Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.7. The stable
 
 ## Long executable path startup — 0.6.1-dev.7
 
-Both Windows CI jobs passed for 0.6.1-dev.6. Sector now retries a local path-too-long startup failure once through a temporary junction. The candidate passed startup at 240 and 248 characters, the full rendered smoke at 240 characters, and the 5,000-file benchmark. The release ZIP smoke now exercises an exact 240-character path. [Testing](TESTING.md#long-executable-path-startup--061-dev7)
+Both Windows CI jobs passed for 0.6.1-dev.6. Sector now retries a local path-too-long startup failure through an existing short name, or a temporary junction when needed. The candidate passed startup at 240 and 248 characters, the full rendered smoke at 240 characters, and the 5,000-file benchmark. The release ZIP smoke now exercises an exact 240-character path. [Testing](TESTING.md#long-executable-path-startup--061-dev7)
 
 ## Startup heap-corruption investigation — 0.6.1-dev.6
 

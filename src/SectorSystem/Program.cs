@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace SectorSystem;
 
@@ -36,9 +37,15 @@ internal static class Program
         }
         catch (Exception error) when (starting && IsPathTooLong(error))
         {
-            if (!retried && executable is not null)
+            if (retried) return FilenameExceedsRange;
+
+            if (executable is not null)
             {
-                try { return RelaunchFromShortPath(executable, directory, args); }
+                try
+                {
+                    int result = RelaunchFromShortPath(executable, directory, args);
+                    if (result != FilenameExceedsRange) return result;
+                }
                 catch (Exception retryError) when (retryError is IOException or UnauthorizedAccessException or Win32Exception)
                 {
                     Services.DiagnosticLog.Unexpected("Long-path startup retry", retryError);
@@ -69,6 +76,23 @@ internal static class Program
 
     private static int RelaunchFromShortPath(string executable, string directory, string[] args)
     {
+        // Prefer the existing NTFS name. Some restricted tokens cannot start .NET through a junction.
+        var shortDirectory = new StringBuilder(260);
+        uint length = GetShortPathNameW(Path.TrimEndingDirectorySeparator(directory), shortDirectory, shortDirectory.Capacity);
+        if (length > 0 && length < shortDirectory.Capacity)
+        {
+            string shortExecutable = Path.Combine(shortDirectory.ToString(), Path.GetFileName(executable));
+            if (shortExecutable.Length < executable.Length)
+            {
+                try
+                {
+                    int result = RunChild(shortExecutable, args);
+                    if (result != FilenameExceedsRange) return result;
+                }
+                catch (Win32Exception error) when (error.NativeErrorCode == FilenameExceedsRange) { }
+            }
+        }
+
         var temporary = Directory.CreateTempSubdirectory("SectorApp-");
         string alias = Path.Combine(temporary.FullName, "app");
         try
@@ -78,17 +102,7 @@ internal static class Program
                 throw new PathTooLongException("The temporary directory does not shorten the application path.");
 
             StartupDirectoryAlias.Create(alias, directory);
-            var start = new ProcessStartInfo(childPath)
-            {
-                UseShellExecute = false,
-                WorkingDirectory = Environment.CurrentDirectory
-            };
-            start.Environment[RetryPathVariable] = childPath;
-            foreach (string argument in args) start.ArgumentList.Add(argument);
-
-            using var child = Process.Start(start) ?? throw new IOException("Could not restart Sector System.");
-            child.WaitForExit();
-            return child.ExitCode;
+            return RunChild(childPath, args);
         }
         finally
         {
@@ -105,6 +119,24 @@ internal static class Program
             }
         }
     }
+
+    private static int RunChild(string executable, string[] args)
+    {
+        var start = new ProcessStartInfo(executable)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Environment.CurrentDirectory
+        };
+        start.Environment[RetryPathVariable] = executable;
+        foreach (string argument in args) start.ArgumentList.Add(argument);
+
+        using var child = Process.Start(start) ?? throw new IOException("Could not restart Sector System.");
+        child.WaitForExit();
+        return child.ExitCode;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern uint GetShortPathNameW(string path, StringBuilder shortPath, int capacity);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern nint LoadLibraryExW(string filename, nint file, uint flags);
