@@ -648,3 +648,17 @@ The clean local build passed 208 core checks. GitHub rebuilt the same commit and
 ## Startup layout — 0.6.1-dev.4
 
 Use the built Windows x64 executable and run `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -StartupOnly -Trials 8`. This mode starts a fresh process for each trial with isolated settings and records the first composition callback and the first frame with the initial contents realized. In dual-pane mode both visible panes must have a rendered item. It reports process-relative timings for launch, XAML construction, native title-bar setup, settings, placement, pane construction, activation and navigation. Use separate first-copy and repeated-launch measurements with the OS file cache in its normal state.
+
+The clean application source was f0891aa305b90ff500f8f37c6513349cceb3d848. Baseline probes ran the 0.6.1-dev.3 startup path with matching instrumentation. Both used Debug x64, 125% scaling, the default single-pane This PC configuration and isolated settings. The normal settings file hash matched before and after the runs.
+
+| Local measurement | Baseline median | 0.6.1-dev.4 median |
+| --- | ---: | ---: |
+| Repeated launches, first frame (8 per build) | 483 ms | 477 ms |
+| Repeated launches, This PC contents ready (8 per build) | 483 ms | 478 ms |
+| First launch of fresh copies, This PC contents ready (4 per build) | 728 ms | 725 ms |
+
+Fresh-copy pairs alternated which build launched first. These used normal Windows file caching and did not simulate a fresh boot. The first pair that launched the baseline first showed 827 vs. 773 ms. The alternating fresh-copy comparison showed a much smaller difference. Treat both median gains as small. The repeated-launch profile reached activation about 12 ms earlier, and the remaining composition time absorbed some of that gain.
+
+The local clean build passed 209 core checks. The actual Windows app rendered This PC classic drives in both panes, opened a custom folder in Details in both panes, opened a custom folder in Content, and fell back to This PC for an unavailable startup folder. The 5,000-item navigation, scrolling, selection, refresh, sort, and 96-thumbnail benchmark also passed. Physical mixed-DPI placement and 32:9 acceptance remain open.
+
+GitHub built the same clean source and passed all 209 core checks, launch, rendered UI, 40 navigation and recycling cycles, and window persistence. The candidate ZIP passed archive validation, scripted extraction and launch. The ZIP SHA-256 is 28f64226fe389741f16435c2fb285c63b5d76f5866020cb65491cc6cb43639c6. Native Explorer Extract All and fresh-download acceptance remain release steps. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568304) · [Candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568295/artifacts/16459344246)

@@ -443,3 +443,9 @@ Resume on feature/fm-000-foundation from 0.6.1-dev.2. Issue #3 is addressed in t
 Resume on feature/fm-000-foundation at 0.6.1-dev.3. Application source 3e92a7a5a489f17f9293cd0730e6adc4923bd970 publishes folder listings in one update, cancels obsolete thumbnail requests before decode, and keeps a bounded preview cache. The 5,000- and 20,000-item benchmark and interaction results are in TESTING.md. The public baseline is v0.5.8.
 
 Continue with startup profiling, capture a full dump if the intermittent List crash returns, and finish the physical 150% DPI and 32:9 checks.
+
+## 2026-12-10 — Startup layout
+
+Resume on feature/fm-000-foundation at 0.6.1-dev.4. Application source f0891aa305b90ff500f8f37c6513349cceb3d848 removes redundant startup layout and records the first frame and rendered startup contents. The local Windows measurements showed small changes in first-frame and This PC readiness. TESTING.md records the startup configurations, settings isolation, passing Windows CI and candidate ZIP. The public baseline is v0.5.8.
+
+Continue with the Pass 2 reliability stress run and physical 150% DPI and 32:9 checks. Capture a full dump if the intermittent List crash returns.

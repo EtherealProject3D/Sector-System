@@ -1,13 +1,13 @@
 # Current status
 
-Updated: 2026-12-09 (America/Los_Angeles).
+Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable baseline is v0.5.8.
 
 ## Startup layout — 0.6.1-dev.4
 
-This PC starts without preparing the folder view templates or attaching a hidden right pane to the visual tree. The first tab supplies both sidebars, and same-monitor placement skips the intermediate move. The startup-only benchmark records first frame and rendered startup contents with isolated settings. [Testing](TESTING.md#startup-layout--061-dev4)
+This PC starts without preparing the folder view templates or attaching a hidden right pane to the visual tree. The first tab supplies both sidebars, and same-monitor placement skips the intermediate move. The isolated Windows x64 benchmark measured a 6 ms improvement in repeated-launch median and a 3 ms improvement on fresh copies with alternating launch order. Local launch checks covered the saved dual-pane layout and custom-folder fallback. Windows CI passed all 209 core checks and the rendered regressions. [Testing](TESTING.md#startup-layout--061-dev4)
 
 ## Large-folder and thumbnail performance — 0.6.1-dev.3
 
