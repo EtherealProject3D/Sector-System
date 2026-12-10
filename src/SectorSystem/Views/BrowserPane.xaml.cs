@@ -158,6 +158,7 @@ public sealed partial class BrowserPane : UserControl
         ScrollViewer.SetVerticalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
         ScrollViewer.SetVerticalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
         ItemsList.ItemTemplate = mode == ItemView.Content ? ContentRowTemplate() : (DataTemplate)Resources["DetailsRowTemplate"];
+        ApplyRowStyle();
         ItemsList.Header = null;
         if (mode == ItemView.Details) BuildDetailsHeader();
     }

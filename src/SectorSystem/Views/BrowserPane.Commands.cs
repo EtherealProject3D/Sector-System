@@ -13,6 +13,8 @@ public sealed partial class BrowserPane
 {
     private AppSettings options = new();
     private InterfaceDensity? appliedDensity;
+    private Style? detailsRowStyle;
+    private Style? contentRowStyle;
     private DensityMetrics Spacing => DensityMetrics.For(options.Density);
     public event Action? OptionsChanged;
     internal event Action? DetailsLayoutChanged;
@@ -33,17 +35,9 @@ public sealed partial class BrowserPane
         {
             appliedDensity = options.Density;
             var spacing = Spacing;
-            ItemsList.ItemContainerStyle = new Style(typeof(ListViewItem))
-            {
-                Setters =
-                {
-                    new Setter(MinHeightProperty, spacing.RowHeight),
-                    new Setter(MarginProperty, new Thickness(0, 0, 16, 0)),
-                    new Setter(Control.PaddingProperty, new Thickness(0)),
-                    new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
-                    new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)
-                }
-            };
+            detailsRowStyle = RowStyle(spacing.RowHeight, HorizontalAlignment.Left);
+            contentRowStyle = RowStyle(spacing.RowHeight, HorizontalAlignment.Stretch);
+            ApplyRowStyle();
 
             NavigationToolbar.MinHeight = spacing.NavigationHeight;
             NavigationToolbar.Padding = new Thickness(0, 0, 0, spacing.NavigationBottomPadding);
@@ -61,6 +55,27 @@ public sealed partial class BrowserPane
         }
         DetailsLayoutChanged?.Invoke();
         SizeIconPanel();
+    }
+
+    private static Style RowStyle(double height, HorizontalAlignment alignment) => new(typeof(ListViewItem))
+    {
+        Setters =
+        {
+            new Setter(MinHeightProperty, height),
+            new Setter(MarginProperty, new Thickness(0, 0, 16, 0)),
+            new Setter(HorizontalAlignmentProperty, alignment),
+            new Setter(Control.PaddingProperty, new Thickness(0)),
+            new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
+            new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)
+        }
+    };
+
+    private void ApplyRowStyle()
+    {
+        // Keep the unused space after the Details columns available for background gestures.
+        var style = ViewModel.View == ItemView.Content ? contentRowStyle : detailsRowStyle;
+        if (style is not null && !ReferenceEquals(ItemsList.ItemContainerStyle, style))
+            ItemsList.ItemContainerStyle = style;
     }
 
     private ListViewBase DriveList => options.ClassicDriveLayout ? ClassicDriveList : DriveGrid;
