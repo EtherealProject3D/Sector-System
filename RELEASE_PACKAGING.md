@@ -11,7 +11,7 @@ Use a clean checkout of the release candidate or approved tag, Visual Studio 202
 
 The packager uses the full WinUI Release build output so that the compiled XBF and PRI resources, bundled .NET and Windows App SDK, and Sector assets are present. The ZIP uses conventional Deflate with normalized paths, local headers with recorded sizes and CRCs, and a single central directory without ZIP64. The packager validates the headers, required files and all entry CRCs, compares the full payload with the build directory, and writes the SHA-256 sidecar.
 
-GitHub's Windows release ZIP workflow runs the packager, checks the extracted payload, launches the extracted app, and uploads the candidate ZIP and sidecar. Use the exact candidate archive for desktop acceptance. The outer GitHub Actions artifact is a container for these two files.
+GitHub's Windows release ZIP workflow runs the packager, checks the extracted payload, launches the extracted app, checks first render and clean exit at a 240-character executable path, and uploads the ZIP and sidecar. Use the exact candidate archive for desktop acceptance. The outer GitHub Actions artifact is a container for these two files.
 
 ## File Explorer acceptance
 

@@ -483,3 +483,9 @@ Use TESTING.md and the fixture README to repeat the checks. Continue wider deskt
 Resume from 0.6.1-dev.6 on feature/fm-000-foundation. Windows App SDK 2.7.2 and its required Windows SDK Build Tools version replace the previous runtime for this candidate. TESTING.md records the passing 0.6.1-dev.5 CI, the native startup comparison, the separate long-path loader limit and the retained List behavior. Private native dumps remain on the development machine.
 
 The next reliability acceptance should cover ordinary launch and installation paths on a second native Windows 11 desktop. Physical 150% DPI and ultrawide coverage remain deferred. The public baseline stays v0.5.8.
+
+## 2026-12-10 — Long executable path startup
+
+Resume from 0.6.1-dev.7 on feature/fm-000-foundation. Sector uses the 2.7.2 runtime and retries a local path-too-long error from a short temporary junction when startup reaches managed code. The retry preserves arguments and the original working directory, and removes the junction on normal exit. TESTING.md records the 0.6.1-dev.6 CI, deep-path reproduction, rendered regression, and limits of the restricted-token test.
+
+Use Pack-WindowsRelease.ps1 with Smoke to exercise both the ordinary extracted launch and the 240-character startup. Explorer Extract All and wider native desktop acceptance remain release steps. The public baseline stays v0.5.8, and physical 150% DPI and 32:9 coverage remain deferred.

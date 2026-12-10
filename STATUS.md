@@ -3,7 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.6. The stable baseline is v0.5.8. The List buffer candidate passed the targeted hang repro. Wider reliability acceptance is open. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
+Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.7. The stable baseline is v0.5.8. The List buffer candidate passed the targeted hang repro. Wider reliability acceptance is open. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
+
+## Long executable path startup — 0.6.1-dev.7
+
+Both Windows CI jobs passed for 0.6.1-dev.6. Sector now retries a local path-too-long startup failure once through a temporary junction. The candidate passed startup at 240 and 248 characters, the full rendered smoke at 240 characters, and the 5,000-file benchmark. The release ZIP smoke now exercises an exact 240-character path. [Testing](TESTING.md#long-executable-path-startup--061-dev7)
 
 ## Startup heap-corruption investigation — 0.6.1-dev.6
 

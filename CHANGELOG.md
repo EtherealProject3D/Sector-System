@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1-dev.7 — Long executable path startup
+
+- Retry a local path-too-long startup error through a short temporary junction and remove the junction on normal exit.
+- Exercise a 240-character executable path in the Windows portable ZIP smoke test.
+
 ## 0.6.1-dev.6 — Startup reliability
 
 - Update the bundled Windows App SDK to 2.7.2 after reproducing intermittent startup heap corruption with the previous runtime. Preserve the viewport-only List behavior and the portable x64 package.
