@@ -546,3 +546,23 @@ A temporary x64 diagnostic built from the same source ran twice in the normal re
 | Medium icons | Vertical, 144–192 DIPs | 7 in each run |
 
 These runs exercised live WinUI layout, selection and scroll timing. Physical held-key and mouse input, Escape, native file drop, and physical 32:9 acceptance remain open. Capture a full dump if the original List crash recurs so the stowed HRESULT and originating stack can be recovered.
+
+
+## Marquee responsiveness — 0.6.0-dev.2
+
+The clean Windows Debug x64 build at 9349aab24d5824ad9df514bfcefd99fd0e9efc8d passed Verify.ps1 and all 205 core checks. The performance code was built from 9d5ed9d. The follow-up commit changes the rendered smoke check and its error reporting. Windows CI passed launch, rendered UI smoke and window persistence. The local scripted smoke separately stopped on the active right-pane focus assertion. [Windows foundation CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48472603590) · [Windows ZIP CI for the performance code](https://github.com/EtherealProject3D/Sector-System/actions/runs/48471564341)
+
+Temporary diagnostic builds used the normal browser pane at 125% scaling. The same 128 pointer positions reached each view in 16 bursts. The stopwatch spans marquee update calls on the UI thread. It measures selection update work, and does not measure mouse-to-display latency.
+
+| Folder items | View | Updates before / after | Bounds scans before / after | Total update time before / after |
+| --- | --- | --- | --- | --- |
+| 325 | List | 136 / 14 | 136 / 6 | 2,365 / 53 ms |
+| 325 | Details | 136 / 25 | 136 / 23 | 437 / 33 ms |
+| 325 | Medium Icons | 128 / 13 | 128 / 2 | 2,185 / 31 ms |
+| 5,000 | List | 135 / 17 | 135 / 7 | 1,033 / 64 ms |
+| 5,000 | Details | 135 / 23 | 135 / 23 | 500 / 30 ms |
+| 5,000 | Medium Icons | 137 / 8 | 137 / 1 | 2,610 / 21 ms |
+
+Ctrl and Shift produced the expected selection in all three views at both sizes. On 325 items, edge scrolling selected 16 newly visible items in List, nine in Details and seven in Medium Icons. At 5,000 items, it selected 16 each in List and Details. Medium Icons moved 72 DIPs during the shorter check and had yet to select another row. A separate 5.5-second hold selected 14 newly visible items after 288 DIPs of vertical scrolling. These runs supplied coordinates and modifier flags inside the app and exercised the real rendering and scroll timer.
+
+A clean desktop copy selected four files in Medium Icons and three expected rows in List on a fresh session. The intermittent Microsoft.UI.Xaml.dll crash with 0xC000027B recurred in two test instances around opening or switching to List. The minidump repeats the earlier fault frame and does not contain the stowed data needed to establish the cause. Physical held-key, Shell drop and 32:9 acceptance still need a desktop pass.

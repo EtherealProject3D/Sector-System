@@ -423,3 +423,8 @@ The regular v0.5.8 release is public and marked latest. Its tag points to a714fe
 The 0.6.0-dev.1 application source is 58e94308b8e0852020f298b7e40d49d0eae45372 on feature/fm-000-foundation. SD-024, SD-026 and SD-027 are implemented. The clean Windows x64 build passed 205 core checks. Windows CI passed launch, rendered UI smoke and window persistence. The desktop test verified Details and right-pane marquee gestures. TESTING.md records the local scripted launch discrepancy and remaining pointer and display checks. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48461580440)
 
 Resume with hands-on acceptance of Pass 1. The next Phase 4 implementation pass requires a new sector it command. The stable public checkpoint is v0.5.8.
+
+
+## 2026-12-09 — Marquee performance follow-up
+
+Resume from 0.6.0-dev.2 on feature/fm-000-foundation. The application source with the updated smoke check is 9349aab24d5824ad9df514bfcefd99fd0e9efc8d. The Windows Debug x64 build passed 205 core checks. The 325- and 5,000-item comparison and the modifier and edge tests are recorded in TESTING.md. The prior WinUI List crash recurred. Capture a full dump if it recurs again. User confirmation of drag feel and the remaining physical desktop checks are open. The public baseline is v0.5.8.

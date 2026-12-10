@@ -3,7 +3,11 @@
 Updated: 2026-12-09 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 1 is implemented as 0.6.0-dev.1 on the feature branch. The stable baseline is v0.5.8.
+Scope: Phase 4 Pass 1 is implemented on the feature branch. The current marquee performance candidate is 0.6.0-dev.2. The stable baseline is v0.5.8.
+
+## Marquee responsiveness — 0.6.0-dev.2
+
+Marquee batches pointer input by rendered frame, reuses realized item bounds, and updates selection UI without rereading the clipboard. On the 5,000-item List benchmark, 128 pointer samples produced 17 updates instead of 135, with 64 ms of measured update time instead of 1,033 ms. Ctrl, Shift and both scroll directions passed in the rendered diagnostic. Medium Icons still took longer to reach a new row on the large fixture. The intermittent WinUI List crash recurred on the desktop and remains open. [Testing results](TESTING.md#marquee-responsiveness--060-dev2)
 
 ## Phase 4 Pass 1 — 0.6.0-dev.1
 
