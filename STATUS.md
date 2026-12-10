@@ -3,7 +3,7 @@
 Updated: 2026-12-09 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: SD-028 v0.5.8 portable ZIP hotfix accepted for release. Phase 4 remains queued.
+Scope: SD-028 v0.5.8 portable ZIP hotfix is published and verified. Phase 4 remains queued.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -311,3 +311,5 @@ Pending desktop checks are a launch on a clean Windows 11 x64 machine or VM, UI 
 SD-028 corrects the ZIP layout for native Windows Explorer. Candidate verification and final promotion are tracked in TESTING.md.
 
 The candidate at a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810 passed Windows Explorer Extract All and launch from the freshly downloaded GitHub artifact. All 204 core checks passed. The user confirmed the extraction fix and authorized publishing the exact tested ZIP. The stable baseline, v0.5.7 asset, and v0.4.0 rollback checkpoint are preserved. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)
+
+SD-028 is complete. Stable main is 76eae929dc62f2e33ee8f175b8fda0520f1c0849. The release tag points to the exact accepted ZIP source at a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810, which is in main. The public ZIP matched the accepted checksum, passed native Windows Explorer Extract All and application launch, and preserved existing preferences. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.8) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.8/SectorSystem-v0.5.8-win-x64.zip)
