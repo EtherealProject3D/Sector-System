@@ -455,3 +455,7 @@ Continue with the Pass 2 reliability stress run. Capture a full dump if the inte
 Continue from 0.6.1-dev.4 on feature/fm-000-foundation. Application source f0891aa305b90ff500f8f37c6513349cceb3d848 passed the repeat-launch, large-folder benchmark, tab open/close and small List marquee checks. Interactive switches between large folder tabs hung in three sessions, with the same WinUI and Windows UI Automation path in the native stacks. Two full dumps and one minidump are in the local Sector diagnostics directories. See TESTING.md for the scenario and scope of each capture.
 
 Investigate the native UI Automation path and determine whether a regular desktop accessibility client can reproduce it. The earlier List crash remains open. Resume physical 150% DPI and 32:9 checks when the ultrawide display is available.
+
+## 2026-12-10 — Large-folder List hang investigation
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The application source stays at f0891aa305b90ff500f8f37c6513349cceb3d848. At the original window size, one switch from the 20,000-item Medium Icons tab into the 5,000-item List tab rendered the listing and then repeatedly timed out during an external accessibility-tree read. Tested application and runtime alternatives did not establish a fix. TESTING.md records the controls, native crash observations, matching-symbol blocker and next isolation step. The private captures remain on the development machine.
