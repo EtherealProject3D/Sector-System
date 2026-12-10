@@ -3,7 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable baseline is v0.5.8. Reliability stress testing is next. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
+Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable baseline is v0.5.8. Reliability stress testing finished with a reproducible large-folder tab-switch hang. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
+
+## Reliability stress — 0.6.1-dev.4
+
+The clean Windows x64 build passed 24 isolated startups, six large-folder benchmark runs and 12 interactive tab open/close cycles. Switching between populated 5,000- and 20,000-item tabs left the test window unresponsive in three desktop sessions. Native stacks from the local captures show the UI thread in WinUI and Windows UI Automation. The earlier intermittent List crash did not recur. The hang needs a focused accessibility and virtualization investigation. [Testing](TESTING.md#reliability-stress--061-dev4)
 
 ## Startup layout — 0.6.1-dev.4
 

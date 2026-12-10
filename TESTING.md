@@ -662,3 +662,21 @@ Fresh-copy pairs alternated which build launched first. These used normal Window
 The local clean build passed 209 core checks. The actual Windows app rendered This PC classic drives in both panes, opened a custom folder in Details in both panes, opened a custom folder in Content, and fell back to This PC for an unavailable startup folder. The 5,000-item navigation, scrolling, selection, refresh, sort, and 96-thumbnail benchmark also passed. The user deferred physical 150% DPI and 32:9 acceptance until the ultrawide display is available.
 
 GitHub built the same clean source and passed all 209 core checks, launch, rendered UI, 40 navigation and recycling cycles, and window persistence. The candidate ZIP passed archive validation, scripted extraction and launch. The ZIP SHA-256 is 28f64226fe389741f16435c2fb285c63b5d76f5866020cb65491cc6cb43639c6. Native Explorer Extract All and fresh-download acceptance remain release steps. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568304) · [Candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568295/artifacts/16459344246)
+
+## Reliability stress — 0.6.1-dev.4
+
+Tested Windows Debug x64 source f0891aa305b90ff500f8f37c6513349cceb3d848, the same application build that passed 209 core checks and rendered regressions in Windows CI. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568304)
+
+| Check | Result |
+| --- | --- |
+| 24 fresh processes with benchmark-isolated settings | This PC rendered and all 24 closed cleanly |
+| Six full benchmark processes with 5,000- and 20,000-item folders | All 24 rendered combinations of folder size and List or Medium Icons passed scrolling, selection, refresh and sorting. The thumbnail queue checks passed. All six processes closed cleanly. |
+| 12 interactive Ctrl+T and Ctrl+W cycles | Returned to one tab after each cycle |
+| List marquee and View menu on an 18-item fixture | Selected three items and retained them after dismissing View |
+| Interactive switch between the 5,000-item List tab and 20,000-item Medium Icons tab | The window became unresponsive in three sessions |
+
+Run `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -StartupOnly -Trials 24` for startup and `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -ItemCounts 5000,20000 -PhotoCount 96 -Trials 6` for directory stress. The desktop retest used generated text files and the regular window. Verify the active tab and item count after switching between the two populated views.
+
+The first hang occurred with ProcDump monitoring unhandled exceptions. The next occurred without an attached debugger. A further control used screenshot observations without requesting the accessibility tree and also became unresponsive during a tab switch. Two full-memory dumps and one control minidump are retained locally. The main UI thread in all three shows WinUI and Windows UI Automation frames, including `UiaGetUpdatedCache` and `UiaNodeFromProvider`. The stacks identify the path active during the hang. The triggering interaction with item virtualization and accessibility clients still needs isolation. Windows logged no Sector Application Error or Application Hang events during the test interval. The three unresponsive test instances were stopped after capture. The earlier 0xC000027B List crash did not recur.
+
+The isolated runs left the regular settings file hash unchanged. The interactive test's temporary folder-view entries were removed and the resulting settings matched the pre-test snapshot. Physical 150% DPI and 32:9 checks remain deferred. Keep the dumps and stack reports on the development machine. [Microsoft ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump)

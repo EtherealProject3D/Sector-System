@@ -449,3 +449,9 @@ Continue with startup profiling, capture a full dump if the intermittent List cr
 Resume on feature/fm-000-foundation at 0.6.1-dev.4. Application source f0891aa305b90ff500f8f37c6513349cceb3d848 removes redundant startup layout and records the first frame and rendered startup contents. The local Windows measurements showed small changes in first-frame and This PC readiness. TESTING.md records the startup configurations, settings isolation, passing Windows CI and candidate ZIP. The public baseline is v0.5.8.
 
 Continue with the Pass 2 reliability stress run. Capture a full dump if the intermittent List crash returns. Resume the physical 150% DPI and 32:9 checks when the ultrawide display is available.
+
+## 2026-12-10 — Reliability stress
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. Application source f0891aa305b90ff500f8f37c6513349cceb3d848 passed the repeat-launch, large-folder benchmark, tab open/close and small List marquee checks. Interactive switches between large folder tabs hung in three sessions, with the same WinUI and Windows UI Automation path in the native stacks. Two full dumps and one minidump are in the local Sector diagnostics directories. See TESTING.md for the scenario and scope of each capture.
+
+Investigate the native UI Automation path and determine whether a regular desktop accessibility client can reproduce it. The earlier List crash remains open. Resume physical 150% DPI and 32:9 checks when the ultrawide display is available.
