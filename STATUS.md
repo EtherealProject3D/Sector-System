@@ -5,6 +5,10 @@ Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable baseline is v0.5.8. The large-folder List hang remains open. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
 
+## Windows App SDK comparison — 0.6.1-dev.4
+
+The standalone horizontal List stall reproduced locally with both Windows App SDK 1.6.9 and 2.7.2. A 2.7.2 native capture shows the same WinUI and UI Automation path as Sector's captures. Windows 11 25H2 Arm64 reproduced the stall with all three x64 fixtures under emulation. The production SDK stays pinned for this testing pass. [SDK comparison](TESTING.md#winui-sdk-comparison--061-dev4)
+
 ## Large-folder List hang investigation — 0.6.1-dev.4
 
 At the original window size, one switch from the 20,000-item Medium Icons tab into the 5,000-item List tab rendered the files, then the external UI Automation tree query timed out repeatedly. The disposable variants did not establish a fix. Windows logged native 0xC000027B exits in three experimental sessions on two Windows App SDK servicing builds. Existing application source and the public release keep their current versions. [Investigation](TESTING.md#large-folder-list-hang-investigation--061-dev4)

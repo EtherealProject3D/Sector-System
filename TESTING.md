@@ -706,3 +706,21 @@ Build and run the x64 fixture and independent Windows UI Automation client in [t
 The horizontal List control uses stock WinUI controls without Shell artwork or Sector's tab logic. Its post-switch dump shows WinUI and the same `UiaGetUpdatedCache` and `UiaNodeFromProvider` stack labels observed in the earlier Sector captures. One round trip through the reduced horizontal List control completed with the independent probe disabled. The grid-only control shows that a large realized grid can stall without a tab transition. The captures establish a shared native path. Identifying the cause of each stall still requires further comparison. Temporary run reports and dumps remain on the development machine. Both repro executables built locally. The Sector Verify.ps1 run built Windows x64 0.6.1-dev.4 from the c1e47e8 working tree and all 209 core checks passed.
 
 Repeat the reduced horizontal List case on another Windows 11 build and a newer Windows App SDK servicing version. Preserve native accessibility and horizontal List behavior while evaluating a framework update or an application workaround. Physical 150% DPI and 32:9 acceptance remain deferred.
+
+## WinUI SDK comparison — 0.6.1-dev.4
+
+The reduced Wrap case switched from 20 Icons items into a 5,000-item horizontally scrolling GridView. The independent client queried the rendered List. The local trials used Windows 11 build 26300.10248, native x64, a 1338 × 1226 physical-pixel window at 100%, and a 12-second query limit. The [fixture instructions](tests/WinUiTabRepro/README.md#compare-sdk-versions) show the commands and package versions.
+
+| Windows App SDK | Local Windows 11 result |
+| --- | --- |
+| 1.6.250205002, Sector baseline | In the known-good fixture a 20-item stock GridView responded in about 71 ms. The post-switch Wrap query timed out and the UI-thread heartbeat stalled. |
+| 1.6.250602001, version 1.6.9 | The fixture completed one round trip with the probe disabled. One probe trial stalled after List rendered. Other fresh launches exited with 0xC0000374 before the switch. |
+| 2.7.2, with Windows SDK Build Tools 10.0.26100.4654 | The fixture completed one round trip with the probe disabled. Three probe trials stalled after List rendered. A separate trial exited with 0xC000027B before the switch, and the small-grid query also hit that exception once. |
+
+The 2.7.2 post-switch dump shows WinUI and Windows UI Automation on the UI thread, including the same `UiaGetUpdatedCache` and `UiaNodeFromProvider` frames seen with Sector's SDK. Both newer SDKs reproduced the stand-alone stall. Startup exits were counted separately. The change adds SDK overrides to the fixture only. [Microsoft Windows App SDK release channels](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels)
+
+All three fixture builds compiled locally and in CI. Sector Verify.ps1 built 0.6.1-dev.4 for Windows x64 from the 5850c6e working tree, and all 209 core checks passed.
+
+### Second Windows 11 build
+
+GitHub Actions ran the self-contained x64 fixture and x64 probe under emulation on Windows 11 25H2 build 26200.9974 Arm64. The runner reported a 1044 × 788 physical-pixel window at 100% and used a 20-second limit. The 20-item grid query and the reduced round trip without the independent probe passed for all three SDKs. Each SDK then produced one post-switch UI-thread stall and two other independent query timeouts with some heartbeat movement. All nine queries timed out after List rendered. Small-grid query times ranged from approximately 481 to 668 ms. These runs confirm reproduction on a second Windows 11 build with a smaller viewport. Native x64 on 25H2 is still untested. [Windows 11 comparison logs](https://github.com/EtherealProject3D/Sector-System/actions/runs/48668196812)

@@ -465,3 +465,9 @@ Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The application source s
 Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The standalone x64 fixture and independent UI Automation client are under tests/WinUiTabRepro. The plain ListView control returned items after switching. Replacing it with a horizontally scrolling GridView reproduced the post-switch stall with 5,000 List entries and 20 entries in the other tab. Its dump showed the same native path observed in Sector. A 20,000-item GridView alone also stalled and has a local minidump showing the shared WinUI and UI Automation path. See TESTING.md for the exact controls and their limits.
 
 Repeat the reduced Wrap case on a second Windows 11 build and a newer servicing build of Windows App SDK before choosing a framework update or a Sector workaround. Keep the application version at 0.6.1-dev.4 for this testing-only pass. The public baseline is v0.5.8. Physical 150% DPI and 32:9 checks remain deferred.
+
+## 2026-12-10 — Windows App SDK comparison
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The standalone Wrap fixture reproduced the post-switch stall with Windows App SDK 1.6.9 and 2.7.2 on the development desktop, in addition to the original 1.6 package. The current SDK's local minidump has the same WinUI and UI Automation path as the earlier Sector capture. The same reduced case stalled with all three SDKs on Windows 11 25H2 under x64 emulation. See TESTING.md for controls, startup exits and the remaining native x64 coverage.
+
+Keep the fixture's 20-item, no-probe and plain ListView controls when testing a workaround. The next application pass should preserve horizontal List scrolling, keyboard traversal, multiselection, and native accessibility. The public baseline stays v0.5.8. Physical 150% DPI and 32:9 checks remain deferred.

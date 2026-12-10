@@ -28,3 +28,22 @@ The runner starts a fresh foreground window, waits for item containers and tests
 The runner records the UI thread's heartbeat, the realized item count, physical window size, scale, and the accessibility probe's elapsed time and sample item names. A query timeout is distinguished from a stalled heartbeat. The default per-step limit is ten seconds. Result files stay under the unique temporary directory listed in the output. Optionally pass a local ProcDump executable with `-ProcDumpPath` to capture a minidump on failure.
 
 The exploratory modes successively add a horizontally scrolling GridView for List, an orientation change after layout, bound records, a lookalike List tile, explicit tab focus, and a custom title bar. They reduce individual Sector behaviors to small controls. See [testing evidence](../../TESTING.md#standalone-winui-tab-repro--061-dev4) for the verified combinations and their limits.
+
+## Compare SDK versions
+
+Build the probe once. Rebuild only the fixture between trials, and run it on the same desktop with the same display settings. The default project settings use Sector's Windows App SDK 1.6.250205002 and Windows SDK Build Tools 10.0.26100.1742.
+
+```powershell
+msbuild tests/WinUiTabRepro/App/WinUiTabRepro.csproj /restore /p:Platform=x64 /p:ReproWindowsAppSdkVersion=1.6.250602001 /p:RestoreConfigFile="$PWD\NuGet.Config"
+msbuild tests/WinUiTabRepro/App/WinUiTabRepro.csproj /restore /p:Platform=x64 /p:ReproWindowsAppSdkVersion=2.7.2 /p:ReproWindowsBuildToolsVersion=10.0.26100.4654 /p:RestoreConfigFile="$PWD\NuGet.Config"
+```
+
+Run these controls after each individual build. Repeat the final command in fresh processes and retain its JSON reports.
+
+```powershell
+.\tests\WinUiTabRepro\Run.ps1 -Mode Stock -SingleGrid -IconCount 20 -Cycles 1 -TimeoutSeconds 12
+.\tests\WinUiTabRepro\Run.ps1 -Mode Wrap -IconCount 20 -FirstProbe List -Cycles 1 -TimeoutSeconds 12 -SkipAutomation
+.\tests\WinUiTabRepro\Run.ps1 -Mode Wrap -IconCount 20 -FirstProbe List -Cycles 1 -TimeoutSeconds 12
+```
+
+Record the OS build, native or emulated architecture, window geometry, and UI Automation result. A startup exit and a query timeout with a moving UI heartbeat are distinct from a UI-thread stall. See [SDK comparison results](../../TESTING.md#winui-sdk-comparison--061-dev4).
