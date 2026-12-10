@@ -44,7 +44,23 @@ public sealed partial class BrowserPane : UserControl
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(this, active ? "Active pane" : "");
     }
 
-    public void VerifyTemplates() { var previous=ViewModel.View; try { foreach(var mode in Enum.GetValues<ItemView>()) { ViewModel.View=mode;ApplyView(); } } finally { ViewModel.View=previous;ApplyView(); } }
+    public void VerifyTemplates()
+    {
+        var previous = ViewModel.View;
+        try
+        {
+            foreach (var mode in Enum.GetValues<ItemView>())
+            {
+                ViewModel.View = mode;
+                ApplyView(checkTemplate: true);
+            }
+        }
+        finally
+        {
+            ViewModel.View = previous;
+            ApplyView(checkTemplate: true);
+        }
+    }
     internal async Task VerifyDensityAsync()
     {
         var originalDensity = options.Density;
@@ -114,6 +130,7 @@ public sealed partial class BrowserPane : UserControl
         }
         if (e.PropertyName == nameof(PaneViewModel.Location))
         {
+            ApplyView();
             ShowSearchEditor(false);
             UpdateDriveLayout();
             UpdateBreadcrumbs();
@@ -132,8 +149,9 @@ public sealed partial class BrowserPane : UserControl
         if(panel.ItemWidth!=width)panel.ItemWidth=width;
         if(panel.ItemHeight!=height)panel.ItemHeight=height;
     }
-    private void ApplyView()
+    private void ApplyView(bool checkTemplate = false)
     {
+        if (!checkTemplate && (!IsLoaded || ViewModel.Location.Length == 0 || ViewModel.IsThisPc)) return;
         if(appliedView==ViewModel.View){SizeIconPanel();return;}
         appliedView=ViewModel.View;
         var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;

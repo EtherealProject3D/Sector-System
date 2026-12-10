@@ -51,7 +51,11 @@ public sealed partial class BrowserPane
             foreach (var command in FileCommands.PrimaryCommands.OfType<AppBarButton>())
                 command.MinHeight = spacing.CommandHeight;
 
-            if (ViewModel.View == ItemView.Content) ItemsList.ItemTemplate = ContentRowTemplate();
+            if (ViewModel.View == ItemView.Content)
+            {
+                appliedView = null;
+                ApplyView();
+            }
         }
         DetailsLayoutChanged?.Invoke();
         SizeIconPanel();

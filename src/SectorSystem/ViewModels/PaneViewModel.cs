@@ -40,8 +40,8 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
         get => photoThumbnails;
         set { if (Set(ref photoThumbnails, value)) { Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
     }
-    public bool IsPhotoView => !IsSearchOpen && IsFileSystem && ViewMetrics.IsGrid(View);
-    public bool IsDetailsView => !IsSearchOpen && IsFileSystem && !ViewMetrics.IsGrid(View);
+    public bool IsPhotoView => !IsSearchOpen && Location.Length > 0 && IsFileSystem && ViewMetrics.IsGrid(View);
+    public bool IsDetailsView => !IsSearchOpen && Location.Length > 0 && IsFileSystem && !ViewMetrics.IsGrid(View);
     private readonly ListingCollection entries = new();
     private IReadOnlyList<FileEntry> listedEntries = [];
     private bool showHiddenItems;

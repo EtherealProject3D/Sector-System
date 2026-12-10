@@ -4,29 +4,35 @@ param(
     [int]$Trials = 3,
     [int[]]$ItemCounts = @(325, 5000),
     [int]$PhotoCount = 48,
-    [string]$OutputPath
+    [string]$OutputPath,
+    [switch]$StartupOnly
 )
 $ErrorActionPreference = 'Stop'
-if ($Trials -lt 1 -or !$ItemCounts.Count -or @($ItemCounts | Where-Object { $_ -lt 1 }).Count -or $PhotoCount -lt 1) {
-    throw 'The benchmark requires positive trial, folder and photo counts.'
+if ($Trials -lt 1 -or (!$StartupOnly -and
+    (!$ItemCounts.Count -or @($ItemCounts | Where-Object { $_ -lt 1 }).Count -or $PhotoCount -lt 1))) {
+    throw 'The benchmark requires positive trial and fixture counts.'
 }
 $exe = Get-Item -LiteralPath $Executable
 if ($exe.Name -ine 'SectorSystem.exe') { throw 'Supply the built SectorSystem.exe.' }
 $asset = Join-Path $exe.DirectoryName 'Assets\SectorFolder.png'
-if (!(Test-Path -LiteralPath $asset -PathType Leaf)) { throw 'The app output is missing Assets\SectorFolder.png.' }
+if (!$StartupOnly -and !(Test-Path -LiteralPath $asset -PathType Leaf)) { throw 'The app output is missing Assets\SectorFolder.png.' }
 
 $fixture = [IO.Directory]::CreateTempSubdirectory('SectorSystem-Perf-')
 $previous = $env:SECTOR_PERF_ROOT
 try {
-    foreach ($count in ($ItemCounts | Select-Object -Unique)) {
-        $directory = [IO.Directory]::CreateDirectory((Join-Path $fixture.FullName "Listings\$count"))
-        for ($i = 0; $i -lt $count; $i++) {
-            [IO.File]::WriteAllText((Join-Path $directory.FullName ('Item-{0:D6}.txt' -f $i)), '')
+    if ($StartupOnly) {
+        [IO.File]::WriteAllText((Join-Path $fixture.FullName 'startup-only'), '')
+    } else {
+        foreach ($count in ($ItemCounts | Select-Object -Unique)) {
+            $directory = [IO.Directory]::CreateDirectory((Join-Path $fixture.FullName "Listings\$count"))
+            for ($i = 0; $i -lt $count; $i++) {
+                [IO.File]::WriteAllText((Join-Path $directory.FullName ('Item-{0:D6}.txt' -f $i)), '')
+            }
         }
-    }
-    $photos = [IO.Directory]::CreateDirectory((Join-Path $fixture.FullName 'Photos'))
-    for ($i = 0; $i -lt $PhotoCount; $i++) {
-        [IO.File]::Copy($asset, (Join-Path $photos.FullName ('Photo-{0:D6}.png' -f $i)))
+        $photos = [IO.Directory]::CreateDirectory((Join-Path $fixture.FullName 'Photos'))
+        for ($i = 0; $i -lt $PhotoCount; $i++) {
+            [IO.File]::Copy($asset, (Join-Path $photos.FullName ('Photo-{0:D6}.png' -f $i)))
+        }
     }
 
     $env:SECTOR_PERF_ROOT = $fixture.FullName
@@ -50,7 +56,11 @@ try {
                 if ($process.ExitCode -ne 0 -or $sample.Build -cne $exe.VersionInfo.ProductVersion) {
                     throw "Benchmark trial $trial exited abnormally or used a different build."
                 }
-                if (@($sample.Listings).Count -ne 2 * @($ItemCounts | Select-Object -Unique).Count -or
+                if ($StartupOnly) {
+                    if (!$sample.StartupStagesMs -or $sample.StartupReadyMs -lt $sample.FirstFrameMs) {
+                        throw "Benchmark trial $trial did not report the initial rendered drive view."
+                    }
+                } elseif (@($sample.Listings).Count -ne 2 * @($ItemCounts | Select-Object -Unique).Count -or
                     @($sample.Thumbnails).Count -ne 2) {
                     throw "Benchmark trial $trial did not report all listing and thumbnail samples."
                 }

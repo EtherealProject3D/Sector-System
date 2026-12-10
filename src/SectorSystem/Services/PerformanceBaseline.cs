@@ -9,7 +9,11 @@ namespace SectorSystem.Services;
 internal sealed class PerformanceBaseline(string root)
 {
     private static readonly TimeSpan LayoutTimeout = TimeSpan.FromSeconds(15);
+    private readonly Dictionary<string, DateTime> startupStages = [];
     public string SettingsPath => Path.Combine(root, "settings.json");
+    private bool StartupOnly => File.Exists(Path.Combine(root, "startup-only"));
+
+    public void MarkStartup(string stage) => startupStages.Add(stage, DateTime.UtcNow);
 
     public static PerformanceBaseline? FromEnvironment()
     {
@@ -42,10 +46,27 @@ internal sealed class PerformanceBaseline(string root)
             double firstFrameMs = (DateTime.UtcNow - started).TotalMilliseconds;
 
             var deadline = Stopwatch.StartNew();
-            while (window.BenchmarkPane is null && deadline.Elapsed < LayoutTimeout) await Task.Delay(20);
-            var pane = window.BenchmarkPane ?? throw new TimeoutException("The initial This PC listing was not ready.");
-            await NextFrameAsync();
+            while (window.BenchmarkPane is not { HasBenchmarkItem: true } && deadline.Elapsed < LayoutTimeout)
+                await NextFrameAsync();
+            var pane = window.BenchmarkPane is { HasBenchmarkItem: true } readyPane
+                ? readyPane : throw new TimeoutException("The initial browser contents did not render.");
             double startupReadyMs = (DateTime.UtcNow - started).TotalMilliseconds;
+            var stagesMs = startupStages.ToDictionary(entry => entry.Key, entry => (entry.Value - started).TotalMilliseconds);
+            if (StartupOnly)
+            {
+                WriteReport(new
+                {
+                    Build = BuildInformation.Current.Identity,
+                    FirstFrameMs = firstFrameMs,
+                    StartupReadyMs = startupReadyMs,
+                    StartupStagesMs = stagesMs,
+                    InitialView = pane.ViewModel.IsThisPc ? FileSystemBrowser.ThisPc : pane.ViewModel.View.ToString(),
+                    Scale = pane.XamlRoot.RasterizationScale,
+                    PaneWidth = pane.ActualWidth,
+                    PaneHeight = pane.ActualHeight
+                });
+                return;
+            }
 
             var listings = new List<ListingSample>();
             string listingsRoot = Path.Combine(root, "Listings");
@@ -96,6 +117,7 @@ internal sealed class PerformanceBaseline(string root)
                 Build = build.Identity,
                 FirstFrameMs = firstFrameMs,
                 StartupReadyMs = startupReadyMs,
+                StartupStagesMs = stagesMs,
                 Scale = pane.XamlRoot.RasterizationScale,
                 PaneWidth = pane.ActualWidth,
                 PaneHeight = pane.ActualHeight,

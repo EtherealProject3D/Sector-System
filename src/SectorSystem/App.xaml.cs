@@ -19,10 +19,14 @@ public partial class App : Application
     {
         DiagnosticLog.Capture("launch");
         var benchmark = PerformanceBaseline.FromEnvironment();
-        var main = new MainWindow(benchmark?.SettingsPath);
+        benchmark?.MarkStartup("OnLaunched");
+        var main = new MainWindow(benchmark?.SettingsPath,
+            benchmark is null ? null : benchmark.MarkStartup);
         window = main;
         main.Closed += (_, _) => DiagnosticLog.Capture("window-closed");
+        benchmark?.MarkStartup("BeforeActivate");
         main.Activate();
+        benchmark?.MarkStartup("AfterActivate");
         DiagnosticLog.Capture("window-activated");
 
         if (benchmark is not null)

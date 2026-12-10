@@ -42,6 +42,7 @@ try
     }
     using var pane = new PaneViewModel(Read);
     Check(!pane.CanGoBack && !pane.CanGoForward && !pane.CanGoUp && !pane.CanRefresh, "empty pane commands disabled");
+    Check(!pane.IsPhotoView && !pane.IsDetailsView, "an uninitialized pane does not expose a folder view");
     await pane.NavigateAsync(a); await pane.NavigateAsync(b); await pane.NavigateAsync(c);
     Check(pane.CanGoBack && !pane.CanGoForward, "successful visits build back history");
     await pane.BackAsync();

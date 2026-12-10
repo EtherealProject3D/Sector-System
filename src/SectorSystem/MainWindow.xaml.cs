@@ -140,28 +140,35 @@ public sealed partial class MainWindow : Window
 
     public MainWindow() : this(null) { }
 
-    internal BrowserPane? BenchmarkPane => SelectedTab is { } tab &&
-        tab.Left.CanRefresh && tab.Right.CanRefresh && paneViews.TryGetValue(tab, out var panes) ? panes.Left : null;
+    internal BrowserPane? BenchmarkPane => SelectedTab is { } tab && tab.Left.CanRefresh && tab.Right.CanRefresh &&
+        paneViews.TryGetValue(tab, out var panes) && (!tab.DualPane || panes.Right.HasBenchmarkItem) ? panes.Left : null;
 
-    internal MainWindow(string? settingsPath)
+    internal MainWindow(string? settingsPath, Action<string>? startupStage = null)
     {
+        startupStage?.Invoke("WindowConstructor");
         settingsService = new(settingsPath);
         InitializeComponent();
+        startupStage?.Invoke("WindowXaml");
         InitializeTitleBar();
+        startupStage?.Invoke("TitleBar");
         statusTimer.Tick += (_, _) => { statusTimer.Stop(); Status.Text = ""; };
         Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged += ClipboardChanged;
+        startupStage?.Invoke("ClipboardSubscription");
         Tabs.Loaded+=(_,_)=>{foreach(var presenter in Descendants(Tabs).OfType<ContentPresenter>().Where(p=>p.Name=="TabContentPresenter")){presenter.HorizontalContentAlignment=HorizontalAlignment.Stretch;presenter.VerticalContentAlignment=VerticalAlignment.Stretch;}};
         Root.KeyboardAcceleratorPlacementMode=KeyboardAcceleratorPlacementMode.Hidden;
         SystemBackdrop = new MicaBackdrop();
         Root.ActualThemeChanged += (_, _) => { UpdateNativeTheme(); if (settings is not null) ApplyThemeColors(); };
         UpdateNativeTheme();
+        startupStage?.Invoke("NativeAppearance");
         settings = settingsService.Load();
+        startupStage?.Invoke("SettingsLoaded");
         ApplyAppearance();
         Status.Text = settingsService.Warning ?? "Ready";
         try { AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "SectorSystem.ico")); }
         catch (Exception ex) when (ex is IOException or ArgumentException or System.Runtime.InteropServices.COMException)
         { Status.Text = "Application icon could not be loaded: " + ex.Message; }
         windowState = new(this, settings, SaveOnClose, message => Status.Text = message);
+        startupStage?.Invoke("AppearanceAndPlacement");
         AddShortcut((VirtualKey)0xBC, VirtualKeyModifiers.Control, () =>
         {
             if (settingsWindow is null) OpenSettings();
@@ -214,9 +221,10 @@ public sealed partial class MainWindow : Window
             {
                 if (!BrowserPane.IsMiddlePress(LeftSidebar, args)) ActivateLeftSidebar(args.OriginalSource);
             }), true);
-        RefreshSidebar();
+        // Building the first tab fills both sidebars before activation.
+        startupStage?.Invoke("SidebarCommandsReady");
         _ = RefreshDriveLabelsAsync();
-        AddTab();
+        AddTab(startupStage);
     }
     private Task FocusActivePaneAddress()
     {
@@ -691,6 +699,11 @@ public sealed partial class MainWindow : Window
     private void UpdatePaneIndicators(TabViewModel tab)
     {
         if (!paneViews.TryGetValue(tab, out var panes)) return;
+        if (tab.DualPane && panes.RightLayout.Children.Count == 0)
+        {
+            panes.RightLayout.Children.Add(rightSidebars[tab.Right]);
+            panes.RightLayout.Children.Add(panes.Right);
+        }
         panes.Left.SetActivePane(tab.DualPane && ReferenceEquals(tab.ActivePane, tab.Left));
         panes.Right.SetActivePane(tab.DualPane && ReferenceEquals(tab.ActivePane, tab.Right));
         panes.Left.SetOtherPaneVisible(tab.DualPane);
@@ -701,9 +714,11 @@ public sealed partial class MainWindow : Window
         model.Left.PropertyChanged -= PaneLocationChanged; model.Right.PropertyChanged -= PaneLocationChanged;
         model.PropertyChanged -= TabStateChanged;
     }
-    private async void AddTab() => await OpenTabAsync();
+    private void AddTab() => AddTab(null);
+    private async void AddTab(Action<string>? startupStage) => await OpenTabAsync(startupStage: startupStage);
 
-    private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null, string? backgroundFolder = null)
+    private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null,
+        string? backgroundFolder = null, Action<string>? startupStage = null)
     {
         var model = new TabViewModel
         {
@@ -724,7 +739,9 @@ public sealed partial class MainWindow : Window
         model.PropertyChanged += TabStateChanged;
         SetTabHeader(item, model);
         SetTabActions(item, model);
-        item.Content = MakePanes(model);
+        startupStage?.Invoke("BeforeBuildPanes");
+        item.Content = MakePanes(model, startupStage);
+        startupStage?.Invoke("AfterBuildPanes");
         Tabs.TabItems.Insert(insertAt ?? Tabs.TabItems.Count, item);
         if (backgroundFolder is null) Tabs.SelectedItem = item;
 
@@ -748,6 +765,7 @@ public sealed partial class MainWindow : Window
 
         if (source is null && startup.Warning is not null) Status.Text = startup.Warning;
         await Task.WhenAll(OpenPaneAsync(model.Left, source?.Left), OpenPaneAsync(model.Right, source?.Right));
+        startupStage?.Invoke("StartupNavigationComplete");
         return item;
 
         async Task OpenPaneAsync(PaneViewModel pane, PaneViewModel? original)
@@ -764,7 +782,7 @@ public sealed partial class MainWindow : Window
         var warning = await StartupPolicy.OpenAsync(pane, new(location), () => paneViews.ContainsKey(tab));
         if (warning is not null && paneViews.ContainsKey(tab)) Status.Text = warning;
     }
-    private Grid MakePanes(TabViewModel model)
+    private Grid MakePanes(TabViewModel model, Action<string>? startupStage)
     {
         var grid = new Grid { Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SectorBackgroundBrush"],HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Stretch };
         grid.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
@@ -779,7 +797,9 @@ public sealed partial class MainWindow : Window
         }
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var left = new BrowserPane(model.Left, owner, view=>RememberView(model.Left,view), active => dialogOpen = active);
+        startupStage?.Invoke("LeftPaneXaml");
         var right = new BrowserPane(model.Right, owner, view=>RememberView(model.Right,view), active => dialogOpen = active);
+        startupStage?.Invoke("RightPaneXaml");
         foreach (var browser in new[] {left, right})
         {
             browser.ConfigureOptions(settings);
@@ -810,7 +830,8 @@ public sealed partial class MainWindow : Window
         ConfigureSidebar(sidebar, settings.RightSidebar, rightLayout, sidebarColumn, model.Right);
         TrackPaneInteraction(sidebar, model.Right);
         rightSidebars.Add(model.Right, sidebar);
-        Grid.SetColumn(right,1);rightLayout.Children.Add(sidebar);rightLayout.Children.Add(right);
+        // Keep the hidden pane off the initial visual tree until it is first shown.
+        Grid.SetColumn(right, 1);
         Grid.SetColumn(rightLayout, 2);
         grid.Children.Add(left);grid.Children.Add(divider); grid.Children.Add(rightLayout);
         divider.SetDual(model.DualPane);

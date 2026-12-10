@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1-dev.4 — Startup layout
+
+- Prepare folder layouts when a pane first browses a folder, and attach the right pane's controls when dual-pane mode first shows them.
+- Build the initial sidebar once and restore same-monitor window bounds directly. Preserve the target monitor's DPI when restoring a window on another display.
+- Add a startup-only benchmark that reports the first frame and the first frame with rendered startup contents.
+
 ## 0.6.1-dev.3 — Large-folder and thumbnail performance
 
 - Publish complete folder listings in one update when opening, refreshing, filtering or sorting. Large folders reach the first visible row sooner.
