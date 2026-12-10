@@ -399,6 +399,10 @@ Windows CI passed the clean build, all 204 core checks, launch, rendered pane tr
 
 Stable main and the annotated [v0.5.7](https://github.com/EtherealProject3D/Sector-System/tree/v0.5.7) tag point to db5a6fe82e39270e8624e633f9fa3adae965c9da. Integration dev was merged at 4b098b9710e2fd9e0073499833acf16322db3f26. The final Windows x64 build, 204 core checks, launch, rendered UI, and window persistence passed on the exact tagged commit. Resume feature development from the existing checkout after sync. The 150% DPI and 32:9 desktop checks and supported Explorer context-menu preference remain open. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)
 
-## v0.5.7 Windows x64 prerelease ZIP
+## v0.5.7 Windows x64 release handoff
 
-Published the portable Windows 11 x64 archive using the existing stable checkpoint tag. See TESTING.md for the package layout, smoke evidence, and SHA-256. The uploaded executable is unsigned. The tag remains the clean stable reference and development documentation continues on the feature branch. [GitHub prerelease](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7)
+GitHub lists v0.5.7 as a regular release. Testers should extract the complete Windows 11 x64 ZIP and run SectorSystem.exe. The executable is unsigned. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.7/SectorSystem-v0.5.7-win-x64.zip)
+
+Resume from the feature checkout after sync. Main and the release tag point to db5a6fe82e39270e8624e633f9fa3adae965c9da. The build passed all 204 core checks, and the extracted ZIP opened on the development desktop. Its SHA-256 matched the anonymous GitHub download.
+
+Next, launch the downloaded ZIP on a clean Windows 11 x64 machine or VM, then complete the 150% DPI and 32:9 display checks in TESTING.md. Matching Explorer's context-menu preference remains open pending a supported Windows Shell API.

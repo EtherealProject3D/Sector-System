@@ -483,10 +483,16 @@ The final local Windows build passed all 204 core checks. In the running desktop
 
 The first CI run compiled and passed 204 core checks, then hit a WinUI measure failure during rendered smoke. The follow-up kept the transfer entry in the command-bar template, with a flyout for the two operations. CI verified clean 0.5.0-dev.7 source at `f2d67f8`, including all 204 core checks, launch, rendered pane transfer and drive layout, and window persistence tests. The 150% DPI and 32:9 desktop acceptance checks remain open. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48428478055)
 
-## v0.5.7 Windows x64 prerelease ZIP
+## v0.5.7 Windows x64 release ZIP
 
 From a clean detached checkout of v0.5.7, use Visual Studio 2022 MSBuild Publish with Configuration=Release, Platform=x64, RuntimeIdentifier=win-x64, SelfContained=true, and PublishSingleFile=false. Archive the full Release win-x64 build output, excluding SectorSystem.pdb. The first PublishDir-only archive omitted App.xbf, MainWindow.xbf, the two compiled Views XBF files, and SectorSystem.pri. The app failed before opening. The full build output includes those five files and the app-local runtimes.
 
 Extract the archive and compare its files against the build output. Verify executable Product Version and x64 machine type, then open the extracted executable and check About Sector. For this archive the app opened, loaded coreclr.dll, Microsoft.UI.Xaml.dll, and Microsoft.WindowsAppRuntime.dll directly from the extracted directory, and showed Release, x64, clean source, and the exact tagged commit. The clean checkout passed Verify.ps1 with all 204 core checks. The ZIP was exercised on the development desktop. A separate clean-host launch and physical 150% DPI and 32:9 checks remain open.
 
-GitHub served the prerelease ZIP without authentication. The anonymous download was 65,928,123 bytes and matched SHA-256 0754decb87492bc3c7a632f3d4c493b16c541ccc1866fe9f5ee914f578c20d92. [GitHub prerelease](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7)
+GitHub serves the ZIP without authentication as a regular release. The anonymous download was 65,928,123 bytes and matched SHA-256 0754decb87492bc3c7a632f3d4c493b16c541ccc1866fe9f5ee914f578c20d92. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.7/SectorSystem-v0.5.7-win-x64.zip)
+
+### Remaining desktop checks
+
+- **Clean Windows 11 x64 machine or VM.** Download and extract the entire ZIP. As a standard user, launch SectorSystem.exe on a machine with no separately installed .NET or Windows App SDK runtime. Confirm that This PC and Settings open, About shows v0.5.7 and x64, and the app closes and relaunches.
+- **150% display scaling.** Check readability and clipping in Settings, the address bar, and the drive layouts. Narrow either pane and verify command overflow, keyboard focus, and context-menu placement stay usable.
+- **32:9 ultrawide.** Maximize on a physical 32:9 display. Test independent pane navigation, divider resize and center snapping, both sidebars, command alignment and overflow, and window placement after reopening.

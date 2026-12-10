@@ -17,6 +17,10 @@ Open `SectorSystem.sln` in Visual Studio 2022, select Debug/x64, or run:
 
 Requires .NET SDK 9.0.319, Windows SDK 10.0.26100.0 and Windows App SDK C# tooling. NuGet restore needs network access. Initial deployment is unpackaged and carries Windows App SDK runtime files.
 
+## Download
+
+Sector System v0.5.7 is available for Windows 11 x64. Extract the entire ZIP, then open SectorSystem.exe. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.7/SectorSystem-v0.5.7-win-x64.zip)
+
 ## Versioning
 
 `src/SectorSystem/Version.props` is the application version source. The .NET SDK derives the numeric assembly and Windows file versions. Product Version combines the semantic version and Git commit. A dirty checkout adds `.dirty.<build ID>`. A source archive without Git metadata gets an explicit unversioned identity. Clean versions without a prerelease suffix use the Release channel label. Desktop approval and tagging remain separate.
