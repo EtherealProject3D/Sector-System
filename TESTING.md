@@ -741,3 +741,21 @@ Run the reduced 5,000 List / 20 Icons case with `-Mode Wrap -IconCount 20 -First
 The startup exits remain open. The reduced fixture comparison and the rendered Sector trials cover the specific large-folder switch, with physical 150% DPI and 32:9 acceptance deferred.
 
 The 0.6.1-dev.5 Windows x64 build from the 7579ea7 working tree passed all 209 core checks and launched to a native window. The first local rendered smoke hit the previously observed right-pane focus assertion. The prior build and the candidate retry both passed all rendered checks, including native pane focus and 40 navigation and recycling cycles. The 5,000- and 20,000-item benchmark passed distant item scrolling, selection, refresh and sorting in both List and Medium Icons, along with the 24-photo thumbnail checks.
+
+## Startup heap-corruption investigation — 0.6.1-dev.6
+
+Both Windows CI jobs passed for 0.6.1-dev.5 at 4e5fc5a. The clean Windows x64 build passed 209 core checks and the rendered suite. The portable ZIP passed format, payload and SHA-256 validation, then launched and closed from scripted extraction. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48671041130) · [Portable ZIP CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48671041260)
+
+The local comparison used fresh Windows x64 processes and isolated settings on Windows 11 build 26300.10248. Copies of each build used identical binaries at the different launch paths. Each successful trial reached a rendered first frame and exited cleanly.
+
+| Windows App SDK | Executable path lengths | Startup result |
+| --- | --- | --- |
+| 1.6.250205002, Sector 0.6.1-dev.5 | 90, 115, 140, 165, 190 and 215 characters, three trials per path | 6 of 18 exited with 0xC0000374. Failures occurred at 140, 165 and 190 characters. At 190 characters two additional runs with a shorter working directory both reproduced the crash. Two short-path controls with that working directory passed. |
+| 1.6.250602001, SDK 1.6.9 | 115, 140, 165, 190 and 215 characters, four trials per path | 6 of 20 exited with 0xC0000374. |
+| 2.7.2 | Same five paths and four trials per path as 1.6.9 | All 20 rendered and closed cleanly. |
+
+The native exception stacks show heap-corruption detection during frees in different components, including CoreCLR and the graphics setup path. These are detection stacks. The original heap write was not identified. The results support updating the runtime, and they do not establish a single failing path-length threshold. [Related WinUI issue](https://github.com/microsoft/microsoft-ui-xaml/issues/9902) · [Windows App SDK releases](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels)
+
+At a separate 240-character executable path, all three SDK versions exited during runtime loader initialization with 0xE0434352. Windows logged 0x800700CE for Microsoft.WindowsAppRuntime.dll or a dependency. Long paths were disabled by system policy on the test machine. This loader limit is outside the observed heap-corruption improvement. [Windows path limits](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
+
+The local Sector 0.6.1-dev.6 Windows x64 build from the 4e5fc5a working tree passed Verify.ps1 with launch, 209 core checks, the full rendered suite, 40 navigation and recycling cycles, and window persistence. The 5,000- and 20,000-entry benchmark passed both List and Medium Icons, including distant navigation, selection, refresh and sorting. In three separate runs of the upgraded diagnostic app, switching from 20,000 Medium Icons entries to the 5,000-entry List returned visible filenames in 1.11 to 1.22 seconds with 155 realized items. Physical 150% DPI and 32:9 acceptance remain deferred.

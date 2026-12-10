@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1-dev.6 — Startup reliability
+
+- Update the bundled Windows App SDK to 2.7.2 after reproducing intermittent startup heap corruption with the previous runtime. Preserve the viewport-only List behavior and the portable x64 package.
+
 ## 0.6.1-dev.5 — Horizontal List realization
 
 - Keep the native horizontal List layout and selection while removing its offscreen realization buffer. Restore the default buffer when switching to another grid view.

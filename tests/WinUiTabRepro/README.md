@@ -31,7 +31,7 @@ The exploratory modes successively add a horizontally scrolling GridView for Lis
 
 ## Compare SDK versions
 
-Build the probe once. Rebuild only the fixture between trials, and run it on the same desktop with the same display settings. The default project settings use Sector's Windows App SDK 1.6.250205002 and Windows SDK Build Tools 10.0.26100.1742.
+Build the probe once. Rebuild only the fixture between trials, and run it on the same desktop with the same display settings. The default project settings retain the Windows App SDK 1.6.250205002 and Windows SDK Build Tools 10.0.26100.1742 baseline from Sector 0.6.1-dev.5. Sector 0.6.1-dev.6 uses the 2.7.2 command below.
 
 ```powershell
 msbuild tests/WinUiTabRepro/App/WinUiTabRepro.csproj /restore /p:Platform=x64 /p:ReproWindowsAppSdkVersion=1.6.250602001 /p:RestoreConfigFile="$PWD\NuGet.Config"

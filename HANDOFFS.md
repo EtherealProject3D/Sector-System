@@ -477,3 +477,9 @@ Keep the fixture's 20-item, no-probe and plain ListView controls when testing a 
 Continue from 0.6.1-dev.5 on feature/fm-000-foundation. The List sets the native ItemsWrapGrid cache to zero and clears that override when the shared grid changes to another view. The standalone GridView passed all three paired post-switch queries, native horizontal scrolling, keyboard range selection, and focus movement. The disposable Sector A/B run passed two real 20,000-to-5,000 post-switch tree queries with the prototype and timed out in the completed baseline control.
 
 Use TESTING.md and the fixture README to repeat the checks. Continue wider desktop coverage and separate startup-crash diagnosis. Physical 150% DPI and 32:9 acceptance remain deferred. The public baseline is v0.5.8.
+
+## 2026-12-10 — Startup heap-corruption investigation
+
+Resume from 0.6.1-dev.6 on feature/fm-000-foundation. Windows App SDK 2.7.2 and its required Windows SDK Build Tools version replace the previous runtime for this candidate. TESTING.md records the passing 0.6.1-dev.5 CI, the native startup comparison, the separate long-path loader limit and the retained List behavior. Private native dumps remain on the development machine.
+
+The next reliability acceptance should cover ordinary launch and installation paths on a second native Windows 11 desktop. Physical 150% DPI and ultrawide coverage remain deferred. The public baseline stays v0.5.8.
