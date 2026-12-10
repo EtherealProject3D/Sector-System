@@ -224,6 +224,61 @@ public sealed partial class BrowserPane
         drag.Scroll.ChangeView(target.X, target.Y, null, disableAnimation: true);
     }
 
+    internal async Task VerifyLargeListingAsync()
+    {
+        var list = ActiveList;
+        var entries = ViewModel.Entries;
+        if (entries.Count == 0) throw new InvalidOperationException("The benchmark listing was empty.");
+        int farIndex = (int)(entries.Count * 0.8);
+        var first = entries[0];
+        var far = entries[farIndex];
+        try
+        {
+            await RealizeAsync(first);
+            var scroll = Find<ScrollViewer>(list).First();
+            double initialOffset = ViewModel.View == ItemView.List ? scroll.HorizontalOffset : scroll.VerticalOffset;
+            SetMarqueeSelection(list, [0]);
+            await RealizeAsync(far);
+            double newOffset = ViewModel.View == ItemView.List ? scroll.HorizontalOffset : scroll.VerticalOffset;
+            if (farIndex > 100 && newOffset <= initialOffset)
+                throw new InvalidOperationException($"The large {ViewModel.View} listing did not scroll to the expected item.");
+
+            SetMarqueeSelection(list, [0, farIndex]);
+            await ViewModel.RefreshAsync();
+            if (!Selection.Select(entry => entry.FullPath).ToHashSet(StringComparer.Ordinal)
+                .SetEquals(new[] { first.FullPath, far.FullPath }))
+                throw new InvalidOperationException($"Refreshing the large {ViewModel.View} listing changed the selection.");
+
+            var last = entries[^1];
+            ViewModel.SortEntries("Name", descending: true);
+            await RealizeAsync(last);
+            if (entries[0].FullPath != last.FullPath)
+                throw new InvalidOperationException($"The large {ViewModel.View} listing did not update after sorting.");
+        }
+        finally
+        {
+            SetMarqueeSelection(list, []);
+            ViewModel.SortEntries("Name", descending: false);
+        }
+
+        async Task RealizeAsync(FileEntry entry)
+        {
+            list.ScrollIntoView(entry);
+            var deadline = DateTime.UtcNow.AddSeconds(3);
+            do
+            {
+                await Task.Delay(30);
+                list.UpdateLayout();
+                if (list.ContainerFromItem(entry) is SelectorItem { ActualWidth: > 0, ActualHeight: > 0 } tile &&
+                    Equals(tile.Content, entry))
+                    return;
+            }
+            while (DateTime.UtcNow < deadline);
+
+            throw new InvalidOperationException($"The large {ViewModel.View} listing did not realize the scrolled item.");
+        }
+    }
+
     internal async Task VerifyMarqueeAsync()
     {
         var originalView = ViewModel.View;

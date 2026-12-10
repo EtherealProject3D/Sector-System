@@ -3,7 +3,11 @@
 Updated: 2026-12-09 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.2. The stable baseline is v0.5.8.
+Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.3. The stable baseline is v0.5.8.
+
+## Large-folder and thumbnail performance — 0.6.1-dev.3
+
+The 20,000-item profile measured roughly 210 ms publishing the listing to WinUI. The app now publishes the whole listing in one update. Recycled thumbnail controls cancel queued requests, and the recent-preview cache is bounded by both entry count and encoded bytes. See the benchmark and remaining desktop checks in [TESTING.md](TESTING.md#large-folder-and-thumbnail-performance--061-dev3).
 
 ## Hidden item appearance — 0.6.1-dev.2
 

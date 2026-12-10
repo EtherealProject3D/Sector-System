@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
@@ -77,6 +78,27 @@ try
     Check(independent.Title == "b | c", "dual tab title follows both folders");
     independent.DualPane = false;
     Check(independent.Title == "b" && ReferenceEquals(independent.ActivePane, independent.Left), "single-pane title and active pane follow visible side");
+
+    var many = Enumerable.Range(0, 5_000).Select(index =>
+        new FileEntry($"Item-{index:D5}", Path.Combine(a, $"Item-{index:D5}"), false, "File")).ToArray();
+    using var bulk = new PaneViewModel((_, _) => Task.FromResult<IReadOnlyList<FileEntry>>(many));
+    var published = bulk.Entries;
+    var resets = 0;
+    bulk.Entries.CollectionChanged += (_, change) =>
+    {
+        if (change.Action != NotifyCollectionChangedAction.Reset || bulk.Entries.Count != many.Length)
+            throw new InvalidOperationException("A partial large folder listing reached a bound observer.");
+        resets++;
+    };
+    await bulk.NavigateAsync(a);
+    Check(resets == 1 && ReferenceEquals(bulk.Entries, published) && bulk.Entries.SequenceEqual(many),
+        "large-folder navigation publishes the complete listing with one notification");
+    bulk.SortEntries("Name", descending: true);
+    Check(resets == 2 && bulk.Entries.SequenceEqual(many.Reverse()),
+        "large-folder sorting publishes the reordered listing with one notification");
+    await bulk.RefreshAsync();
+    Check(resets == 3 && bulk.Entries.SequenceEqual(many.Reverse()),
+        "large-folder refresh preserves the active sort and publishes one notification");
 
     var slow = new TaskCompletionSource<IReadOnlyList<FileEntry>>(TaskCreationOptions.RunContinuationsAsynchronously);
     var fast = new TaskCompletionSource<IReadOnlyList<FileEntry>>(TaskCreationOptions.RunContinuationsAsynchronously);

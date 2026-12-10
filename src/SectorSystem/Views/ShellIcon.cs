@@ -11,6 +11,7 @@ public sealed class ShellIcon : UserControl
     private readonly Image image = new() { Stretch = Stretch.Uniform };
     private readonly FontIcon fallback = new() { Glyph = "\uE8B7", FontSize = 20 };
     private long request;
+    private CancellationTokenSource? previewRequest;
     private bool live;
     private XamlRoot? watchedRoot;
     private double scale;
@@ -52,6 +53,7 @@ public sealed class ShellIcon : UserControl
         Unloaded += (_, _) =>
         {
             live=false;request++;AppearanceChanged-=Refresh;
+            previewRequest?.Cancel();
             var previous=watchedRoot;watchedRoot=null;
             try {if(previous is not null)previous.Changed-=RootChanged;image.Source=null;}
             catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
@@ -66,24 +68,46 @@ public sealed class ShellIcon : UserControl
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs args) => ((ShellIcon)sender).Refresh();
     private async void Refresh()
     {
-        if(!live)return;
+        if (!live) return;
+
+        var version = ++request;
+        previewRequest?.Cancel();
+        CancellationTokenSource? pendingPreview = null;
         try
         {
-        var version = ++request;
-        image.Source = null; fallback.Glyph = FallbackGlyph; fallback.Visibility = Visibility.Visible;
-        if (!live) return;
-        fallback.FontSize = Math.Max(12, Math.Min(ActualWidth, ActualHeight) * 0.78);
-        var pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth, ActualHeight) * (XamlRoot?.RasterizationScale ?? 1)), 32, 512);
-        var source = !string.IsNullOrEmpty(CustomIcon) ? await PreviewService.GetAsync(CustomIcon, false, pixels) : null;
-        if (version != request || !live) return;
-        if (source is null && PreviewPhotos && appearance.PhotoThumbnails && !IsDirectory)
-            source = await PreviewService.GetAsync(Path, true, pixels);
-        if (version != request || !live) return;
-        source ??= await ShellIconService.GetAsync(Path, IsDirectory, appearance.BlueFolders, pixels);
-        if (version != request || !live) return;
-        image.Source = source;
-        fallback.Visibility = source is null ? Visibility.Visible : Visibility.Collapsed;
+            image.Source = null;
+            fallback.Glyph = FallbackGlyph;
+            fallback.Visibility = Visibility.Visible;
+            if (!live) return;
+            fallback.FontSize = Math.Max(12, Math.Min(ActualWidth, ActualHeight) * 0.78);
+            var pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth, ActualHeight) *
+                (XamlRoot?.RasterizationScale ?? 1)), 32, 512);
+
+            bool showPhoto = PreviewPhotos && appearance.PhotoThumbnails && !IsDirectory && AppearanceSettings.IsPhoto(Path);
+            ImageSource? source = null;
+            if (!string.IsNullOrEmpty(CustomIcon) || showPhoto)
+            {
+                previewRequest = pendingPreview = new();
+                var token = pendingPreview.Token;
+                if (!string.IsNullOrEmpty(CustomIcon))
+                    source = await PreviewService.GetAsync(CustomIcon, false, pixels, token);
+                if (version != request || !live) return;
+                if (source is null && showPhoto)
+                    source = await PreviewService.GetAsync(Path, true, pixels, token);
+                if (version != request || !live) return;
+            }
+
+            source ??= await ShellIconService.GetAsync(Path, IsDirectory, appearance.BlueFolders, pixels);
+            if (version != request || !live) return;
+            image.Source = source;
+            fallback.Visibility = source is null ? Visibility.Visible : Visibility.Collapsed;
         }
-        catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
+        catch (OperationCanceledException) when (pendingPreview?.IsCancellationRequested == true) { }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
+        finally
+        {
+            if (ReferenceEquals(previewRequest, pendingPreview)) previewRequest = null;
+            pendingPreview?.Dispose();
+        }
     }
 }

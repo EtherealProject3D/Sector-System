@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1-dev.3 — Large-folder and thumbnail performance
+
+- Publish complete folder listings in one update when opening, refreshing, filtering or sorting. Large folders reach the first visible row sooner.
+- Let recycled photo tiles cancel queued preview work. Keep recently used encoded images in a bounded cache for faster revisits and continued scrolling.
+
 ## 0.6.1-dev.2 — Hidden item appearance
 
 - When hidden items are shown, fade their icons and thumbnails in all eight folder views and search results. Filenames stay at full opacity, and hidden entries expose a Hidden status to assistive technology. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)

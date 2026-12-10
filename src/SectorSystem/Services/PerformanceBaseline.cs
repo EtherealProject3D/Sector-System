@@ -79,6 +79,17 @@ internal sealed class PerformanceBaseline(string root)
             PreviewService.Clear();
             var cold = await ReadThumbnailsAsync(process, photos, "Empty process cache");
             var warm = await ReadThumbnailsAsync(process, photos, "Second pass");
+            ThumbnailQueueSample? latest = photos.Length >= 4 ? await ReadLatestThumbnailAsync(photos) : null;
+            foreach (var directory in Directory.EnumerateDirectories(listingsRoot))
+            {
+                foreach (var view in new[] { ItemView.MediumIcons, ItemView.List })
+                {
+                    pane.ViewModel.FolderView = _ => view;
+                    await pane.ViewModel.NavigateAsync(FileSystemBrowser.ThisPc);
+                    await pane.ViewModel.NavigateAsync(directory);
+                    await pane.VerifyLargeListingAsync();
+                }
+            }
             var build = BuildInformation.Current;
             WriteReport(new
             {
@@ -89,7 +100,9 @@ internal sealed class PerformanceBaseline(string root)
                 PaneWidth = pane.ActualWidth,
                 PaneHeight = pane.ActualHeight,
                 Listings = listings,
-                Thumbnails = new[] { cold, warm }
+                Thumbnails = new[] { cold, warm },
+                LatestThumbnail = latest,
+                LargeListingInteraction = true
             });
         }
         catch (Exception error)
@@ -129,6 +142,34 @@ internal sealed class PerformanceBaseline(string root)
         return new(photos.Length, pass, elapsed.TotalMilliseconds, before, peak, process.PrivateMemorySize64);
     }
 
+    private static async Task<ThumbnailQueueSample> ReadLatestThumbnailAsync(string[] photos)
+    {
+        PreviewService.Clear();
+        using var discarded = new CancellationTokenSource();
+        Task<bool>[] previous = photos[..^1].Select(photo => ObserveCancellationAsync(photo, discarded.Token)).ToArray();
+        discarded.Cancel();
+
+        var elapsed = Stopwatch.StartNew();
+        if (await PreviewService.GetAsync(photos[^1], photo: true) is null)
+            throw new InvalidOperationException("The latest thumbnail did not decode after the previous requests were canceled.");
+        double readyMs = elapsed.Elapsed.TotalMilliseconds;
+        bool[] canceled = await Task.WhenAll(previous);
+        int canceledCount = canceled.Count(value => value);
+        if (canceledCount < previous.Length - 2)
+            throw new InvalidOperationException("Queued thumbnail requests did not observe cancellation.");
+        return new(previous.Length, canceledCount, readyMs);
+    }
+
+    private static async Task<bool> ObserveCancellationAsync(string photo, CancellationToken token)
+    {
+        try
+        {
+            await PreviewService.GetAsync(photo, photo: true, cancellationToken: token);
+            return false;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return true; }
+    }
+
     private void WriteReport<T>(T result)
     {
         string temporary = Path.Combine(root, "report.tmp");
@@ -136,6 +177,7 @@ internal sealed class PerformanceBaseline(string root)
         File.Move(temporary, Path.Combine(root, "report.json"), true);
     }
 
+    private sealed record ThumbnailQueueSample(int EarlierRequests, int CanceledRequests, double LatestReadyMs);
     private sealed record ListingSample(int Items, string View, double ListingMs, double FirstItemFrameMs);
     private sealed record ThumbnailSample(int Photos, string Pass, double ElapsedMs,
         long PrivateBytesBefore, long PeakSampledPrivateBytes, long PrivateBytesAfter);
