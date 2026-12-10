@@ -394,3 +394,23 @@ Windows CI passed for the clean 0.5.0-dev.6 build at `f845a42`, including all 20
 The user resumed development and approved SP-024 and SP-013 together. The verified 0.5.0-dev.7 application source is f2d67f815af30c475358000020d0c66a8ad0b909. The desktop and Windows CI checks passed. This documentation checkpoint follows that source commit. See TESTING.md for the open 150% DPI and 32:9 checks. Explorer menu preference inheritance and integration review remain open. Keep the two original untracked Logo files. The approved rollback checkpoint is v0.4.0 at 42a5389.
 
 Windows CI passed the clean build, all 204 core checks, launch, rendered pane transfer and drive layout checks, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48428478055)
+
+## 2026-12-09 — v0.5.7 stable checkpoint
+
+Stable main and the annotated [v0.5.7](https://github.com/EtherealProject3D/Sector-System/tree/v0.5.7) tag point to db5a6fe82e39270e8624e633f9fa3adae965c9da. Integration dev was merged at 4b098b9710e2fd9e0073499833acf16322db3f26. The final Windows x64 build, 204 core checks, launch, rendered UI, and window persistence passed on the exact tagged commit. Resume feature development from the existing checkout after sync. The 150% DPI and 32:9 desktop checks and supported Explorer context-menu preference remain open. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)
+
+## v0.5.7 Windows x64 release handoff
+
+GitHub lists v0.5.7 as a regular release. Testers should extract the complete Windows 11 x64 ZIP and run SectorSystem.exe. The executable is unsigned. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.7/SectorSystem-v0.5.7-win-x64.zip)
+
+Resume from the feature checkout after sync. Main and the release tag point to db5a6fe82e39270e8624e633f9fa3adae965c9da. The build passed all 204 core checks, and the extracted ZIP opened on the development desktop. Its SHA-256 matched the anonymous GitHub download.
+
+Next, launch the downloaded ZIP on a clean Windows 11 x64 machine or VM, then complete the 150% DPI and 32:9 display checks in TESTING.md. Matching Explorer's context-menu preference remains open pending a supported Windows Shell API.
+
+## SD-028 — Portable ZIP packaging
+
+The portable v0.5.7 download has a Windows Explorer ZIP path compatibility defect. See RELEASE_PACKAGING.md and TESTING.md for candidate checks and the acceptance gate. Preserve v0.5.7 and v0.4.0, and keep Phase 4 queued.
+
+The GitHub artifact contains the exact v0.5.8 acceptance ZIP and SHA-256 sidecar. Signed-in GitHub users can download the outer artifact and use Windows Explorer Extract All on the inner SectorSystem-v0.5.8-win-x64.zip. Run SectorSystem.exe and confirm About shows 0.5.8. The candidate source is a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810. The ZIP SHA-256 is 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)
+
+The author verified the same GitHub download with native Explorer extraction, About, and a settings comparison. The user confirmed the extraction fix and authorized publishing the tested ZIP. Preserve that ZIP and tag its exact build source after promotion. Validate the final public asset after upload using RELEASE_PACKAGING.md.

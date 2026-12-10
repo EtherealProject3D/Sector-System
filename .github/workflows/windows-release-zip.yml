@@ -1,0 +1,37 @@
+name: Windows release ZIP
+on:
+  push:
+    branches: ['feature/**', main]
+    tags: ['v*']
+    paths:
+      - '.github/workflows/windows-release-zip.yml'
+      - 'scripts/Pack-WindowsRelease.ps1'
+      - 'scripts/release_zip.py'
+      - 'src/SectorSystem/Version.props'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.319
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build, verify, and launch the portable ZIP
+        shell: pwsh
+        run: ./scripts/Pack-WindowsRelease.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'SectorRelease') -Smoke
+      - name: Upload verified release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: SectorSystem-windows-x64-candidate
+          path: |
+            ${{ runner.temp }}/SectorRelease/*.zip
+            ${{ runner.temp }}/SectorRelease/*.sha256
+          if-no-files-found: error

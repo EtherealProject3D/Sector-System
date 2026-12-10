@@ -470,6 +470,8 @@ On the local Windows desktop, icon-view folders in both panes, both sidebar driv
 
 Windows CI runs the build identity check, the core checks, and launch, rendered UI, and window persistence smoke tests against the exact main commit before the checkpoint tag is created. The hardware-specific 150% DPI and 32:9 desktop checks remain open. The prior v0.4.0 checkpoint remains available for rollback.
 
+The clean tagged main source db5a6fe82e39270e8624e633f9fa3adae965c9da built as 0.5.7 with Windows file version 0.5.7.0. All 204 core checks, launch, rendered UI, and window persistence passed. The local Windows build also passed the core suite and displayed 0.5.7 in About Sector. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)
+
 ## 0.5.0-dev.7 — Pane transfers and This PC layouts
 
 - In dual-pane mode, open distinct folders with disposable files. Use Other pane in the source pane's command bar to copy a multi-selection, including a filename collision. Verify the original and incoming files are retained. Move a file back from the other pane and verify both listings refresh.
@@ -480,3 +482,27 @@ Windows CI runs the build identity check, the core checks, and launch, rendered 
 The final local Windows build passed all 204 core checks. In the running desktop app, Other pane copied two selected test files to the right and moved one back to the left. Windows kept the existing file and renamed the incoming one. Both listings refreshed, and switching to single-pane mode hid the command. Classic list showed real drive labels and capacities, survived restart, and appeared in both panes. The desktop session was restored to Cards in single-pane mode.
 
 The first CI run compiled and passed 204 core checks, then hit a WinUI measure failure during rendered smoke. The follow-up kept the transfer entry in the command-bar template, with a flyout for the two operations. CI verified clean 0.5.0-dev.7 source at `f2d67f8`, including all 204 core checks, launch, rendered pane transfer and drive layout, and window persistence tests. The 150% DPI and 32:9 desktop acceptance checks remain open. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48428478055)
+
+## v0.5.7 Windows x64 release ZIP
+
+From a clean detached checkout of v0.5.7, use Visual Studio 2022 MSBuild Publish with Configuration=Release, Platform=x64, RuntimeIdentifier=win-x64, SelfContained=true, and PublishSingleFile=false. Archive the full Release win-x64 build output, excluding SectorSystem.pdb. The first PublishDir-only archive omitted App.xbf, MainWindow.xbf, the two compiled Views XBF files, and SectorSystem.pri. The app failed before opening. The full build output includes those five files and the app-local runtimes.
+
+Extract the archive and compare its files against the build output. Verify executable Product Version and x64 machine type, then open the extracted executable and check About Sector. For this archive the app opened, loaded coreclr.dll, Microsoft.UI.Xaml.dll, and Microsoft.WindowsAppRuntime.dll directly from the extracted directory, and showed Release, x64, clean source, and the exact tagged commit. The clean checkout passed Verify.ps1 with all 204 core checks. The ZIP was exercised on the development desktop. A separate clean-host launch and physical 150% DPI and 32:9 checks remain open.
+
+GitHub serves the ZIP without authentication as a regular release. The anonymous download was 65,928,123 bytes and matched SHA-256 0754decb87492bc3c7a632f3d4c493b16c541ccc1866fe9f5ee914f578c20d92. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.7/SectorSystem-v0.5.7-win-x64.zip)
+
+### Remaining desktop checks
+
+- **Clean Windows 11 x64 machine or VM.** Download and extract the entire ZIP. As a standard user, launch SectorSystem.exe on a machine with no separately installed .NET or Windows App SDK runtime. Confirm that This PC and Settings open, About shows v0.5.7 and x64, and the app closes and relaunches.
+- **150% display scaling.** Check readability and clipping in Settings, the address bar, and the drive layouts. Narrow either pane and verify command overflow, keyboard focus, and context-menu placement stay usable.
+- **32:9 ultrawide.** Maximize on a physical 32:9 display. Test independent pane navigation, divider resize and center snapping, both sidebars, command alignment and overflow, and window placement after reopening.
+
+## SD-028 — Portable ZIP packaging
+
+The original archive contains 542 dot-prefixed paths, including a root dot-directory. Its single central directory used ordinary Deflate for 448 files and stored entries for 94 directories. All names were ASCII. Local headers and central entries use the same paths, and the ZIP has no ZIP64 end records. The full CRC test passed. File Explorer does not handle dot directory path components in ZIP archives. [libarchive issue #2489](https://github.com/libarchive/libarchive/issues/2489)
+
+The public v0.5.7 ZIP and the original local archive were both 65,928,123 bytes and matched SHA-256 0754decb87492bc3c7a632f3d4c493b16c541ccc1866fe9f5ee914f578c20d92. On Windows 11 26H2 build 26300.10248, Explorer displayed an empty ZIP and its actual Extract All wizard rejected it as invalid. A controlled pair from the same Windows tar writer confirmed the cause. Archiving the sample through a dot directory reproduced the error. Passing the sample filename directly produced an archive that Explorer displayed and extracted.
+
+Candidate a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810 passed all 204 core checks, launch, rendered UI, and window persistence in Windows CI. The packaging job verified 448 payload files, required runtimes and WinUI resources, standard Deflate headers and the central directory, and all CRCs. Validator checks rejected the original dot-prefixed archive, an unsupported compression method, a missing payload, and a mismatched CRC. [Windows regression and UI smoke](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671279) · [Windows packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718)
+
+The GitHub artifact downloaded and matched its container digest. Its inner ZIP was 65,908,177 bytes and matched CI SHA-256 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. Windows Explorer displayed the contents and its Extract All wizard extracted all 448 files byte for byte. Sector opened from the extracted folder and About showed version 0.5.8, x64, clean source, and the expected commit. All 18 existing preference fields matched before and after launch and close. Window placement writes follow normal app behavior. The user confirmed the fix and approved publication. Repeat the native Explorer check after downloading the public release asset. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)
