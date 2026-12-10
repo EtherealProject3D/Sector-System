@@ -531,3 +531,18 @@ Desktop automation could draw and release an ordinary rectangle. It could not ve
 - Use a physical mouse to exercise Ctrl, Shift and Escape during a drag, hold a rectangle at the vertical and horizontal edges until newly revealed items become selected, and drag a file onto a disposable destination folder to confirm the Shell transfer.
 - At 150% DPI, repeat sustained edge scrolling in both panes. Run the full selection and edge checks on a physical 32:9 display.
 - Recheck the intermittent List crash with the long folder and record a dump if it recurs.
+
+
+### List crash investigation and marquee retest — 2026-12-09
+
+The interactive Windows desktop ran the exact clean 0.6.0-dev.1 build from 58e94308b8e0852020f298b7e40d49d0eae45372. Seven repeats of the original rectangle on the same 325-item List fixture selected the expected three rows. Opening View and switching back to Medium icons also worked. The original Microsoft.UI.Xaml.dll minidump records 0xC000027B, but lacks the referenced stowed exception data. Windows also logged that outer code and module offset in earlier builds. An early-startup diagnostic using an extra browser pane logged the same outer code in List and Details, and once before any view switch. Those diagnostic failures do not establish the cause of the original desktop exit. The investigation produced no reproducible List-specific failure to fix.
+
+A temporary x64 diagnostic built from the same source ran twice in the normal rendered browser pane after startup. It passed known coordinates and modifier flags into the production marquee update, then let the production dispatcher timer scroll a 320-file folder. With two baseline selections and one intersected item, Ctrl left one selected and Shift left both selected in List, Details and Medium icons. The scroll timer retained the initial selection and selected newly visible items.
+
+| View | Scroll | Newly visible items selected |
+| --- | --- | --- |
+| List | Horizontal, 168 DIPs in both runs | 16 in each run |
+| Details | Vertical, 144–168 DIPs | 5 and 6 |
+| Medium icons | Vertical, 144–192 DIPs | 7 in each run |
+
+These runs exercised live WinUI layout, selection and scroll timing. Physical held-key and mouse input, Escape, native file drop, and physical 32:9 acceptance remain open. Capture a full dump if the original List crash recurs so the stowed HRESULT and originating stack can be recovered.
