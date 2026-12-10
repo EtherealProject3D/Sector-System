@@ -12,7 +12,7 @@ using Windows.System;
 namespace SectorSystem;
 public sealed partial class MainWindow : Window
 {
-    private readonly SettingsService settingsService = new();
+    private readonly SettingsService settingsService;
     private readonly KnownFolderService knownFolders = new();
     private readonly AppSettings settings;
     private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout, PaneDivider Divider)> paneViews = [];
@@ -138,8 +138,14 @@ public sealed partial class MainWindow : Window
     private long driveLabelRequest;
     private TabViewModel? SelectedTab => (Tabs.SelectedItem as TabViewItem)?.Tag as TabViewModel;
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    internal BrowserPane? BenchmarkPane => SelectedTab is { } tab &&
+        tab.Left.CanRefresh && tab.Right.CanRefresh && paneViews.TryGetValue(tab, out var panes) ? panes.Left : null;
+
+    internal MainWindow(string? settingsPath)
     {
+        settingsService = new(settingsPath);
         InitializeComponent();
         InitializeTitleBar();
         statusTimer.Tick += (_, _) => { statusTimer.Stop(); Status.Text = ""; };

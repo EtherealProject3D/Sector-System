@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using SectorSystem.Models;
+using SectorSystem.Services;
 using Windows.Foundation;
 using Windows.System;
 
@@ -95,7 +96,10 @@ public sealed partial class BrowserPane
         drag.Modifiers = args.KeyModifiers;
         if (!drag.Selecting && (Math.Abs(drag.Current.X - drag.PressedAt.X) >= 4 ||
                                 Math.Abs(drag.Current.Y - drag.PressedAt.Y) >= 4))
+        {
             drag.Selecting = true;
+            DiagnosticLog.Capture("marquee-start", $"view={ViewModel.View}; items={ViewModel.Entries.Count}");
+        }
         if (drag.Selecting) QueueMarqueeFrame();
         args.Handled = true;
     }
@@ -144,6 +148,8 @@ public sealed partial class BrowserPane
         drag.Viewport.SizeChanged -= MarqueeViewportResized;
         MarqueeOutline.Visibility = Visibility.Collapsed;
         drag.List.ReleasePointerCapture(drag.Pointer);
+        if (drag.Selecting)
+            DiagnosticLog.Capture("marquee-end", $"view={ViewModel.View}; selected={drag.List.SelectedItems.Count}");
     }
 
     private void MarqueeViewChanged(object? sender, ScrollViewerViewChangedEventArgs args)

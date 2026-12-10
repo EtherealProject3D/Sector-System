@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
@@ -11,6 +12,9 @@ namespace SectorSystem.Views;
 public sealed partial class BrowserPane : UserControl
 {
     public PaneViewModel ViewModel { get; }
+    internal bool HasBenchmarkItem => ViewModel.Entries.Count > 0 && ActiveList.Visibility == Visibility.Visible &&
+        ActiveList.ContainerFromIndex(0) is SelectorItem { ActualWidth: > 0, ActualHeight: > 0 } tile &&
+        ReferenceEquals(tile.Content, ViewModel.Entries[0]);
     private readonly nint owner;
     private readonly Action<ItemView>? rememberView;
     private readonly Action<bool>? modal;
@@ -103,7 +107,11 @@ public sealed partial class BrowserPane : UserControl
             UpdateFileControls();
         }
         if (e.PropertyName == nameof(PaneViewModel.SearchStatus)) SummaryChanged?.Invoke();
-        if (e.PropertyName == nameof(PaneViewModel.View)) ApplyView();
+        if (e.PropertyName == nameof(PaneViewModel.View))
+        {
+            DiagnosticLog.Capture("view-change", $"view={ViewModel.View}; items={ViewModel.Entries.Count}");
+            ApplyView();
+        }
         if (e.PropertyName == nameof(PaneViewModel.Location))
         {
             ShowSearchEditor(false);

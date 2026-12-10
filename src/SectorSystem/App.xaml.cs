@@ -1,16 +1,39 @@
 using Microsoft.UI.Xaml;
+using SectorSystem.Services;
 namespace SectorSystem;
 public partial class App : Application
 {
     private Window? window;
-    public App() { InitializeComponent(); UnhandledException += (_, e) => Services.DiagnosticLog.Unexpected("XAML unhandled", e.Exception); AppDomain.CurrentDomain.UnhandledException += (_,e) => {if(e.ExceptionObject is Exception error)Services.DiagnosticLog.Unexpected("Runtime unhandled", error);}; }
+    public App()
+    {
+        DiagnosticLog.StartCapture();
+        UnhandledException += (_, e) => DiagnosticLog.Unexpected("XAML unhandled", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            if (e.ExceptionObject is Exception error) DiagnosticLog.Unexpected("Runtime unhandled", error);
+        };
+        InitializeComponent();
+    }
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        window = new MainWindow();
-        window.Activate();
+        DiagnosticLog.Capture("launch");
+        var benchmark = PerformanceBaseline.FromEnvironment();
+        var main = new MainWindow(benchmark?.SettingsPath);
+        window = main;
+        main.Closed += (_, _) => DiagnosticLog.Capture("window-closed");
+        main.Activate();
+        DiagnosticLog.Capture("window-activated");
+
+        if (benchmark is not null)
+        {
+            _ = benchmark.RunAsync(main);
+            return;
+        }
+
         var report = Environment.GetEnvironmentVariable("SECTOR_VERIFY_PREVIEWS");
         if (!string.IsNullOrEmpty(report) && Path.GetDirectoryName(Path.GetFullPath(report)) == Path.TrimEndingDirectorySeparator(Path.GetTempPath())
-            && Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal)) _ = VerifyPreviewsAsync(report, (MainWindow)window);
+            && Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal)) _ = VerifyPreviewsAsync(report, main);
     }
     private static async Task VerifyPreviewsAsync(string report, MainWindow main)
     {

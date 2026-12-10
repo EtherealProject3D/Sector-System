@@ -1,0 +1,141 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.UI.Xaml.Media;
+using SectorSystem.Models;
+
+namespace SectorSystem.Services;
+
+internal sealed class PerformanceBaseline(string root)
+{
+    private static readonly TimeSpan LayoutTimeout = TimeSpan.FromSeconds(15);
+    public string SettingsPath => Path.Combine(root, "settings.json");
+
+    public static PerformanceBaseline? FromEnvironment()
+    {
+        var value = Environment.GetEnvironmentVariable("SECTOR_PERF_ROOT");
+        if (string.IsNullOrWhiteSpace(value) || !Path.IsPathFullyQualified(value)) return null;
+
+        try
+        {
+            string path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(value));
+            return string.Equals(Path.GetDirectoryName(path), Path.TrimEndingDirectorySeparator(Path.GetTempPath()),
+                       StringComparison.OrdinalIgnoreCase) &&
+                   Path.GetFileName(path).StartsWith("SectorSystem-Perf-", StringComparison.Ordinal) &&
+                   Directory.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0
+                ? new(path) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException
+            or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    public async Task RunAsync(MainWindow window)
+    {
+        try
+        {
+            using var process = Process.GetCurrentProcess();
+            DateTime started = process.StartTime.ToUniversalTime();
+            await NextFrameAsync();
+            double firstFrameMs = (DateTime.UtcNow - started).TotalMilliseconds;
+
+            var deadline = Stopwatch.StartNew();
+            while (window.BenchmarkPane is null && deadline.Elapsed < LayoutTimeout) await Task.Delay(20);
+            var pane = window.BenchmarkPane ?? throw new TimeoutException("The initial This PC listing was not ready.");
+            await NextFrameAsync();
+            double startupReadyMs = (DateTime.UtcNow - started).TotalMilliseconds;
+
+            var listings = new List<ListingSample>();
+            string listingsRoot = Path.Combine(root, "Listings");
+            foreach (var directory in Directory.EnumerateDirectories(listingsRoot).OrderBy(Path.GetFileName))
+            {
+                int expected = int.Parse(Path.GetFileName(directory), CultureInfo.InvariantCulture);
+                foreach (var view in new[] { ItemView.MediumIcons, ItemView.List })
+                {
+                    pane.ViewModel.FolderView = _ => view;
+                    var elapsed = Stopwatch.StartNew();
+                    await pane.ViewModel.NavigateAsync(directory);
+                    TimeSpan listingTime = elapsed.Elapsed;
+                    double listingMs = listingTime.TotalMilliseconds;
+                    if (pane.ViewModel.Location != directory || pane.ViewModel.Entries.Count != expected ||
+                        pane.ViewModel.IsBusy || pane.ViewModel.View != view)
+                        throw new InvalidOperationException($"The {expected}-item {view} listing was incomplete.");
+                    while (!pane.HasBenchmarkItem && elapsed.Elapsed - listingTime < LayoutTimeout)
+                        await Task.Delay(20);
+                    if (!pane.HasBenchmarkItem) throw new TimeoutException($"The {view} view did not realize its first item.");
+                    await NextFrameAsync();
+                    listings.Add(new(expected, view.ToString(), listingMs, elapsed.Elapsed.TotalMilliseconds));
+                }
+            }
+            if (listings.Count == 0) throw new InvalidOperationException("No listing fixtures were supplied.");
+
+            await pane.ViewModel.NavigateAsync(FileSystemBrowser.ThisPc);
+            string[] photos = Directory.GetFiles(Path.Combine(root, "Photos"), "*.png");
+            if (photos.Length == 0) throw new InvalidOperationException("No thumbnail fixtures were supplied.");
+
+            PreviewService.Clear();
+            var cold = await ReadThumbnailsAsync(process, photos, "Empty process cache");
+            var warm = await ReadThumbnailsAsync(process, photos, "Second pass");
+            var build = BuildInformation.Current;
+            WriteReport(new
+            {
+                Build = build.Identity,
+                FirstFrameMs = firstFrameMs,
+                StartupReadyMs = startupReadyMs,
+                Scale = pane.XamlRoot.RasterizationScale,
+                PaneWidth = pane.ActualWidth,
+                PaneHeight = pane.ActualHeight,
+                Listings = listings,
+                Thumbnails = new[] { cold, warm }
+            });
+        }
+        catch (Exception error)
+        {
+            WriteReport(new { Error = error.Message, StackTrace = error.StackTrace });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static async Task NextFrameAsync()
+    {
+        var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnRendering(object? sender, object args) => rendered.TrySetResult();
+        CompositionTarget.Rendering += OnRendering;
+        try { await rendered.Task.WaitAsync(LayoutTimeout); }
+        finally { CompositionTarget.Rendering -= OnRendering; }
+    }
+
+    private static async Task<ThumbnailSample> ReadThumbnailsAsync(Process process, string[] photos, string pass)
+    {
+        process.Refresh();
+        long before = process.PrivateMemorySize64;
+        long peak = before;
+        TimeSpan elapsed = TimeSpan.Zero;
+        foreach (var photo in photos)
+        {
+            long started = Stopwatch.GetTimestamp();
+            if (await PreviewService.GetAsync(photo, photo: true) is null)
+                throw new InvalidOperationException("A benchmark thumbnail did not decode.");
+            elapsed += Stopwatch.GetElapsedTime(started);
+            process.Refresh();
+            peak = Math.Max(peak, process.PrivateMemorySize64);
+        }
+        return new(photos.Length, pass, elapsed.TotalMilliseconds, before, peak, process.PrivateMemorySize64);
+    }
+
+    private void WriteReport<T>(T result)
+    {
+        string temporary = Path.Combine(root, "report.tmp");
+        File.WriteAllText(temporary, JsonSerializer.Serialize(result));
+        File.Move(temporary, Path.Combine(root, "report.json"), true);
+    }
+
+    private sealed record ListingSample(int Items, string View, double ListingMs, double FirstItemFrameMs);
+    private sealed record ThumbnailSample(int Photos, string Pass, double ElapsedMs,
+        long PrivateBytesBefore, long PeakSampledPrivateBytes, long PrivateBytesAfter);
+}

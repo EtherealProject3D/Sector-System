@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1-dev.1 — Performance baseline and crash capture
+
+- Add a repeatable Windows desktop benchmark for startup, folder loading and first-item rendering in List and Medium Icons, and thumbnail time and sampled memory with an empty or warmed process cache.
+- Add an opt-in local context trace and a capture launcher that can use Sysinternals ProcDump to save a full dump when the process crashes.
+
 ## 0.6.0-dev.2 — Marquee responsiveness
 
 - Apply marquee changes once per rendered frame and reuse item bounds between scroll and layout changes.
