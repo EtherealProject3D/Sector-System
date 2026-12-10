@@ -17,7 +17,18 @@ public sealed partial class BrowserPane
         ItemChrome.Track(IconGrid, () => roundedSelection);
         ItemChrome.Track(DriveGrid, () => roundedSelection);
         ItemChrome.Track(ClassicDriveList, () => roundedSelection);
-        ItemsList.SelectionChanged += (_, _) => ItemChrome.Refresh(ItemsList, roundedSelection, ShadeDetailsRow);
+        ItemsList.SelectionChanged += (_, _) =>
+        {
+            if (!updatingMarqueeSelection) UpdateDetailsSelectionShading();
+        };
+    }
+
+    private void UpdateDetailsSelectionShading()
+    {
+        if (!alternateDetailsRows || ViewModel.View != ItemView.Details || ItemsList.ItemsPanelRoot is not Panel panel)
+            return;
+
+        foreach (var item in panel.Children.OfType<SelectorItem>()) ShadeDetailsRow(item);
     }
 
     internal void SetItemAppearance(AppearanceSettings appearance)

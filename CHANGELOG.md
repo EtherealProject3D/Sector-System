@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0-dev.2 — Marquee responsiveness
+
+- Apply marquee changes once per rendered frame and reuse item bounds between scroll and layout changes.
+- Run edge scrolling only while the pointer can advance the viewport. Update selection commands and Details shading once per selection change without rereading the clipboard.
+
 ## 0.6.0-dev.1 — Folder selection and icon layout
 
 - Drag from empty space in any folder view to select multiple items. Ctrl toggles the items under the rectangle, Shift adds them, and dragging near the edges scrolls the pane.

@@ -119,19 +119,24 @@ public sealed partial class BrowserPane
     internal void UpdateFileControls()
     {
         bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
-        int count = Selection.Length;
-        CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
-        RenameButton.IsEnabled = ready && count == 1;
+        UpdateSelectedItemCommands();
         PasteButton.IsEnabled = false;
         if (ready)
         {
             try { PasteButton.IsEnabled = Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
             catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
         }
-        UpdateOtherPaneCommands();
         SummaryChanged?.Invoke();
     }
 
+    private void UpdateSelectedItemCommands()
+    {
+        bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
+        int count = ActiveList.SelectedItems.Count;
+        CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
+        RenameButton.IsEnabled = ready && count == 1;
+        UpdateOtherPaneCommands();
+    }
 
     internal async Task VerifyCommandBarAsync()
     {

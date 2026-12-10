@@ -27,10 +27,12 @@ public sealed partial class BrowserPane
         public HashSet<int> InitialSelection { get; } = ReadSelectedIndices(list);
         public Dictionary<int, Rect> ItemBounds { get; } = [];
         public bool Selecting { get; set; }
+        public bool BoundsDirty { get; set; } = true;
     }
 
     private readonly DispatcherTimer marqueeScrollTimer = new() { Interval = TimeSpan.FromMilliseconds(32) };
     private MarqueeDrag? marquee;
+    private bool marqueeFrameQueued;
     private bool updatingMarqueeSelection;
 
     private void InitializeMarquee()
@@ -42,6 +44,7 @@ public sealed partial class BrowserPane
             list.AddHandler(PointerReleasedEvent, new PointerEventHandler(MarqueeReleased), true);
             list.PointerCaptureLost += MarqueeCaptureLost;
             list.PointerCanceled += MarqueeCaptureLost;
+            list.ContainerContentChanging += MarqueeContainersChanged;
         }
         AddHandler(KeyDownEvent, new KeyEventHandler(MarqueeKeyDown), true);
         marqueeScrollTimer.Tick += ScrollMarquee;
@@ -70,6 +73,7 @@ public sealed partial class BrowserPane
         if (!list.CapturePointer(args.Pointer)) return;
         marquee = new(list, scroll, viewport, args.Pointer, position, args.KeyModifiers);
         scroll.ViewChanged += MarqueeViewChanged;
+        viewport.SizeChanged += MarqueeViewportResized;
         list.Focus(FocusState.Pointer);
         args.Handled = true;
     }
@@ -91,11 +95,8 @@ public sealed partial class BrowserPane
         drag.Modifiers = args.KeyModifiers;
         if (!drag.Selecting && (Math.Abs(drag.Current.X - drag.PressedAt.X) >= 4 ||
                                 Math.Abs(drag.Current.Y - drag.PressedAt.Y) >= 4))
-        {
             drag.Selecting = true;
-            marqueeScrollTimer.Start();
-        }
-        if (drag.Selecting) UpdateMarquee(drag);
+        if (drag.Selecting) QueueMarqueeFrame();
         args.Handled = true;
     }
 
@@ -138,26 +139,83 @@ public sealed partial class BrowserPane
         if (marquee is not { } drag) return;
         marquee = null;
         marqueeScrollTimer.Stop();
+        CancelMarqueeFrame();
         drag.Scroll.ViewChanged -= MarqueeViewChanged;
+        drag.Viewport.SizeChanged -= MarqueeViewportResized;
         MarqueeOutline.Visibility = Visibility.Collapsed;
         drag.List.ReleasePointerCapture(drag.Pointer);
     }
 
     private void MarqueeViewChanged(object? sender, ScrollViewerViewChangedEventArgs args)
     {
-        if (marquee is { Selecting: true } drag) UpdateMarquee(drag);
+        if (marquee is { } drag) InvalidateMarqueeBounds(drag);
+    }
+
+    private void MarqueeContainersChanged(ListViewBase list, ContainerContentChangingEventArgs args)
+    {
+        if (marquee is { } drag && ReferenceEquals(list, drag.List)) InvalidateMarqueeBounds(drag);
+    }
+
+    private void MarqueeViewportResized(object sender, SizeChangedEventArgs args)
+    {
+        if (marquee is not { } drag) return;
+        // A new viewport size can reflow items, including ones seen earlier in the drag.
+        drag.ItemBounds.Clear();
+        InvalidateMarqueeBounds(drag);
+    }
+
+    private void InvalidateMarqueeBounds(MarqueeDrag drag)
+    {
+        drag.BoundsDirty = true;
+        if (drag.Selecting) QueueMarqueeFrame();
+    }
+
+    private void QueueMarqueeFrame()
+    {
+        if (marqueeFrameQueued) return;
+        marqueeFrameQueued = true;
+        CompositionTarget.Rendering += RenderMarqueeFrame;
+    }
+
+    private void CancelMarqueeFrame()
+    {
+        if (!marqueeFrameQueued) return;
+        marqueeFrameQueued = false;
+        CompositionTarget.Rendering -= RenderMarqueeFrame;
+    }
+
+    private void RenderMarqueeFrame(object? sender, object args)
+    {
+        CancelMarqueeFrame();
+        if (marquee is not { Selecting: true } drag) return;
+        UpdateMarquee(drag);
+        if (!ReferenceEquals(marquee, drag)) return;
+        if (MarqueeScrollTarget(drag) == new Point(drag.Scroll.HorizontalOffset, drag.Scroll.VerticalOffset))
+            marqueeScrollTimer.Stop();
+        else if (!marqueeScrollTimer.IsEnabled)
+            marqueeScrollTimer.Start();
+    }
+
+    private static Point MarqueeScrollTarget(MarqueeDrag drag)
+    {
+        var scroll = drag.Scroll;
+        return new Point(
+            Math.Clamp(scroll.HorizontalOffset + ScrollDelta(drag.Current.X, drag.Viewport.ActualWidth), 0, scroll.ScrollableWidth),
+            Math.Clamp(scroll.VerticalOffset + ScrollDelta(drag.Current.Y, drag.Viewport.ActualHeight), 0, scroll.ScrollableHeight));
     }
 
     private void ScrollMarquee(object? sender, object args)
     {
         if (marquee is not { Selecting: true } drag) return;
-        var scroll = drag.Scroll;
-        double x = Math.Clamp(scroll.HorizontalOffset + ScrollDelta(drag.Current.X, drag.Viewport.ActualWidth), 0, scroll.ScrollableWidth);
-        double y = Math.Clamp(scroll.VerticalOffset + ScrollDelta(drag.Current.Y, drag.Viewport.ActualHeight), 0, scroll.ScrollableHeight);
-        if (x != scroll.HorizontalOffset || y != scroll.VerticalOffset)
-            scroll.ChangeView(x, y, null, disableAnimation: true);
-        // A layout pass can realize new containers after the scroll event.
-        UpdateMarquee(drag);
+        var target = MarqueeScrollTarget(drag);
+        if (target == new Point(drag.Scroll.HorizontalOffset, drag.Scroll.VerticalOffset))
+        {
+            marqueeScrollTimer.Stop();
+            return;
+        }
+
+        // ViewChanged and container realization schedule a single update after the viewport moves.
+        drag.Scroll.ChangeView(target.X, target.Y, null, disableAnimation: true);
     }
 
     internal async Task VerifyMarqueeAsync()
@@ -234,7 +292,11 @@ public sealed partial class BrowserPane
         MarqueeOutline.Height = Math.Max(0, Math.Clamp(bounds.Bottom - offset.Y, 0, height) - top);
         MarqueeOutline.Visibility = Visibility.Visible;
 
-        RememberRealizedBounds(drag.List, viewport, offset, drag.ItemBounds);
+        if (drag.BoundsDirty)
+        {
+            drag.BoundsDirty = false;
+            RememberRealizedBounds(drag.List, viewport, offset, drag.ItemBounds);
+        }
         SetMarqueeSelection(drag.List, MarqueeHits(drag.ItemBounds, bounds, drag.InitialSelection, drag.Modifiers));
     }
 
@@ -288,7 +350,9 @@ public sealed partial class BrowserPane
         {
             updatingMarqueeSelection = false;
         }
-        UpdateFileControls();
+        if (ReferenceEquals(list, ItemsList)) UpdateDetailsSelectionShading();
+        UpdateSelectedItemCommands();
+        SummaryChanged?.Invoke();
     }
 
     private static IEnumerable<ItemIndexRange> ContiguousRanges(IEnumerable<int> indices)
