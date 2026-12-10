@@ -459,3 +459,9 @@ Investigate the native UI Automation path and determine whether a regular deskto
 ## 2026-12-10 — Large-folder List hang investigation
 
 Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The application source stays at f0891aa305b90ff500f8f37c6513349cceb3d848. At the original window size, one switch from the 20,000-item Medium Icons tab into the 5,000-item List tab rendered the listing and then repeatedly timed out during an external accessibility-tree read. Tested application and runtime alternatives did not establish a fix. TESTING.md records the controls, native crash observations, matching-symbol blocker and next isolation step. The private captures remain on the development machine.
+
+## 2026-12-10 — Standalone WinUI List repro
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The standalone x64 fixture and independent UI Automation client are under tests/WinUiTabRepro. The plain ListView control returned items after switching. Replacing it with a horizontally scrolling GridView reproduced the post-switch stall with 5,000 List entries and 20 entries in the other tab. Its dump showed the same native path observed in Sector. A 20,000-item GridView alone also stalled and has a local minidump showing the shared WinUI and UI Automation path. See TESTING.md for the exact controls and their limits.
+
+Repeat the reduced Wrap case on a second Windows 11 build and a newer servicing build of Windows App SDK before choosing a framework update or a Sector workaround. Keep the application version at 0.6.1-dev.4 for this testing-only pass. The public baseline is v0.5.8. Physical 150% DPI and 32:9 checks remain deferred.

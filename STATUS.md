@@ -9,6 +9,8 @@ Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable
 
 At the original window size, one switch from the 20,000-item Medium Icons tab into the 5,000-item List tab rendered the files, then the external UI Automation tree query timed out repeatedly. The disposable variants did not establish a fix. Windows logged native 0xC000027B exits in three experimental sessions on two Windows App SDK servicing builds. Existing application source and the public release keep their current versions. [Investigation](TESTING.md#large-folder-list-hang-investigation--061-dev4)
 
+A standalone WinUI fixture reproduced a post-switch UI thread stall after replacing a plain ListView with a horizontally scrolling GridView. It ran without Sector code. A single 20,000-item stock grid also stalled without a tab host. The post-switch dump showed the same WinUI and UI Automation path seen in Sector. Reproduce the horizontal List case on a second Windows build before attributing the entire Sector failure to the framework. [Repro evidence](TESTING.md#standalone-winui-tab-repro--061-dev4)
+
 ## Reliability stress — 0.6.1-dev.4
 
 The clean Windows x64 build passed 24 isolated startups, six large-folder benchmark runs and 12 interactive tab open/close cycles. Switching between populated 5,000- and 20,000-item tabs left the test window unresponsive in three desktop sessions. Native stacks from the local captures show the UI thread in WinUI and Windows UI Automation. The earlier intermittent List crash did not recur. The hang needs a focused accessibility and virtualization investigation. [Testing](TESTING.md#reliability-stress--061-dev4)
