@@ -471,3 +471,9 @@ Repeat the reduced Wrap case on a second Windows 11 build and a newer servicing 
 Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The standalone Wrap fixture reproduced the post-switch stall with Windows App SDK 1.6.9 and 2.7.2 on the development desktop, in addition to the original 1.6 package. The current SDK's local minidump has the same WinUI and UI Automation path as the earlier Sector capture. The same reduced case stalled with all three SDKs on Windows 11 25H2 under x64 emulation. See TESTING.md for controls, startup exits and the remaining native x64 coverage.
 
 Keep the fixture's 20-item, no-probe and plain ListView controls when testing a workaround. The next application pass should preserve horizontal List scrolling, keyboard traversal, multiselection, and native accessibility. The public baseline stays v0.5.8. Physical 150% DPI and 32:9 checks remain deferred.
+
+## 2026-12-10 — Viewport-only horizontal List
+
+Continue from 0.6.1-dev.5 on feature/fm-000-foundation. The List sets the native ItemsWrapGrid cache to zero and clears that override when the shared grid changes to another view. The standalone GridView passed all three paired post-switch queries, native horizontal scrolling, keyboard range selection, and focus movement. The disposable Sector A/B run passed two real 20,000-to-5,000 post-switch tree queries with the prototype and timed out in the completed baseline control.
+
+Use TESTING.md and the fixture README to repeat the checks. Continue wider desktop coverage and separate startup-crash diagnosis. Physical 150% DPI and 32:9 acceptance remain deferred. The public baseline is v0.5.8.

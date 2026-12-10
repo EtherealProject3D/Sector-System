@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1-dev.5 — Horizontal List realization
+
+- Keep the native horizontal List layout and selection while removing its offscreen realization buffer. Restore the default buffer when switching to another grid view.
+- Add a reproducible List cache and keyboard check to the standalone WinUI fixture.
+
 ## 0.6.1-dev.4 — Startup layout
 
 - Prepare folder layouts when a pane first browses a folder, and attach the right pane's controls when dual-pane mode first shows them.

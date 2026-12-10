@@ -47,3 +47,15 @@ Run these controls after each individual build. Repeat the final command in fres
 ```
 
 Record the OS build, native or emulated architecture, window geometry, and UI Automation result. A startup exit and a query timeout with a moving UI heartbeat are distinct from a UI-thread stall. See [SDK comparison results](../../TESTING.md#winui-sdk-comparison--061-dev4).
+
+## Check the viewport-only List
+
+Run the same reduced List query with and without the native offscreen cache. Use a fresh process per trial.
+
+```powershell
+.\tests\WinUiTabRepro\Run.ps1 -Mode Wrap -IconCount 20 -FirstProbe List -Cycles 1 -TimeoutSeconds 12
+.\tests\WinUiTabRepro\Run.ps1 -Mode Wrap -IconCount 20 -FirstProbe List -Cycles 1 -TimeoutSeconds 12 -CacheLength 0
+.\tests\WinUiTabRepro\Run.ps1 -Mode Wrap -IconCount 20 -FirstProbe List -Cycles 1 -TimeoutSeconds 12 -CacheLength 0 -KeyboardCheck -SkipAutomation
+```
+
+Keep the fixture in the foreground for the keyboard check. It selects the first two items, moves focus to the right with Ctrl+Right, and checks horizontal offset and selection. The keyboard check can also run with automation enabled to query the List at its new offset. `-WrapListView` uses the native ListView control with the same horizontal panel for comparison.

@@ -3,7 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable baseline is v0.5.8. The large-folder List hang remains open. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
+Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.5. The stable baseline is v0.5.8. The List buffer candidate passed the targeted hang repro. Wider reliability acceptance is open. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
+
+## Viewport-only horizontal List — 0.6.1-dev.5
+
+List view uses the native GridView with no offscreen buffer. In three paired repros, the List realized 258 items instead of 1,204, and all three independent tree queries completed. Two completed Sector prototype trials passed the original 20,000-to-5,000 tab switch and accessibility query. The separate startup exits are still open. [Test results](TESTING.md#viewport-only-horizontal-list--061-dev5)
 
 ## Windows App SDK comparison — 0.6.1-dev.4
 

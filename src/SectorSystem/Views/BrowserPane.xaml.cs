@@ -145,6 +145,15 @@ public sealed partial class BrowserPane : UserControl
         var orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;
         double width=compact?240:mode==ItemView.Tiles?288:size+40;
         double height=compact?Spacing.ListTileHeight:mode==ItemView.Tiles?88:size+64;
+        // Bound List realization to the viewport. Restore the native buffer when the shared panel changes views.
+        if (mode == ItemView.List)
+        {
+            if (panel.CacheLength != 0) panel.CacheLength = 0;
+        }
+        else if (panel.ReadLocalValue(ItemsWrapGrid.CacheLengthProperty) != DependencyProperty.UnsetValue)
+        {
+            panel.ClearValue(ItemsWrapGrid.CacheLengthProperty);
+        }
         if(panel.Orientation!=orientation)panel.Orientation=orientation;
         if(panel.ItemWidth!=width)panel.ItemWidth=width;
         if(panel.ItemHeight!=height)panel.ItemHeight=height;

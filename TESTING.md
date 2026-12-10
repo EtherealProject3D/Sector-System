@@ -724,3 +724,20 @@ All three fixture builds compiled locally and in CI. Sector Verify.ps1 built 0.6
 ### Second Windows 11 build
 
 GitHub Actions ran the self-contained x64 fixture and x64 probe under emulation on Windows 11 25H2 build 26200.9974 Arm64. The runner reported a 1044 × 788 physical-pixel window at 100% and used a 20-second limit. The 20-item grid query and the reduced round trip without the independent probe passed for all three SDKs. Each SDK then produced one post-switch UI-thread stall and two other independent query timeouts with some heartbeat movement. All nine queries timed out after List rendered. Small-grid query times ranged from approximately 481 to 668 ms. These runs confirm reproduction on a second Windows 11 build with a smaller viewport. Native x64 on 25H2 is still untested. [Windows 11 comparison logs](https://github.com/EtherealProject3D/Sector-System/actions/runs/48668196812)
+
+## Viewport-only horizontal List — 0.6.1-dev.5
+
+The List view uses the native GridView and ItemsWrapGrid with CacheLength set to zero. The same grid returns to its default cache in the icon and tile views. This changes the offscreen realization buffer while keeping the native horizontal layout, selection, keyboard navigation, and accessibility providers. [WinUI CacheLength](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemswrapgrid.cachelength)
+
+Run the reduced 5,000 List / 20 Icons case with `-Mode Wrap -IconCount 20 -FirstProbe List -Cycles 1 -TimeoutSeconds 12`. Compare the default run with `-CacheLength 0`. This desktop was Windows 11 native x64 build 26300.10248 at 100%, with a 1338 × 1226 physical-pixel fixture window and the original 1.6 SDK.
+
+| Check | Result |
+| --- | --- |
+| Three alternating native GridView control and candidate pairs | Default cache realized 1,204 List items and stalled in all three queries. Zero cache realized 258 items at the same point, 79% fewer, and completed all three queries in 5.0 to 5.1 seconds. The UI Automation client returned named file items, and all three candidate runs returned to Icons. |
+| Additional cache controls | The zero-cache native ListView also completed a query. A half-viewport cache still produced a native exit in GridView and a stall in ListView. |
+| Keyboard input in the zero-cache GridView | Space and Shift+Down selected the first two files. Ctrl+Right moved focus to item index 345 and scrolled horizontally by 854 DIPs while preserving both selections. A separate keyboard-plus-automation trial preserved both selections at a 374-DIP offset and returned newly visible file names in 7.8 seconds. |
+| Sector application A/B with 5,000 List files and 20,000 Medium Icons files | The completed control switched into List and its tree query timed out at 12 seconds while the heartbeat advanced. The two completed prototype trials reported 155 realized List entries and both tree queries returned in about 1.3 seconds. One launch in each mode exited before the switch with 0xC0000374. A follow-up prototype query returned three visible Sector filenames in 1.36 seconds, after one additional startup exit with the same code. The A/B build used isolated settings and identical diagnostic code in both runs. |
+
+The startup exits remain open. The reduced fixture comparison and the rendered Sector trials cover the specific large-folder switch, with physical 150% DPI and 32:9 acceptance deferred.
+
+The 0.6.1-dev.5 Windows x64 build from the 7579ea7 working tree passed all 209 core checks and launched to a native window. The first local rendered smoke hit the previously observed right-pane focus assertion. The prior build and the candidate retry both passed all rendered checks, including native pane focus and 40 navigation and recycling cycles. The 5,000- and 20,000-item benchmark passed distant item scrolling, selection, refresh and sorting in both List and Medium Icons, along with the 24-photo thumbnail checks.
