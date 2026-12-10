@@ -448,4 +448,4 @@ Continue with startup profiling, capture a full dump if the intermittent List cr
 
 Resume on feature/fm-000-foundation at 0.6.1-dev.4. Application source f0891aa305b90ff500f8f37c6513349cceb3d848 removes redundant startup layout and records the first frame and rendered startup contents. The local Windows measurements showed small changes in first-frame and This PC readiness. TESTING.md records the startup configurations, settings isolation, passing Windows CI and candidate ZIP. The public baseline is v0.5.8.
 
-Continue with the Pass 2 reliability stress run and physical 150% DPI and 32:9 checks. Capture a full dump if the intermittent List crash returns.
+Continue with the Pass 2 reliability stress run. Capture a full dump if the intermittent List crash returns. Resume the physical 150% DPI and 32:9 checks when the ultrawide display is available.

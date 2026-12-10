@@ -3,7 +3,7 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable baseline is v0.5.8.
+Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.4. The stable baseline is v0.5.8. Reliability stress testing is next. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
 
 ## Startup layout — 0.6.1-dev.4
 
