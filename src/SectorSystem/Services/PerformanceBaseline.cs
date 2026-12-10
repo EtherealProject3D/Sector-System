@@ -54,6 +54,7 @@ internal sealed class PerformanceBaseline(string root)
                 int expected = int.Parse(Path.GetFileName(directory), CultureInfo.InvariantCulture);
                 foreach (var view in new[] { ItemView.MediumIcons, ItemView.List })
                 {
+                    if (!pane.ViewModel.IsThisPc) await pane.ViewModel.NavigateAsync(FileSystemBrowser.ThisPc);
                     pane.ViewModel.FolderView = _ => view;
                     var elapsed = Stopwatch.StartNew();
                     await pane.ViewModel.NavigateAsync(directory);
