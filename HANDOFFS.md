@@ -416,3 +416,10 @@ The GitHub artifact contains the exact v0.5.8 acceptance ZIP and SHA-256 sidecar
 The author verified the same GitHub download with native Explorer extraction, About, and a settings comparison. The user confirmed the extraction fix and authorized publishing the tested ZIP. Preserve that ZIP and tag its exact build source after promotion. The public asset passed the post-upload checks in RELEASE_PACKAGING.md.
 
 The regular v0.5.8 release is public and marked latest. Its tag points to a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810. Main includes the same application and packaging files plus release documentation at 76eae929dc62f2e33ee8f175b8fda0520f1c0849. The public download matched SHA-256 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. File Explorer Extract All, launch, About, and saved preferences passed on the downloaded ZIP. Resume Phase 4 only under its existing approval workflow. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.8) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.8/SectorSystem-v0.5.8-win-x64.zip)
+
+
+## 2026-12-09 — Phase 4 Pass 1 development build
+
+The 0.6.0-dev.1 application source is 58e94308b8e0852020f298b7e40d49d0eae45372 on feature/fm-000-foundation. SD-024, SD-026 and SD-027 are implemented. The clean Windows x64 build passed 205 core checks. Windows CI passed launch, rendered UI smoke and window persistence. The desktop test verified Details and right-pane marquee gestures. TESTING.md records the local scripted launch discrepancy and remaining pointer and display checks. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48461580440)
+
+Resume with hands-on acceptance of Pass 1. The next Phase 4 implementation pass requires a new sector it command. The stable public checkpoint is v0.5.8.
