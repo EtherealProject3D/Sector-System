@@ -437,3 +437,9 @@ Resume on feature/fm-000-foundation from 0.6.1-dev.1. Application source b1056fa
 ## 2026-12-09 — Hidden item appearance
 
 Resume on feature/fm-000-foundation from 0.6.1-dev.2. Issue #3 is addressed in the folder views and search. Application source 3f57ccd7da5e2fae97d76da40d07c0ba11f85fbc passed the full Windows CI suite and candidate ZIP verification. Continue Phase 4 Pass 2 performance, crash diagnosis and physical display checks. See TESTING.md for the pane-focus smoke discrepancy and accessibility verification scope. The public baseline remains v0.5.8.
+
+## 2026-12-09 — Large-folder and thumbnail performance
+
+Resume on feature/fm-000-foundation at 0.6.1-dev.3. Application source 3e92a7a5a489f17f9293cd0730e6adc4923bd970 publishes folder listings in one update, cancels obsolete thumbnail requests before decode, and keeps a bounded preview cache. The 5,000- and 20,000-item benchmark and interaction results are in TESTING.md. The public baseline is v0.5.8.
+
+Continue with startup profiling, capture a full dump if the intermittent List crash returns, and finish the physical 150% DPI and 32:9 checks.

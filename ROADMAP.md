@@ -124,7 +124,7 @@ The v0.6.0 milestone groups SD-024 marquee selection, SD-026 folder icon sizing,
 
 ## Phase 4 Pass 2 — Performance and reliability
 
-The v0.6.1 milestone covers SD-001 large-folder loading and virtualization, SD-002 thumbnail caching and memory, SD-003 startup, SD-020 crash diagnostics, SD-021 stress and regressions, and SD-023 high-DPI and ultrawide acceptance. The 0.6.1-dev.1 increment establishes the measurements and opt-in crash capture. Use those results to guide the performance changes, and use a full dump to investigate the intermittent List crash. Repeat physical 150% and 32:9 checks before closing the pass. [Testing](TESTING.md#phase-4-pass-2-baseline--061-dev1)
+The v0.6.1 milestone covers SD-001 large-folder loading and virtualization, SD-002 thumbnail caching and memory, SD-003 startup, SD-020 crash diagnostics, SD-021 stress and regressions, and SD-023 high-DPI and ultrawide acceptance. The 0.6.1-dev.1 increment established measurements and opt-in crash capture. The 0.6.1-dev.3 increment reduces large-folder publication and thumbnail queue delays. Continue with startup, capture a full dump if the intermittent List crash returns, and finish stress and physical 150% and 32:9 checks. [Testing](TESTING.md#phase-4-pass-2-baseline--061-dev1)
 
 ## Windows release signing
 

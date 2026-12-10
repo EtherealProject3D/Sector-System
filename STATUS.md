@@ -7,7 +7,7 @@ Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.3. The stable
 
 ## Large-folder and thumbnail performance — 0.6.1-dev.3
 
-The 20,000-item profile measured roughly 210 ms publishing the listing to WinUI. The app now publishes the whole listing in one update. Recycled thumbnail controls cancel queued requests, and the recent-preview cache is bounded by both entry count and encoded bytes. See the benchmark and remaining desktop checks in [TESTING.md](TESTING.md#large-folder-and-thumbnail-performance--061-dev3).
+The 20,000-item profile measured roughly 210 ms publishing the listing to WinUI. The app now publishes the whole listing in one update. Recycled thumbnail controls cancel queued requests, and the recent-preview cache is bounded by both entry count and encoded bytes. For 20,000 items, the median first frame improved from 388 to 176 ms in Medium Icons and 429 to 178 ms in List. The 96-photo second pass improved from 527 to 41 ms. The clean Windows CI suite passed all 208 core checks, launch and rendered regressions. See the other benchmark results and remaining desktop checks in [TESTING.md](TESTING.md#large-folder-and-thumbnail-performance--061-dev3).
 
 ## Hidden item appearance — 0.6.1-dev.2
 

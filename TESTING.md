@@ -624,3 +624,23 @@ The Windows x64 candidate ZIP from the same source passed archive validation, sc
 Run `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -ItemCounts 5000,20000 -PhotoCount 96` using the full Windows x64 build output. Run the baseline and candidate at the same display scaling, window dimensions and build configuration. Use the listing-complete and first-frame measurements, and compare both thumbnail passes and the peak sampled process private memory.
 
 The earlier app published entries separately. The instrumented 20,000-item Windows profile measured about 210 ms publishing items to the UI, compared with approximately 45 to 52 ms enumerating and sorting them in the measured runs. The updated benchmark also scrolls to a distant item, selects it and the first item, refreshes and verifies both selected paths, and sorts the rendered view. The thumbnail queue scenario abandons the earlier requests and measures how soon a new request can return.
+
+The clean 0.6.1-dev.3 Windows x64 application source is 3e92a7a5a489f17f9293cd0730e6adc4923bd970. The comparison used three fresh processes and fresh fixtures per build at 125% DPI, with an approximately 890 x 621 DIP pane. The 0.6.1-dev.2 baseline had temporary timing probes and used the original thumbnail queue. Figures are medians.
+
+| Fixture and view | Listing complete before / after | First item frame before / after |
+| --- | ---: | ---: |
+| 5,000 items, Medium Icons | 89 / 39 ms | 198 / 140 ms |
+| 5,000 items, List | 72 / 28 ms | 191 / 125 ms |
+| 20,000 items, Medium Icons | 268 / 59 ms | 388 / 176 ms |
+| 20,000 items, List | 302 / 73 ms | 429 / 178 ms |
+
+| Thumbnail measurement | Before / after |
+| --- | ---: |
+| 96 requests, empty process cache | 1,706 / 1,712 ms |
+| 96 requests, second pass | 527 / 41 ms |
+| Latest preview after issuing 95 older requests | 247 / 12 ms |
+| Median peak sampled process private memory, second pass | 198 / 189 MiB |
+
+The new build canceled all 95 abandoned requests in each queue trial. All 12 rendered folder interactions across the three trials passed scrolling, multi-selection, selection preservation on refresh and descending name sort. One earlier instrumented baseline process exited with native status 0xC0000374 during startup. The following baseline and candidate comparison runs completed, and the intermittent List crash did not recur in the rendered folder interactions.
+
+The clean local build passed 208 core checks. GitHub rebuilt the same commit and passed all 208 checks, desktop launch, rendered UI, 40 navigation and recycling cycles, and window persistence. The candidate ZIP passed archive validation, scripted extraction and launch, with SHA-256 bddd8007fb7d6256f7ae2ae414ebc962d8601d27301d5f2b463dec33f7a47edd. Native Explorer Extract All and fresh-download checks remain release acceptance steps. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48480722964) · [Candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48480722948/artifacts/16369597624)
