@@ -113,3 +113,7 @@ Preserve the native Windows 11 feel, Sector branding and blue folder art, native
 - **SP-024** Implemented in 0.5.0-dev.7. Copy or move selection to the other pane using the Windows transfer engine and existing collision behavior.
 
 Future candidates: SP-011 file operation progress, SP-012 optional preview pane and SP-016 subtle animations.
+
+## Windows release signing
+
+- **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.
