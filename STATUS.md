@@ -3,7 +3,7 @@
 Updated: 2026-12-09 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: 0.5.7 stable checkpoint for the completed Pass 3 features. See TESTING.md for Windows verification and open desktop checks.
+Scope: SD-028 v0.5.8 portable ZIP hotfix accepted for release. Phase 4 remains queued.
 
 ## Local foundation verified
 The user established the existing repository at D:\Chat-GPT\Sector System, commit 8871feca484c4c8996505263baf0808c09f05756. Their local transcript confirms full WinUI compilation, all 87 core checks and launch smoke (process 8784, window handle 460744). Their screenshot confirms a visible Windows 11 application with restored local Known Folder paths. The user confirmed folder browsing, independent tabs and dual-pane browsing work. This evidence applies to the prior foundation build, not the new branding increment.
@@ -293,3 +293,21 @@ SP-024 adds Copy to other pane and Move to other pane under Other pane in the du
 The Windows smoke suite covers copy and move in both directions across the pair, a collision, an unavailable destination, the hidden pane, and the rendered drive layouts. Verification results are tracked in TESTING.md. Explorer menu preference inheritance, the 150% DPI and 32:9 desktop checks, and integration review remain open.
 
 The verified application source is f2d67f815af30c475358000020d0c66a8ad0b909. Local Windows build and desktop checks passed. CI verified the clean executable identity, all 204 core checks, rendered smoke, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48428478055)
+
+## 0.5.7 — Stable checkpoint
+
+The approved [v0.5.7](https://github.com/EtherealProject3D/Sector-System/tree/v0.5.7) checkpoint points to db5a6fe82e39270e8624e633f9fa3adae965c9da on main. Pull request #1 integrated the feature branch into dev, and pull request #2 promoted the same content to main. Windows CI verified the exact tagged source. The earlier v0.4.0 tag remains available for rollback. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48431378553)
+
+## v0.5.7 Windows x64 release
+
+The portable Windows 11 x64 ZIP is available on the regular GitHub release. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.7/SectorSystem-v0.5.7-win-x64.zip)
+
+The archive was built from the existing tag at db5a6fe82e39270e8624e633f9fa3adae965c9da and bundles .NET and Windows App SDK. The extracted app launched on the Windows development desktop and displayed the clean tagged identity in About Sector. All 204 tagged-source core checks passed. The download matches the tested archive byte for byte.
+
+Pending desktop checks are a launch on a clean Windows 11 x64 machine or VM, UI acceptance at 150% DPI, and full-width dual-pane use on a 32:9 display.
+
+## SD-028 — Portable ZIP packaging
+
+SD-028 corrects the ZIP layout for native Windows Explorer. Candidate verification and final promotion are tracked in TESTING.md.
+
+The candidate at a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810 passed Windows Explorer Extract All and launch from the freshly downloaded GitHub artifact. All 204 core checks passed. The user confirmed the extraction fix and authorized publishing the exact tested ZIP. The stable baseline, v0.5.7 asset, and v0.4.0 rollback checkpoint are preserved. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)

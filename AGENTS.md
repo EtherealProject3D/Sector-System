@@ -23,4 +23,6 @@ Each tab owns independent left/right pane state; hiding a pane must preserve its
 ## Completion evidence
 Per-folder item-view preferences are explicitly user-approved persistent settings: store only paths where the user chooses a view, never automatic visits, navigation history or tab sessions. New unconfigured folders default to Medium icons unless the user changes the default in Settings > Folder views. Preserve these preferences when saving unrelated settings.
 
+For release downloads, follow [RELEASE_PACKAGING.md](RELEASE_PACKAGING.md). Validate archive structure, payload and SHA-256, then exercise actual Windows Explorer Extract All and launch from the extracted output. Repeat the desktop check on the fresh GitHub download. Apply the corresponding downloaded-artifact and launch checks when introducing installers or Update Manager payloads.
+
 Record commands, actual results and remaining manual checks in TESTING and STATUS. A source review, process spawn or successful restore alone is not a successful application build/launch. Keep FM-000 open until WinUI compilation and visible interactive launch pass. Exclude bin/obj, package caches, local settings and logs from commits.
