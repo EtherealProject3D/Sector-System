@@ -38,6 +38,7 @@ public sealed partial class BrowserPane
                 Setters =
                 {
                     new Setter(MinHeightProperty, spacing.RowHeight),
+                    new Setter(MarginProperty, new Thickness(0, 0, 16, 0)),
                     new Setter(Control.PaddingProperty, new Thickness(0)),
                     new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
                     new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)

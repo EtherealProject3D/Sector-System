@@ -59,11 +59,11 @@ public sealed partial class BrowserPane
 
         var scroll = Find<ScrollViewer>(list).FirstOrDefault();
         var viewport = scroll is null ? null : Find<ScrollContentPresenter>(scroll).FirstOrDefault();
-        if (scroll is null || viewport is null ||
-            !IsMarqueeBackground(list, args.OriginalSource as DependencyObject))
-            return;
+        if (scroll is null || viewport is null) return;
 
         var position = args.GetCurrentPoint(viewport).Position;
+        if (!IsMarqueeBackground(list, args.OriginalSource as DependencyObject, viewport, position))
+            return;
         if (position.X < 0 || position.Y < 0 || position.X >= viewport.ActualWidth || position.Y >= viewport.ActualHeight)
             return;
 
@@ -74,12 +74,16 @@ public sealed partial class BrowserPane
         args.Handled = true;
     }
 
-    private static bool IsMarqueeBackground(ListViewBase list, DependencyObject? source)
+    private static bool IsMarqueeBackground(ListViewBase list, DependencyObject? source,
+        ScrollContentPresenter viewport, Point position)
     {
         for (var item = source; item is not null; item = VisualTreeHelper.GetParent(item))
         {
             if (ReferenceEquals(item, list)) return true;
-            if (item is SelectorItem or ScrollBar || ReferenceEquals(item, list.Header)) return false;
+            if (item is ScrollBar || ReferenceEquals(item, list.Header)) return false;
+            if (item is SelectorItem row)
+                return row.ContentTemplateRoot is DetailsGrid &&
+                    position.X >= MarqueeItemBounds(row, viewport).Right;
         }
         return false;
     }
@@ -177,7 +181,10 @@ public sealed partial class BrowserPane
                 var items = new Dictionary<int, Rect>();
                 RememberRealizedBounds(list, viewport, new Point(0, 0), items);
                 if (!items.TryGetValue(0, out var first) || list.ContainerFromIndex(0) is not DependencyObject row ||
-                    !IsMarqueeBackground(list, viewport) || IsMarqueeBackground(list, row))
+                    !IsMarqueeBackground(list, viewport, viewport, new Point(first.X, first.Y)) ||
+                    IsMarqueeBackground(list, row, viewport, new Point(first.X + 1, first.Y + 1)) ||
+                    (view == ItemView.Details &&
+                        !IsMarqueeBackground(list, row, viewport, new Point(first.Right + 1, first.Y + 1))))
                     throw new InvalidOperationException($"Could not distinguish the item from blank space in {view}.");
 
                 var hit = new Rect(first.X + 1, first.Y + 1, 2, 2);
@@ -247,9 +254,20 @@ public sealed partial class BrowserPane
         {
             int index = list.IndexFromContainer(item);
             if (index < 0 || item.ActualWidth <= 0 || item.ActualHeight <= 0) continue;
-            var rect = item.TransformToVisual(viewport).TransformBounds(new Rect(0, 0, item.ActualWidth, item.ActualHeight));
+            var rect = MarqueeItemBounds(item, viewport);
             itemBounds[index] = new Rect(rect.X + offset.X, rect.Y + offset.Y, rect.Width, rect.Height);
         }
+    }
+
+    private static Rect MarqueeItemBounds(SelectorItem item, ScrollContentPresenter viewport)
+    {
+        double width = item.ActualWidth;
+        if (item.ContentTemplateRoot is DetailsGrid columns && columns.ActualWidth > 0)
+        {
+            // The Details row stretches beyond its last column. Leave that blank area available to start a drag.
+            width = columns.TransformToVisual(item).TransformPoint(new Point(columns.ActualWidth, 0)).X;
+        }
+        return item.TransformToVisual(viewport).TransformBounds(new Rect(0, 0, width, item.ActualHeight));
     }
 
     private static HashSet<int> MarqueeHits(Dictionary<int, Rect> itemBounds, Rect bounds,

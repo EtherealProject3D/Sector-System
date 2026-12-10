@@ -217,7 +217,7 @@
         </DataTemplate>
       </GridView.ItemTemplate>
     </GridView>
-    <ListView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsDetailsView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Extended" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Folder contents" x:Name="ItemsList" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
+    <ListView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsDetailsView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Extended" HorizontalContentAlignment="Stretch" Background="Transparent" AutomationProperties.Name="Folder contents" x:Name="ItemsList" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
       <ListView.ItemTemplate>
         <DataTemplate>
           <Grid Padding="6,3" ColumnSpacing="10">
