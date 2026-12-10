@@ -516,8 +516,18 @@ Local Visual Studio 2022 MSBuild and Verify.ps1 compiled the clean Windows Debug
 
 The local scripted launch from the build directory encountered the previously recorded 0xC0000374 failure. The same build output launched successfully from a fresh directory on the local desktop. A separate local scripted rendered check produced no report within 48 seconds. In the interactive app, a 120-item fixture verified that a drag starting beyond the last Details column selected six rows. In dual-pane Medium icons, dragging from the gap between tiles selected six items in the right pane and updated its status. One-line, wrapped and truncated filenames kept the blue folder icons aligned in the same row.
 
+### Desktop acceptance follow-up — 2026-12-09
+
+Tested the same 0.6.0-dev.1 source on a 2560 x 1600 Windows desktop with a disposable 325-item folder. Plain marquee selected three expected rows in List and six expected items in Tiles. Content selected three rows from below and two rows from its right gutter in a four-file folder. At 150% scaling the left and right panes each selected six items independently, with their own status and highlights. The 125% display setting was restored.
+
+The four icon sizes displayed both ordinary Windows and Sector blue folder artwork. A folder with a Shell icon override retained its envelope icon across the two settings. Known Folder sidebar icons remained distinct. Large icons stayed aligned next to one-line, wrapped and truncated labels. The tooltip displayed the full text of a truncated name. The original Sector blue setting and Medium view on the fixture were restored.
+
+One test instance closed shortly after a successful List marquee. Windows Application Error reported Microsoft.UI.Xaml.dll and exception 0xC000027B. The same List rectangle and View menu invocation succeeded on a fresh instance. A root cause is still undetermined.
+
+Desktop automation could draw and release an ordinary rectangle. It could not verify that a modifier remained held, send Escape while holding the pointer, or sustain an edge drag. Windows Sticky Keys and Mouse Keys attempts did not produce the required held input and their settings were restored. The automated file drag did not transfer the file. CI still covers modifier selection logic, edge direction and native payload behavior.
+
 ### Remaining desktop checks
 
-- Exercise Ctrl, Shift and Escape during a mouse drag, and drag at the scroll edge long enough to select newly revealed rows. Repeat in List, Tiles and Content, then verify that a drag starting on a file still transfers it through the Windows Shell.
-- Compare ordinary blue and Windows folder icons alongside custom and special folders at all four icon sizes. Verify that tooltips show full names for truncated labels.
-- Repeat marquee hit testing and edge scrolling at 150% DPI and on a 32:9 display, with both panes active in turn. Verify the selection outline and status stay within the active pane.
+- Use a physical mouse to exercise Ctrl, Shift and Escape during a drag, hold a rectangle at the vertical and horizontal edges until newly revealed items become selected, and drag a file onto a disposable destination folder to confirm the Shell transfer.
+- At 150% DPI, repeat sustained edge scrolling in both panes. Run the full selection and edge checks on a physical 32:9 display.
+- Recheck the intermittent List crash with the long folder and record a dump if it recurs.
