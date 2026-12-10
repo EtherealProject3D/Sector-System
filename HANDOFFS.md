@@ -428,3 +428,8 @@ Resume with hands-on acceptance of Pass 1. The next Phase 4 implementation pass 
 ## 2026-12-09 — Marquee performance follow-up
 
 Resume from 0.6.0-dev.2 on feature/fm-000-foundation. The application source with the updated smoke check is 9349aab24d5824ad9df514bfcefd99fd0e9efc8d. The Windows Debug x64 build passed 205 core checks. The 325- and 5,000-item comparison and the modifier and edge tests are recorded in TESTING.md. The prior WinUI List crash recurred. Capture a full dump if it recurs again. User confirmation of drag feel and the remaining physical desktop checks are open. The public baseline is v0.5.8.
+
+
+## 2026-12-09 — Phase 4 Pass 2 baseline
+
+Resume on feature/fm-000-foundation from 0.6.1-dev.1. Application source b1056fa2b4c9a3edd240572fcacd189b92525a23 passed the clean Windows x64 build and 205 core checks. The benchmark runner, measured values and opt-in List crash capture are in TESTING.md. The real settings file matched before and after three trials. Start-CrashCapture.ps1 was exercised on a normal List session. Use the optional ProcDump path to retain a full dump if the native crash recurs. Continue with large-directory and thumbnail performance, startup, stress and physical display checks. The stable public checkpoint is v0.5.8.

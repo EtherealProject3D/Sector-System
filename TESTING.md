@@ -566,3 +566,47 @@ Temporary diagnostic builds used the normal browser pane at 125% scaling. The sa
 Ctrl and Shift produced the expected selection in all three views at both sizes. On 325 items, edge scrolling selected 16 newly visible items in List, nine in Details and seven in Medium Icons. At 5,000 items, it selected 16 each in List and Details. Medium Icons moved 72 DIPs during the shorter check and had yet to select another row. A separate 5.5-second hold selected 14 newly visible items after 288 DIPs of vertical scrolling. These runs supplied coordinates and modifier flags inside the app and exercised the real rendering and scroll timer.
 
 A clean desktop copy selected four files in Medium Icons and three expected rows in List on a fresh session. The intermittent Microsoft.UI.Xaml.dll crash with 0xC000027B recurred in two test instances around opening or switching to List. The minidump repeats the earlier fault frame and does not contain the stowed data needed to establish the cause. Physical held-key, Shell drop and 32:9 acceptance still need a desktop pass.
+
+
+## Phase 4 Pass 2 baseline — 0.6.1-dev.1
+
+The clean Windows x64 build from b1056fa2b4c9a3edd240572fcacd189b92525a23 compiled and passed all 205 core checks. Windows CI passed startup, rendered UI, 40 navigation and recycling cycles, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48475965848)
+
+### Repeat the benchmark
+
+Run this from the repository in PowerShell 7, using the complete build output and the path to its executable.
+
+~~~powershell
+.\scripts\Measure-Performance.ps1 -Executable 'C:\path\to\SectorSystem.exe' -OutputPath '.\sector-baseline.json'
+~~~
+
+The runner makes synthetic folders and a separate settings file in a temporary workspace. The default is three fresh app processes, 325 and 5,000 text files per folder, and two passes over 48 copies of a bundled PNG. Keep the desktop available while it runs. Compare the same build configuration, display scale, fixture sizes and machine. Each trial reports raw samples, the build identity and the pane dimensions. The operating system file cache stays in its normal state.
+
+| Measure | Median on the development desktop |
+| --- | --- |
+| Startup through This PC readiness and its next rendering callback | 530 ms |
+| 325 items, listing completed / first item frame, Medium Icons | 29 / 162 ms |
+| 325 items, listing completed / first item frame, List | 33 / 119 ms |
+| 5,000 items, listing completed / first item frame, Medium Icons | 91 / 173 ms |
+| 5,000 items, listing completed / first item frame, List | 72 / 170 ms |
+| 48 preview requests, empty process cache / second pass | 746 / 34 ms |
+
+The 125% DPI run used an approximately 890 x 621 DIP pane. Across the preview phases the largest sampled private memory value was 174 MiB for the whole process. The SHA-256 of the regular settings file matched before and after all three trials. An additional 20,000-item trial reached the first item frame in 445 ms in Medium Icons and 455 ms in List. With 96 preview requests, the empty-cache pass took 1,772 ms and the second pass took 596 ms. The largest sampled process private memory value was 215 MiB.
+
+### Capture the next List crash
+
+Start an opt-in run, then reproduce the behavior in that window.
+
+~~~powershell
+.\scripts\Start-CrashCapture.ps1 -Executable 'C:\path\to\SectorSystem.exe'
+~~~
+
+With Microsoft ProcDump already available, add the argument below to capture a full dump when that process fails.
+
+~~~powershell
+.\scripts\Start-CrashCapture.ps1 -Executable 'C:\path\to\SectorSystem.exe' -ProcDump 'C:\tools\procdump64.exe'
+~~~
+
+The launcher prints the capture directory under SectorSystem\Diagnostics in Local AppData. The trace records the build, process ID, startup, view changes, marquee boundaries and clean close. It omits folder paths and filenames. Keep any dump local for analysis, since a full dump can contain private process memory. Use the matching executable and symbols when opening it in WinDbg. [Microsoft ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump) · [Microsoft WinUI crash debugging](https://github.com/microsoft/microsoft-ui-xaml/blob/main/docs/external/debugging_crashes.md)
+
+A local 325-item desktop test recorded launch, the List switch, a three-row marquee, the return to Medium Icons and a clean exit. The trace contained no fixture paths or filenames. The crash did not recur during that run, and a ProcDump capture remains unverified on this machine.

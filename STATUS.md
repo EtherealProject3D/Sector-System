@@ -3,7 +3,11 @@
 Updated: 2026-12-09 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 1 is implemented on the feature branch. The current marquee performance candidate is 0.6.0-dev.2. The stable baseline is v0.5.8.
+Scope: Phase 4 Pass 2 has started on the feature branch as 0.6.1-dev.1. The stable baseline is v0.5.8.
+
+## Phase 4 Pass 2 — 0.6.1-dev.1
+
+The user confirmed marquee responsiveness improved in 0.6.0-dev.2. Pass 2 now has a repeatable desktop benchmark for startup, listing and first item rendering, and thumbnail time and memory. A local capture session recorded a List view switch, a three-row marquee and clean exit with no filenames or folder paths in the context trace. The intermittent List crash remains open. The capture launcher can use ProcDump for a full dump on the next recurrence. See [testing and capture instructions](TESTING.md#phase-4-pass-2-baseline--061-dev1).
 
 ## Marquee responsiveness — 0.6.0-dev.2
 
