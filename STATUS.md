@@ -7,7 +7,7 @@ Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.2. The stable
 
 ## Hidden item appearance — 0.6.1-dev.2
 
-Hidden files and folders use dimmed icons and thumbnails in all eight folder views and search when their visibility setting allows them to appear. Filenames stay at full opacity, and selected and unselected hidden entries expose the Hidden accessibility status. The local Windows x64 application launched and passed 205 core checks and the rendered hidden-item test in light and dark. The broader local smoke run reported the recurring pane-focus failure. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3) · [Test details](TESTING.md#hidden-item-appearance--061-dev2)
+Hidden files and folders use dimmed icons and thumbnails in all eight folder views and search when their visibility setting allows them to appear. Filenames stay at full opacity, and selected and unselected hidden entries expose the Hidden accessibility status. The clean Windows x64 build passed all 205 core checks, launch, both themes, the 40 navigation and recycling cycles and window persistence on GitHub. The candidate ZIP passed scripted extraction and launch. A separate local verification of the same commit passed the hidden-item test and reproduced the workspace's pane-focus smoke discrepancy. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3) · [Test details](TESTING.md#hidden-item-appearance--061-dev2)
 
 ## Phase 4 Pass 2 — 0.6.1-dev.1
 

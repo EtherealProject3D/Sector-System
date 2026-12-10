@@ -436,4 +436,4 @@ Resume on feature/fm-000-foundation from 0.6.1-dev.1. Application source b1056fa
 
 ## 2026-12-09 — Hidden item appearance
 
-Resume on feature/fm-000-foundation from 0.6.1-dev.2. Issue #3 is addressed in the folder views and search. The local x64 launch, 205 core checks and rendered hidden-item checks passed. Continue Phase 4 Pass 2 performance, crash diagnosis and physical display checks. See TESTING.md for the pane-focus smoke discrepancy and accessibility verification scope. The public baseline remains v0.5.8.
+Resume on feature/fm-000-foundation from 0.6.1-dev.2. Issue #3 is addressed in the folder views and search. Application source 3f57ccd7da5e2fae97d76da40d07c0ba11f85fbc passed the full Windows CI suite and candidate ZIP verification. Continue Phase 4 Pass 2 performance, crash diagnosis and physical display checks. See TESTING.md for the pane-focus smoke discrepancy and accessibility verification scope. The public baseline remains v0.5.8.
