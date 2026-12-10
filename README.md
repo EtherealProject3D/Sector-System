@@ -19,7 +19,7 @@ Requires .NET SDK 9.0.319, Windows SDK 10.0.26100.0 and Windows App SDK C# tooli
 
 ## Download
 
-Sector System v0.5.7 is available for Windows 11 x64. Extract the entire ZIP, then open SectorSystem.exe. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.7) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.7/SectorSystem-v0.5.7-win-x64.zip)
+Sector System v0.5.8 is the portable release for Windows 11 x64. In File Explorer, use **Extract All**, then open SectorSystem.exe from the extracted folder. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.8) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.8/SectorSystem-v0.5.8-win-x64.zip)
 
 ## Versioning
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.8 — Windows ZIP packaging hotfix candidate
+## 0.5.8 — Windows ZIP packaging hotfix
 
 - Use a conventional Deflate ZIP with normalized paths so Windows File Explorer can open and extract the portable download.
 - Add repeatable packaging, integrity and checksum verification, and a Windows desktop acceptance gate.

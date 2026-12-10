@@ -116,7 +116,7 @@ Future candidates: SP-011 file operation progress, SP-012 optional preview pane 
 
 ## SD-028 — Windows ZIP packaging hotfix
 
-Prepare v0.5.8 as a distribution-only hotfix, validate the candidate in Windows Explorer, and obtain acceptance before stable promotion. This is separate from the six approved Phase 4 development passes. See [RELEASE_PACKAGING.md](RELEASE_PACKAGING.md).
+The user accepted the v0.5.8 distribution hotfix after Windows Explorer verification. The release uses the accepted archive. This is separate from the six approved Phase 4 development passes. See [RELEASE_PACKAGING.md](RELEASE_PACKAGING.md).
 
 ## Windows release signing
 
