@@ -10,6 +10,8 @@ on:
       - 'scripts/Pack-WindowsInstaller.ps1'
       - 'scripts/installer_payload.py'
       - 'installer/**'
+      - 'src/SectorSystem.Updater/**'
+      - 'src/SectorSystem/Services/UpdateTransaction.cs'
       - 'src/SectorSystem/Version.props'
   workflow_dispatch:
 

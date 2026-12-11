@@ -23,6 +23,8 @@ internal sealed class SettingsWindow : Window
     private readonly AppSettings settings;
     private readonly Action<SettingsDraft> commit;
     private readonly Action<AppearanceSettings> preview;
+    private readonly Action restartForUpdate;
+    private readonly CancellationTokenSource updaterLifetime = new();
     private readonly WindowStateService windowState;
     private readonly Grid root = new() { Padding = new Thickness(16), ColumnSpacing = 16, RowSpacing = 12 };
     private readonly ListView navigation = new() { ItemsSource = Categories };
@@ -39,13 +41,15 @@ internal sealed class SettingsWindow : Window
     private Guid? selectedShortcut;
 
     public SettingsWindow(AppSettings settings, Action<SettingsDraft> commit, Action<AppearanceSettings> preview,
-        Action savePlacement, Action<string> warn)
+        Action savePlacement, Action<string> warn, Action restartForUpdate)
     {
         this.settings = settings;
         this.commit = commit;
         this.preview = preview;
+        this.restartForUpdate = restartForUpdate;
+        Closed += (_, _) => updaterLifetime.Cancel();
         draft = new SettingsDraft(settings);
-        Title = "Settings · Sector System";
+        Title = "Settings Â· Sector System";
         handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         Content = root;
         root.Background = (Brush)Application.Current.Resources["SectorBackgroundBrush"];
@@ -275,7 +279,86 @@ internal sealed class SettingsWindow : Window
             }
         };
         body.Children.Add(copy);
+        body.Children.Add(UpdateManagerPanel());
         return body;
+    }
+
+    private StackPanel UpdateManagerPanel()
+    {
+        var manager = new SectorUpdateManager();
+        var panel = new StackPanel { Spacing = 8, Margin = new Thickness(0, 12, 0, 0) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Update Manager", FontSize = 20
+        });
+        var status = new TextBlock
+        {
+            Text = manager.Result ?? $"{manager.Mode} · Stable releases from GitHub",
+            TextWrapping = TextWrapping.Wrap
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(status,
+            Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        panel.Children.Add(status);
+        var actions = new StackPanel { Spacing = 8 };
+        var check = new Button { Content = "Check for updates" };
+        var install = new Button { Content = "Install update and restart", IsEnabled = false };
+        var rollback = new Button { Content = "Roll back and restart", IsEnabled = manager.CanApply && manager.History is not null };
+        actions.Children.Add(check);
+        actions.Children.Add(install);
+        actions.Children.Add(rollback);
+        panel.Children.Add(actions);
+
+        ReleaseAsset? candidate = null;
+        var token = updaterLifetime.Token;
+        bool handedOff = false;
+        async Task RunUpdateActionAsync(string pending, Func<Task> action)
+        {
+            check.IsEnabled = install.IsEnabled = rollback.IsEnabled = false;
+            status.Text = pending;
+            try { await action(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or HttpRequestException or
+                 OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException or
+                 System.ComponentModel.Win32Exception or ArgumentException)
+            {
+                if (!token.IsCancellationRequested) status.Text = "Update Manager: " + error.Message;
+            }
+            finally
+            {
+                if (!token.IsCancellationRequested && !handedOff)
+                {
+                    check.IsEnabled = true;
+                    install.IsEnabled = manager.CanApply && candidate is not null;
+                    rollback.IsEnabled = manager.CanApply && manager.History is not null;
+                }
+            }
+        }
+
+        check.Click += async (_, _) => await RunUpdateActionAsync("Checking GitHub for updates…", async () =>
+        {
+            candidate = null;
+            var result = await manager.CheckAsync(token);
+            candidate = result.Asset;
+            if (!token.IsCancellationRequested)
+                status.Text = candidate is not null && !manager.CanApply
+                    ? result.Message + " Open a clean packaged copy to install it."
+                    : result.Message;
+        });
+        void Restart(UpdatePlan plan)
+        {
+            token.ThrowIfCancellationRequested();
+            manager.Start(plan);
+            handedOff = true;
+            restartForUpdate();
+        }
+        install.Click += async (_, _) => await RunUpdateActionAsync("Downloading and verifying the update…", async () =>
+        {
+            if (candidate is { } asset) Restart(await manager.PrepareAsync(asset, token));
+        });
+        rollback.Click += async (_, _) => await RunUpdateActionAsync("Verifying the previous build…", async () =>
+        {
+            Restart(await Task.Run(manager.PrepareRollback, token));
+        });
+        return panel;
     }
 
     internal bool VerifyAboutVersion()

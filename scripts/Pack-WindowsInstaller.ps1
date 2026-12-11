@@ -83,7 +83,7 @@ function Invoke-Msi($Arguments, $Label, [int[]]$Expected = @(0)) {
     } finally { $process.Dispose() }
 }
 
-function Test-InstalledLaunch($Exe, $SettingsFile) {
+function Test-PackagedLaunch($Exe, $SettingsFile) {
     $fixture = Split-Path -Parent $SettingsFile
     $report = Join-Path $fixture 'report.json'
     [IO.File]::Delete($report)
@@ -147,10 +147,22 @@ namespace SectorInstallerTest {
         Test-ArchivePayload $Before.Zip $install
         if ((Get-FileHash -LiteralPath $settings).Hash -ne $original) { throw 'The initial install modified settings.' }
         if (!(Test-Path -LiteralPath $link -PathType Leaf)) { throw 'The Start menu shortcut is missing.' }
-        Test-InstalledLaunch (Join-Path $install 'SectorSystem.exe') $settings
+        Test-PackagedLaunch (Join-Path $install 'SectorSystem.exe') $settings
         $saved = (Get-FileHash -LiteralPath $settings).Hash
 
-        Invoke-Msi "/i `"$newMsi`"" 'Upgrade'
+        $exe = Join-Path $install 'SectorSystem.exe'
+        $helper = Join-Path $After.Path 'SectorSystem.Updater.exe'
+        $useUpdater = Test-Path -LiteralPath $helper -PathType Leaf
+        $state = Join-Path $scratch.FullName 'InstalledUpdateState'
+        $coreChecks = Join-Path $repository 'tests/SectorSystem.CoreChecks'
+        $previousIdentity = "$($Before.Version)+$($Before.Commit)"
+        $currentIdentity = "$($After.Version)+$($After.Commit)"
+        if ($useUpdater) {
+            dotnet run --project $coreChecks -- --update-transaction upgrade $exe $oldMsi $newMsi $previousIdentity $currentIdentity $testFamily $state
+            if ($LASTEXITCODE) { throw 'Installed Update Manager upgrade failed.' }
+        } else {
+            Invoke-Msi "/i `"$newMsi`"" 'Upgrade'
+        }
         Test-ArchivePayload $After.Zip $install
         if ((Get-FileHash -LiteralPath $settings).Hash -ne $saved) { throw 'The upgrade modified settings.' }
         if ([SectorInstallerTest.WindowsInstaller]::MsiQueryProductStateW($oldProduct) -eq $installed -or
@@ -162,12 +174,35 @@ namespace SectorInstallerTest {
             throw 'The older installer failed for a reason other than the downgrade guard.'
         }
         Test-ArchivePayload $After.Zip $install
-        Test-InstalledLaunch (Join-Path $install 'SectorSystem.exe') $settings
+        Test-PackagedLaunch (Join-Path $install 'SectorSystem.exe') $settings
         $saved = (Get-FileHash -LiteralPath $settings).Hash
 
-        Invoke-Msi "/x `"$newMsi`"" 'Uninstall'
+        if ($useUpdater) {
+            dotnet run --project $coreChecks -- --update-transaction rollback $exe $oldMsi $newMsi $previousIdentity $currentIdentity $testFamily $state
+            if ($LASTEXITCODE) { throw 'Installed Update Manager rollback failed.' }
+            Test-ArchivePayload $Before.Zip $install
+            if ((Get-FileHash -LiteralPath $settings).Hash -ne $saved) { throw 'Installed rollback modified settings.' }
+            Test-PackagedLaunch $exe $settings
+            $saved = (Get-FileHash -LiteralPath $settings).Hash
+            # The earlier installer has been restored and should uninstall cleanly.
+            Invoke-Msi "/x `"$oldMsi`"" 'UninstallRestored'
+            $uninstalledProduct = $oldProduct
+
+            $portable = Join-Path $scratch.FullName 'PortableUpdateState'
+            Test-PackagedLaunch (Join-Path $Before.Path 'SectorSystem.exe') $settings
+            $saved = (Get-FileHash -LiteralPath $settings).Hash
+            dotnet run --project $coreChecks -- --portable-update $Before.Path $After.Zip $currentIdentity $helper $portable
+            if ($LASTEXITCODE) { throw 'Detached portable Update Manager test failed.' }
+            if ((Get-FileHash -LiteralPath $settings).Hash -ne $saved) { throw 'Portable rollback modified settings.' }
+            Test-PackagedLaunch (Join-Path $portable 'Next\SectorSystem.exe') $settings
+            Test-PackagedLaunch (Join-Path $Before.Path 'SectorSystem.exe') $settings
+            $saved = (Get-FileHash -LiteralPath $settings).Hash
+        } else {
+            Invoke-Msi "/x `"$newMsi`"" 'Uninstall'
+            $uninstalledProduct = $newProduct
+        }
         if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $link) -or
-            [SectorInstallerTest.WindowsInstaller]::MsiQueryProductStateW($newProduct) -eq $installed -or
+            [SectorInstallerTest.WindowsInstaller]::MsiQueryProductStateW($uninstalledProduct) -eq $installed -or
             (Get-FileHash -LiteralPath $settings).Hash -ne $saved) {
             throw 'Uninstall left installed files, shortcut, or registration, or modified settings.'
         }
@@ -177,7 +212,7 @@ namespace SectorInstallerTest {
             !(Test-Path -LiteralPath $link -PathType Leaf)) {
             throw 'Fresh installation did not preserve settings or create the Start menu shortcut.'
         }
-        Test-InstalledLaunch (Join-Path $install 'SectorSystem.exe') $settings
+        Test-PackagedLaunch (Join-Path $install 'SectorSystem.exe') $settings
         $saved = (Get-FileHash -LiteralPath $settings).Hash
         Invoke-Msi "/x `"$newMsi`"" 'UninstallCandidate'
         if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $link) -or

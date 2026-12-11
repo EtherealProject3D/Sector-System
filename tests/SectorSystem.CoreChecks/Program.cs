@@ -3,6 +3,16 @@ using System.Diagnostics;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+if (args.Length > 0 && args[0] == "--update-transaction")
+{
+    UpdateManagerChecks.RunInstalled(args[1..]);
+    return;
+}
+if (args.Length > 0 && args[0] == "--portable-update")
+{
+    UpdateManagerChecks.RunPortable(args[1..]);
+    return;
+}
 if (args is ["--measure-search"])
 {
     await MeasureSearchAsync();
@@ -16,6 +26,7 @@ File.WriteAllText(Path.Combine(root, "one", "sample.txt"), "test");
 var checks = 0;
 try
 {
+    await UpdateManagerChecks.VerifyFeedAsync(root, Check);
     using var tabA = new TabViewModel();
     using var tabB = new TabViewModel();
     await tabA.Left.NavigateAsync(Path.Combine(root, "one"));
