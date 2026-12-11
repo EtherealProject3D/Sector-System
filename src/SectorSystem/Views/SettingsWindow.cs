@@ -204,8 +204,7 @@ internal sealed class SettingsWindow : Window
             1 => new AppearanceSettingsPage(draft.Values.Appearance, preview),
             3 => FolderViewsPage(),
             4 => PaneLayoutsPage(),
-            5 => Info("File actions apply to the current pane. Sector keeps both items on a name collision. Windows shows delete or recycle prompts.",
-                "Undo and redo for copies, moves, and recycled items are in the folder command bar overflow. History is kept for the current window session."),
+            5 => FileOperationsPage(),
             6 => KeyboardShortcutsPage(),
             9 => CommandBarPage(),
             _ => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history.")
@@ -467,6 +466,63 @@ internal sealed class SettingsWindow : Window
             status.Text = previousStatus;
             size.Text = previousSize;
         }
+    }
+
+    private UIElement FileOperationsPage()
+    {
+        var panel = Info("File actions apply to the current pane. Sector keeps both items on a name collision. Windows shows delete or recycle prompts.",
+            "Undo and redo for copies, moves, and recycled items are in the folder command bar overflow. History is kept for the current window session.");
+        panel.Children.Add(new TextBlock { Text = "File Explorer integration", FontSize = 20, Margin = new Thickness(0, 12, 0, 0) });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Add Open in Sector to a folder’s context menu. In File Explorer, use Show more options to find it.",
+            TextWrapping = TextWrapping.Wrap
+        });
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(status,
+            Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        panel.Children.Add(status);
+        var enable = new Button { Content = "Add Explorer command" };
+        var disable = new Button { Content = "Remove Explorer command" };
+        panel.Children.Add(enable);
+        panel.Children.Add(disable);
+
+        var executable = Environment.ProcessPath;
+        void RefreshRegistration()
+        {
+            try
+            {
+                var registered = ExplorerFolderIntegration.RegisteredExecutable();
+                bool isCurrent = !string.IsNullOrEmpty(registered) && executable is not null &&
+                    string.Equals(executable, registered, StringComparison.OrdinalIgnoreCase);
+                enable.Content = registered is null ? "Add Explorer command" : "Use this copy of Sector";
+                enable.IsEnabled = executable is not null && !isCurrent;
+                disable.IsEnabled = registered is not null;
+                status.Text = isCurrent ? "This copy is registered." : registered is null ? "Explorer command is off." :
+                    File.Exists(registered) ? "Another copy of Sector is registered." : "The registered copy is unavailable.";
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                enable.IsEnabled = disable.IsEnabled = false;
+                status.Text = error.Message;
+            }
+        }
+        void ApplyRegistration(string? target)
+        {
+            try { ExplorerFolderIntegration.SetEnabled(target); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                RefreshRegistration();
+                status.Text = error.Message;
+                return;
+            }
+            RefreshRegistration();
+        }
+
+        enable.Click += (_, _) => { if (executable is not null) ApplyRegistration(executable); };
+        disable.Click += (_, _) => ApplyRegistration(null);
+        RefreshRegistration();
+        return panel;
     }
 
     private UIElement GeneralPage()

@@ -1230,6 +1230,7 @@ try
     afterApply.ResetSidebar();
     Check(liveSettings.Appearance.Accent == "#225588" && liveSettings.Folders[0].Name == "Draft shortcut",
         "cancel after Apply preserves the last committed appearance and sidebar");
+    ExplorerIntegrationChecks.Run(root, Check);
     await UpdateManagerChecks.VerifyFeedAsync(root, Check);
     Console.WriteLine($"PASS: {checks} core checks");
 }

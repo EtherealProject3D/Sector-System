@@ -4,8 +4,11 @@ namespace SectorSystem;
 public partial class App : Application
 {
     private Window? window;
-    public App()
+    private readonly StartupLocation? explorerStartup;
+
+    public App(StartupLocation? explorerStartup = null)
     {
+        this.explorerStartup = explorerStartup;
         DiagnosticLog.StartCapture();
         UnhandledException += (_, e) => DiagnosticLog.Unexpected("XAML unhandled", e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -21,7 +24,7 @@ public partial class App : Application
         var benchmark = PerformanceBaseline.FromEnvironment();
         benchmark?.MarkStartup("OnLaunched");
         var main = new MainWindow(benchmark?.SettingsPath,
-            benchmark is null ? null : benchmark.MarkStartup);
+            benchmark is null ? null : benchmark.MarkStartup, explorerStartup);
         window = main;
         main.Closed += (_, _) => DiagnosticLog.Capture("window-closed");
         benchmark?.MarkStartup("BeforeActivate");
