@@ -38,6 +38,7 @@ public sealed partial class BrowserPane
             detailsRowStyle = RowStyle(spacing.RowHeight, HorizontalAlignment.Left);
             contentRowStyle = RowStyle(spacing.RowHeight, HorizontalAlignment.Stretch);
             ApplyRowStyle();
+            ApplySearchView();
 
             NavigationToolbar.MinHeight = spacing.NavigationHeight;
             NavigationToolbar.Padding = new Thickness(0, 0, 0, spacing.NavigationBottomPadding);
@@ -59,6 +60,7 @@ public sealed partial class BrowserPane
         }
         DetailsLayoutChanged?.Invoke();
         SizeIconPanel();
+        SizeIconPanel(SearchResultGrid, searchView);
     }
 
     private static Style RowStyle(double height, HorizontalAlignment alignment) => new(typeof(ListViewItem))

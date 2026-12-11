@@ -15,7 +15,7 @@ public sealed partial class BrowserPane
     private static string? cutFormat;
     private bool creatingOrTransferring;
     private HashSet<string>? refreshSelection;
-    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultList : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
+    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultsView : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
     public event Action? SummaryChanged;
     public event Action<string>? OperationMessage;
@@ -528,21 +528,26 @@ public sealed partial class BrowserPane
     }
 
 
+    private static void AddLayoutChoices(IList<MenuFlyoutItemBase> items, ItemView current, Action<ItemView> choose)
+    {
+        string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
+        foreach (var view in Enum.GetValues<ItemView>())
+        {
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = names[(int)view], GroupName = "SectorView", IsChecked = view == current
+            };
+            item.Click += (_, _) => choose(view);
+            items.Add(item);
+        }
+    }
+
     private void PopulateViewChoices(IList<MenuFlyoutItemBase> items)
     {
         items.Clear();
         if (!ViewModel.IsThisPc)
         {
-            string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
-            foreach (var value in Enum.GetValues<ItemView>())
-            {
-                var item = new RadioMenuFlyoutItem
-                {
-                    Text = names[(int)value], GroupName = "SectorView", IsChecked = value == ViewModel.View
-                };
-                item.Click += (_, _) => ChooseView(value);
-                items.Add(item);
-            }
+            AddLayoutChoices(items, ViewModel.View, ChooseView);
             items.Add(new MenuFlyoutSeparator());
         }
         else

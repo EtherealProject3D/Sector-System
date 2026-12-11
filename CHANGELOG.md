@@ -4,6 +4,11 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.2-dev.2 — Search result views
+
+- Choose from all eight folder layouts using the View menu in search. Changing the layout keeps the search and selected result in place.
+- Search opens in Details by default and shows the containing folder in the Location column. Content also shows the containing folder.
+
 ## 0.6.2-dev.1 — Search filters and result location
 
 - Filter search by files, folders, extension, and whether to include subfolders. Refresh reapplies the active criteria.

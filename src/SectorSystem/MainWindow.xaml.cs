@@ -256,6 +256,25 @@ public sealed partial class MainWindow : Window
         finally { Root.Children.Remove(pane); }
     }
 
+    public async Task VerifySearchViewsAsync()
+    {
+        using var model = new PaneViewModel();
+        var pane = new BrowserPane(model)
+        {
+            Width = 640,
+            Height = 320,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        Root.Children.Add(pane);
+        try
+        {
+            await model.NavigateAsync(AppContext.BaseDirectory);
+            await pane.VerifySearchAsync();
+        }
+        finally { Root.Children.Remove(pane); }
+    }
+
     public async Task<bool> VerifyUiPolishAsync()
     {
         var original=settings.Appearance.Accent;
@@ -305,7 +324,6 @@ public sealed partial class MainWindow : Window
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("File commands, breadcrumbs or selection status did not follow the pane.");
             await pane.VerifyCommandBarAsync();
             await pane.VerifyAddressBarAsync(accent);
-            await pane.VerifySearchAsync();
             await pane.VerifyContextAndRefreshAsync();
             await model.NavigateAsync(FileSystemBrowser.ThisPc);
             if (!pane.VerifyFileControls()) throw new InvalidOperationException("This PC must offer View without filesystem actions.");

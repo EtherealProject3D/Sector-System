@@ -500,4 +500,8 @@ Development is paused pending desktop acceptance. When the second PC is availabl
 
 Continue on `feature/fm-000-foundation` at 0.6.2-dev.1. This slice adds type, extension, and current-folder versus subtree filters. Opening a result's location preserves the source search and selects the item in a background tab. Continue with the indexed-search design and richer filters.
 
+## 2026-12-10 — Search result views
+
+0.6.2-dev.2 adds a View menu to search. Details is the default and shows the containing folder in a Location column. The layout choice stays with the pane in the current session and leaves saved folder preferences intact. See the rendered checks in TESTING.md before promoting the build.
+
 The user confirmed issue #3 in 0.6.1-dev.7, and the fix is queued for the next main release. The earlier candidate's second-computer and ultrawide acceptance remains deferred in TESTING.md. The public baseline is v0.5.8.

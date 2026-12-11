@@ -49,6 +49,7 @@ public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, s
     public double IconOpacity => IsHidden ? 0.55 : 1.0;
     public string IconGlyph => IsDrive ? "\uEDA2" : IsDirectory ? "\uE8B7" : "\uE8A5";
     public bool HasDetail => Detail.Length > 0;
+    public string FolderLocation => Path.GetDirectoryName(FullPath) ?? FullPath;
     public string SizeText => Bytes is null ? "" : $"{Math.Ceiling(Bytes.Value / 1024d):N0} KB";
     public string ModifiedText => Modified?.ToString("g") ?? "";
 }

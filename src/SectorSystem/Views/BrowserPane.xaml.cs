@@ -25,13 +25,18 @@ public sealed partial class BrowserPane : UserControl
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
+        InitializeSearchViews();
         InitializeMarquee();
         DialogAccent.Apply(SearchBox);
-        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList })
+        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList, SearchResultGrid })
             list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Items_PointerPressed), true);
         InitializeItemAppearance();
         RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
+        SearchResultGrid.LayoutUpdated += (_, _) =>
+        {
+            if (SearchResultGrid.Visibility == Visibility.Visible) SizeIconPanel(SearchResultGrid, searchView);
+        };
         IconGrid.Loaded += (_, _) => TryRevealSearchEntry();
         ItemsList.Loaded += (_, _) => TryRevealSearchEntry();
         model.PropertyChanged+=ModelChanged;
@@ -141,10 +146,12 @@ public sealed partial class BrowserPane : UserControl
         if (e.PropertyName is nameof(PaneViewModel.View) or nameof(PaneViewModel.Location) or nameof(PaneViewModel.Message) or nameof(PaneViewModel.CanRefresh))
             UpdateFileControls();
     }
-    private void SizeIconPanel()
+    private void SizeIconPanel() => SizeIconPanel(IconGrid, ViewModel.View);
+
+    private void SizeIconPanel(GridView grid, ItemView mode)
     {
-        if(IconGrid.ItemsPanelRoot is not ItemsWrapGrid panel)return;
-        var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;
+        if(grid.ItemsPanelRoot is not ItemsWrapGrid panel)return;
+        var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;
         var orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;
         double width=compact?240:mode==ItemView.Tiles?288:size+40;
         double height=compact?Spacing.ListTileHeight:mode==ItemView.Tiles?88:size+64;
@@ -166,7 +173,17 @@ public sealed partial class BrowserPane : UserControl
         if (!checkTemplate && (!IsLoaded || ViewModel.Location.Length == 0 || ViewModel.IsThisPc)) return;
         if(appliedView==ViewModel.View){SizeIconPanel();return;}
         appliedView=ViewModel.View;
-        var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
+        var mode = ViewModel.View;
+        if (ViewMetrics.IsGrid(mode)) ApplyIconView(IconGrid, mode);
+        ItemsList.ItemTemplate = mode == ItemView.Content ? ContentRowTemplate() : (DataTemplate)Resources["DetailsRowTemplate"];
+        ApplyRowStyle();
+        ItemsList.Header = null;
+        if (mode == ItemView.Details) BuildDetailsHeader();
+    }
+
+    private void ApplyIconView(GridView grid, ItemView mode)
+    {
+        var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
         string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
         string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' Opacity='{{Binding IconOpacity, FallbackValue=1}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
         const string twoLines = " TextWrapping='WrapWholeWords' MaxLines='2' LineHeight='18' LineStackingStrategy='BlockLineHeight' VerticalAlignment='Top'";
@@ -188,24 +205,23 @@ public sealed partial class BrowserPane : UserControl
             body = $"<Grid Width='{size+24}' Padding='6' RowSpacing='6'><Grid.RowDefinitions><RowDefinition Height='{size}'/><RowDefinition Height='36'/></Grid.RowDefinitions>" +
                    $"{icon}{name}{twoLines} Grid.Row='1' TextAlignment='Center'/></Grid>";
         }
-        IconGrid.ItemTemplate=LoadItemTemplate(body);
-        IconGrid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
-        SizeIconPanel();
-        ScrollViewer.SetHorizontalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
-        ScrollViewer.SetHorizontalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
-        ScrollViewer.SetVerticalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
-        ScrollViewer.SetVerticalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
-        ItemsList.ItemTemplate = mode == ItemView.Content ? ContentRowTemplate() : (DataTemplate)Resources["DetailsRowTemplate"];
-        ApplyRowStyle();
-        ItemsList.Header = null;
-        if (mode == ItemView.Details) BuildDetailsHeader();
+        grid.ItemTemplate=LoadItemTemplate(body);
+        grid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
+        SizeIconPanel(grid, mode);
+        ScrollViewer.SetHorizontalScrollMode(grid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
+        ScrollViewer.SetHorizontalScrollBarVisibility(grid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
+        ScrollViewer.SetVerticalScrollMode(grid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
+        ScrollViewer.SetVerticalScrollBarVisibility(grid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
     }
-    private DataTemplate ContentRowTemplate() => LoadItemTemplate(
+    private DataTemplate ContentRowTemplate(bool showLocation = false) => LoadItemTemplate(
         "<Grid ColumnSpacing='16' Padding='8," + Spacing.ContentVerticalPadding +
         "'><Grid.ColumnDefinitions><ColumnDefinition Width='48'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
         "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' Opacity='{Binding IconOpacity, FallbackValue=1}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
         "<StackPanel Grid.Column='1'><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'/>" +
-        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></Grid>");
+        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/>" +
+        (showLocation
+            ? "<TextBlock Text='{Binding FolderLocation}' ToolTipService.ToolTip='{Binding FolderLocation}' TextTrimming='CharacterEllipsis' Opacity='0.7'/>"
+            : "<TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/>") + "</StackPanel></Grid>");
     private static DataTemplate LoadItemTemplate(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;

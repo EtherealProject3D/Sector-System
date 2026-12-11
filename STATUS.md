@@ -3,11 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 3 starts on the feature branch as 0.6.2-dev.1 with search filters and background result location. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 3 starts on the feature branch as 0.6.2-dev.2 with search filters, background result location, and a Search View menu. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
-## Search 2.0 — 0.6.2-dev.1
+## Search 2.0 — 0.6.2-dev.2
 
-Search supports file type, extension, and folder scope. The result location action opens the containing folder in a background tab and selects the result. Indexed search and broader filters remain planned.
+Search supports file type, extension, and folder scope. The result location action opens the containing folder in a background tab and selects the result. Search offers all eight layouts independently of the folder view, with a Location column in Details. Indexed search and broader filters remain planned.
 
 The user confirmed the hidden-item appearance fix in 0.6.1-dev.7. The fix is queued in CHANGELOG.md for the next main release. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 

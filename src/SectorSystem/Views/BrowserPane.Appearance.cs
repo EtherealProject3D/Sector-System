@@ -18,6 +18,9 @@ public sealed partial class BrowserPane
         ItemChrome.Track(IconGrid, () => roundedSelection);
         ItemChrome.Track(DriveGrid, () => roundedSelection);
         ItemChrome.Track(ClassicDriveList, () => roundedSelection);
+        ItemChrome.Track(SearchResultList, () => roundedSelection);
+        ItemChrome.Track(SearchResultGrid, () => roundedSelection);
+        SearchResultGrid.ContainerContentChanging += UpdateHiddenItemStatus;
         ItemsList.ContainerContentChanging += UpdateHiddenItemStatus;
         IconGrid.ContainerContentChanging += UpdateHiddenItemStatus;
         SearchResultList.ContainerContentChanging += UpdateHiddenItemStatus;
@@ -52,6 +55,8 @@ public sealed partial class BrowserPane
         ItemChrome.Refresh(IconGrid, roundedSelection);
         ItemChrome.Refresh(DriveGrid, roundedSelection);
         ItemChrome.Refresh(ClassicDriveList, roundedSelection);
+        ItemChrome.Refresh(SearchResultList, roundedSelection);
+        ItemChrome.Refresh(SearchResultGrid, roundedSelection);
     }
 
     internal async Task VerifyItemAppearanceAsync()
@@ -160,7 +165,7 @@ public sealed partial class BrowserPane
                     if (ViewModel.SearchResults.Count != 4)
                         throw new InvalidOperationException("Search did not return the four hidden-item fixtures.");
                     foreach (var entry in ViewModel.SearchResults)
-                        await VerifyHiddenItemAsync(SearchResultList, entry, $"{theme} search");
+                        await VerifyHiddenItemAsync(SearchResultsView, entry, $"{theme} search");
                 }
                 finally { ViewModel.ExitSearch(); }
             }

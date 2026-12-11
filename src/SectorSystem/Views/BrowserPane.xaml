@@ -17,6 +17,45 @@
               <TextBlock Grid.Column="3" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding SizeText}" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
             </local:DetailsGrid>
     </DataTemplate>
+    <DataTemplate x:Key="SearchDetailsHeader">
+      <Grid ColumnSpacing="8" Padding="8,4" HorizontalAlignment="Left">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="208"/>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="146"/>
+            <ColumnDefinition Width="120"/>
+            <ColumnDefinition Width="80"/>
+          </Grid.ColumnDefinitions>
+        <TextBlock Margin="28,0,0,0" Text="Name" FontWeight="SemiBold"/>
+        <TextBlock Grid.Column="1" Text="Location" FontWeight="SemiBold"/>
+        <TextBlock Grid.Column="2" Text="Date modified" FontWeight="SemiBold"/>
+        <TextBlock Grid.Column="3" Text="Type" FontWeight="SemiBold"/>
+        <TextBlock Grid.Column="4" Text="Size" TextAlignment="Right" FontWeight="SemiBold"/>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="SearchDetailsRow">
+      <Grid ColumnSpacing="8" Padding="8,2" HorizontalAlignment="Left">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="208"/>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="146"/>
+            <ColumnDefinition Width="120"/>
+            <ColumnDefinition Width="80"/>
+          </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}"
+                           Opacity="{Binding IconOpacity, FallbackValue=1}" FallbackGlyph="{Binding IconGlyph}"
+                           Width="20" Height="20" AutomationProperties.AccessibilityView="Raw"/>
+          <TextBlock Text="{Binding Name}" MaxWidth="180" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Name}"/>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding FolderLocation}" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding FolderLocation}"/>
+        <TextBlock Grid.Column="2" Text="{Binding ModifiedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="3" Text="{Binding Kind}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="4" Text="{Binding SizeText}" VerticalAlignment="Center" TextAlignment="Right"/>
+      </Grid>
+    </DataTemplate>
   </UserControl.Resources>
   <Grid Padding="8" RowSpacing="6" Background="{ThemeResource SectorBackgroundBrush}">
     <Grid.RowDefinitions>
@@ -115,6 +154,7 @@
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <TextBox x:Name="SearchBox" MinWidth="0" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
                PlaceholderText="Search folder and subfolders"
@@ -141,14 +181,15 @@
           </Flyout>
         </Button.Flyout>
       </Button>
-      <Button x:Name="SearchLocationButton" Grid.Column="3" Click="OpenSearchLocation_Click" IsEnabled="False"
+      <Button x:Name="SearchViewButton" Grid.Column="3" Content="View" AutomationProperties.Name="Search results view"/>
+      <Button x:Name="SearchLocationButton" Grid.Column="4" Click="OpenSearchLocation_Click" IsEnabled="False"
               AutomationProperties.Name="Open file location in background tab"
               ToolTipService.ToolTip="Open file location in a background tab (Ctrl+Enter)">
         <FontIcon Glyph="&#xE838;" FontSize="16"/>
       </Button>
-      <Button Grid.Column="4" Content="Stop" Click="StopSearch_Click" AutomationProperties.Name="Stop search"
+      <Button Grid.Column="5" Content="Stop" Click="StopSearch_Click" AutomationProperties.Name="Stop search"
               Visibility="{Binding IsSearchRunning, Converter={StaticResource BooleanVisibility}}"/>
-      <Button Grid.Column="5" Click="CloseSearch_Click" ToolTipService.ToolTip="Close search (Esc)"
+      <Button Grid.Column="6" Click="CloseSearch_Click" ToolTipService.ToolTip="Close search (Esc)"
               AutomationProperties.Name="Close search">
         <SymbolIcon Symbol="Cancel"/>
       </Button>
@@ -259,29 +300,21 @@
       </ListView.ItemTemplate>
     </ListView>
     <ListView x:Name="SearchResultList" Grid.Row="2" ItemsSource="{Binding SearchResults}"
-              Visibility="{Binding IsSearchOpen, Converter={StaticResource BooleanVisibility}}"
-              SelectionMode="Single" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Search results"
+              Visibility="Collapsed" Background="Transparent" SelectionMode="Single"
+              HorizontalContentAlignment="Stretch" AutomationProperties.Name="Search results"
+              ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto"
+              DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
+              PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown"/>
+    <GridView x:Name="SearchResultGrid" Grid.Row="2" ItemsSource="{Binding SearchResults}"
+              Visibility="Collapsed" SelectionMode="Single" AutomationProperties.Name="Search results"
               DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
               PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
-      <ListView.ItemTemplate>
-        <DataTemplate>
-          <Grid ColumnSpacing="10" Padding="4">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="24"/>
-              <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}" Opacity="{Binding IconOpacity, FallbackValue=1}"
-                             FallbackGlyph="{Binding IconGlyph}" Width="24" Height="24"
-                             AutomationProperties.AccessibilityView="Raw"/>
-            <StackPanel Grid.Column="1">
-              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Text="{Binding FullPath}" FontSize="12" TextTrimming="CharacterEllipsis"
-                         Opacity="0.7" ToolTipService.ToolTip="{Binding FullPath}"/>
-            </StackPanel>
-          </Grid>
-        </DataTemplate>
-      </ListView.ItemTemplate>
-    </ListView>
+      <GridView.ItemsPanel>
+        <ItemsPanelTemplate>
+          <ItemsWrapGrid Orientation="Horizontal"/>
+        </ItemsPanelTemplate>
+      </GridView.ItemsPanel>
+    </GridView>
     <Canvas x:Name="MarqueeLayer" Grid.Row="2" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
       <Border x:Name="MarqueeOutline" BorderThickness="1" BorderBrush="{ThemeResource SectorAccentBrush}" Visibility="Collapsed">
         <Border Background="{ThemeResource SectorAccentBrush}" Opacity="0.18"/>

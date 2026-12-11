@@ -803,3 +803,11 @@ Use Ctrl+F in a folder, enter a name, and use Filters to choose Files, Folders o
 The core suite covers name, type, extension, current-folder scope, filter retention on refresh, visibility, and cancellation. The rendered checks exercise the filter controls and verify the result selection after activating its background tab.
 
 The isolated local Windows x64 build of 0.6.2-dev.1 from the 1803185 working tree passed all 213 core checks, native launch, the rendered search and tab checks, the full preview suite, and clean close with window persistence.
+
+## Search result views — 0.6.2-dev.2
+
+Run a recursive search from a folder with a nested match, select it, and use View to switch among the eight layouts. The selected result, applied search, and Open file location action should remain available. Details should show the containing folder under Location. List should scroll horizontally. Close search and confirm that the pane still uses its original folder layout.
+
+The rendered smoke switches between all eight layouts, checks that the result and query survive, checks the containing-folder text and Location heading, and confirms that List uses horizontal scrolling with viewport-only realization.
+
+Local Windows x64 verification ran scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on 0.6.2-dev.2 from the 07c9472 working tree. All 213 core checks, native startup, hidden-item appearance, and the independent SearchViews check passed. The full preview suite passed in an earlier run of the same application changes. The existing intermittent right-pane focus assertion interrupted the later run after the search checks passed.

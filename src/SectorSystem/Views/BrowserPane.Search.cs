@@ -10,6 +10,63 @@ public sealed partial class BrowserPane
 {
     internal event Func<FileEntry, Task>? OpenSearchResultLocation;
     private FileEntry? pendingSearchReveal;
+    private ItemView searchView = ItemView.Details;
+    private ListViewBase SearchResultsView => ViewMetrics.IsGrid(searchView) ? SearchResultGrid : SearchResultList;
+
+    private void InitializeSearchViews()
+    {
+        var menu = new MenuFlyout();
+        menu.Opening += (_, _) => PopulateSearchViewChoices(menu.Items);
+        SearchViewButton.Flyout = menu;
+    }
+
+    private void PopulateSearchViewChoices(IList<MenuFlyoutItemBase> items)
+    {
+        items.Clear();
+        AddLayoutChoices(items, searchView, ChooseSearchView);
+    }
+
+    private void ChooseSearchView(ItemView view)
+    {
+        if (searchView == view) return;
+        var previousList = SearchResultsView;
+        var selected = previousList.SelectedItem;
+        searchView = view;
+        var currentList = SearchResultsView;
+        ApplySearchView();
+        if (previousList != currentList)
+        {
+            previousList.SelectedItem = null;
+            currentList.SelectedItem = selected;
+        }
+        if (selected is not null) currentList.ScrollIntoView(selected);
+        UpdateSearchLocationButton();
+    }
+
+    private void ApplySearchView()
+    {
+        if (ViewMetrics.IsGrid(searchView))
+            ApplyIconView(SearchResultGrid, searchView);
+        else
+        {
+            var details = searchView == ItemView.Details;
+            SearchResultList.ItemTemplate = details
+                ? (DataTemplate)Resources["SearchDetailsRow"]
+                : ContentRowTemplate(showLocation: true);
+            SearchResultList.HeaderTemplate = details ? (DataTemplate)Resources["SearchDetailsHeader"] : null;
+            SearchResultList.Header = details ? "Search result columns" : null;
+            SearchResultList.ItemContainerStyle = details ? detailsRowStyle : contentRowStyle;
+        }
+        UpdateSearchViewVisibility();
+    }
+
+    private void UpdateSearchViewVisibility()
+    {
+        var visible = ViewModel.IsSearchOpen;
+        var showGrid = ViewMetrics.IsGrid(searchView);
+        SearchResultList.Visibility = visible && !showGrid ? Visibility.Visible : Visibility.Collapsed;
+        SearchResultGrid.Visibility = visible && showGrid ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     internal void FocusSearch()
     {
@@ -23,6 +80,7 @@ public sealed partial class BrowserPane
     {
         SearchToolbar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         CommandToolbar.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
+        UpdateSearchViewVisibility();
         if (!visible)
         {
             SearchBox.Text = "";
@@ -57,19 +115,24 @@ public sealed partial class BrowserPane
 
     private void SearchKind_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (SearchExtension is null) return;
-        SearchExtension.IsEnabled = SearchKind.SelectedIndex != 2;
+        if (SearchExtension is null || sender is not ComboBox kind) return;
+        SearchExtension.IsEnabled = kind.SelectedIndex != 2;
         if (!SearchExtension.IsEnabled) SearchExtension.Text = "";
     }
 
-    private void SearchResults_SelectionChanged(object sender, SelectionChangedEventArgs args) =>
-        SearchLocationButton.IsEnabled = SearchResultList.SelectedItem is FileEntry;
+    private void SearchResults_SelectionChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (ReferenceEquals(sender, SearchResultsView)) UpdateSearchLocationButton();
+    }
+
+    private void UpdateSearchLocationButton() =>
+        SearchLocationButton.IsEnabled = SearchResultsView.SelectedItem is FileEntry;
 
     private async void OpenSearchLocation_Click(object sender, RoutedEventArgs args) =>
         await OpenSelectedSearchLocationAsync();
 
     private Task OpenSelectedSearchLocationAsync() =>
-        SearchResultList.SelectedItem is FileEntry entry
+        SearchResultsView.SelectedItem is FileEntry entry
             ? OpenSearchResultLocation?.Invoke(entry) ?? Task.CompletedTask
             : Task.CompletedTask;
 
@@ -129,6 +192,7 @@ public sealed partial class BrowserPane
     internal async Task VerifySearchAsync()
     {
         var original = ViewModel.Location;
+        var originalView = searchView;
         var fixture = Directory.CreateTempSubdirectory("Sector-Search-");
         var nested = fixture.CreateSubdirectory("Subfolder");
         var expected = Path.Combine(nested.FullName, "nested.txt");
@@ -136,11 +200,13 @@ public sealed partial class BrowserPane
         try
         {
             await ViewModel.NavigateAsync(fixture.FullName);
+            var folderView = ViewModel.View;
             FocusSearch();
             SearchBox.Text = "NeStEd";
             await RunSearchAsync();
             UpdateLayout();
 
+            ChooseSearchView(ItemView.Details);
             if (SearchToolbar.Visibility != Visibility.Visible || CommandToolbar.Visibility != Visibility.Collapsed ||
                 SearchResultList.Visibility != Visibility.Visible || SearchResultList.Items.Count != 1 ||
                 SearchResultList.Items[0] is not SectorSystem.Models.FileEntry result || result.FullPath != expected ||
@@ -156,9 +222,39 @@ public sealed partial class BrowserPane
             SearchSubfolders.IsChecked = true;
             await RunSearchAsync();
             UpdateLayout();
-            SearchResultList.SelectedItem = ViewModel.SearchResults.Single();
+            var results = ViewModel.SearchResults;
+            var selectedResult = results.Single();
+            SearchResultList.SelectedItem = selectedResult;
             if (!SearchLocationButton.IsEnabled || ViewModel.SearchResults[0].FullPath != expected)
                 throw new InvalidOperationException("The filtered result should offer its file-location action.");
+
+            var menu = new MenuFlyout();
+            PopulateSearchViewChoices(menu.Items);
+            if (SearchViewButton.Flyout is not MenuFlyout ||
+                menu.Items.Count != Enum.GetValues<ItemView>().Length ||
+                menu.Items.OfType<RadioMenuFlyoutItem>().Single(item => item.IsChecked).Text != "Details")
+                throw new InvalidOperationException("Search does not offer all folder layouts from its own View menu.");
+
+            foreach (var view in Enum.GetValues<ItemView>())
+            {
+                ChooseSearchView(view);
+                var list = SearchResultsView;
+                list.ScrollIntoView(ViewModel.SearchResults[0]);
+                await Task.Delay(80);
+                UpdateLayout();
+                if (list.Visibility != Visibility.Visible || list.ContainerFromIndex(0) is not FrameworkElement row ||
+                    !SearchLocationButton.IsEnabled || !ReferenceEquals(list.SelectedItem, selectedResult) ||
+                    !ReferenceEquals(ViewModel.SearchResults, results) || ViewModel.SearchQuery != "NeStEd" || ViewModel.View != folderView)
+                    throw new InvalidOperationException($"Search view {view} did not render and preserve the result and folder view.");
+                if (view == ItemView.List &&
+                    (SearchResultGrid.ItemsPanelRoot is not ItemsWrapGrid { Orientation: Orientation.Vertical, CacheLength: 0 } ||
+                     ScrollViewer.GetHorizontalScrollMode(SearchResultGrid) != ScrollMode.Auto))
+                    throw new InvalidOperationException("Search List did not use the horizontal, viewport-only layout.");
+                if (view == ItemView.Details &&
+                    (!Find<TextBlock>(list).Any(text => text.Text == "Location") ||
+                     !Find<TextBlock>(row).Any(text => text.Text == nested.FullName)))
+                    throw new InvalidOperationException("Search Details did not display the Location column and the containing folder.");
+            }
 
             var pending = ViewModel.SearchAsync("nested");
             if (ViewModel.IsSearchRunning)
@@ -172,13 +268,14 @@ public sealed partial class BrowserPane
             }
 
             await ViewModel.BackAsync();
-            if (SearchResultList.Visibility != Visibility.Collapsed || CommandToolbar.Visibility != Visibility.Visible ||
+            if (SearchResultsView.Visibility != Visibility.Collapsed || CommandToolbar.Visibility != Visibility.Visible ||
                 ViewModel.Location != fixture.FullName || ViewModel.Entries.Count != 1)
                 throw new InvalidOperationException("Back did not restore the folder after search.");
         }
         finally
         {
             await ViewModel.NavigateAsync(original);
+            ChooseSearchView(originalView);
             fixture.Delete(recursive: true);
         }
     }
