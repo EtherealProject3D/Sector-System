@@ -551,3 +551,9 @@ Clean application commit b580c25 passed all 260 core checks and the full rendere
 PR #6 merged the approved v0.6.3-dev.3 checkpoint at b580c25 into dev at 27ed837. The PR Windows check passed. The new feature branch, feature/pass-5-distribution-updates, starts at that dev merge. The public main branch points to 76eae92 and reports 0.5.8. [Integration PR](https://github.com/EtherealProject3D/Sector-System/pull/6) [Windows PR check](https://github.com/EtherealProject3D/Sector-System/actions/runs/48716781850)
 
 The first Pass 5 work is to reuse the verified x64 payload for the Windows installer, with About page updates, signing, and clean Windows testing in the same milestone. Start application changes at 0.6.4-dev.1. The branch kickoff retains 0.6.3-dev.3 as its application baseline. [Pass 5 scope](ROADMAP.md#phase-4-pass-5--distribution-and-updates)
+
+## 0.6.4-dev.1 — Per-user Windows installer
+
+The MSI installs the x64 portable payload into the current user's Programs folder, adds a Start menu shortcut and registers with Windows Installed apps. The installer and ZIP use identical app files. The installer leaves the shared profile settings folder in place. The trusted test baseline was the earlier 0.6.3-dev.3 portable payload packaged under a disposable MSI upgrade family.
+
+Clean application commit c34f85d passed local payload comparison, fresh install, upgrade, downgrade rejection, installed startup and uninstall checks. The native lifecycle preserved the existing settings checksum. The Windows packaging workflow builds and uploads both formats separately. [Installer verification](TESTING.md#windows-installer--064-dev1)

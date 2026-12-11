@@ -3,7 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 5 starts from the integration baseline at 27ed837 with Distribution and Updates scoped for 0.6.4. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 5 continues with the 0.6.4-dev.1 Windows installer on the feature branch. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Windows installer — 0.6.4-dev.1
+
+The per-user x64 MSI is built from the verified portable ZIP. Clean application commit c34f85d passed installed startup, upgrade from the Pass 4 payload, fresh candidate installation, downgrade rejection and uninstall. The existing profile settings checksum stayed the same. [Installer verification](TESTING.md#windows-installer--064-dev1) [Windows packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48718559178)
 
 ## Distribution and Updates — Pass 5 kickoff
 

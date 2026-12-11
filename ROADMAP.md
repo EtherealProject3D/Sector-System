@@ -147,6 +147,8 @@ The 0.6.4 milestone covers four related tasks.
 | SD-019 | Executable and installer code signing |
 | SD-022 | Clean Windows installation compatibility |
 
+0.6.4-dev.1 starts SD-017 with a per-user MSI generated from the verified portable ZIP. The installer and portable build share the same x64 payload and application identity.
+
 Start from the x64 payload and version metadata used by the verified portable ZIP. Build the installer and updater around the same application payload, with settings preservation and rollback for both installer and portable users. Cover install, upgrade, removal, restore, and fresh-download launch using the Windows release acceptance procedures. Track signing provider access and publisher verification alongside the packaging work. [Windows release acceptance](RELEASE_PACKAGING.md)
 
 ## Windows release signing

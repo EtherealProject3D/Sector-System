@@ -4,6 +4,12 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.4-dev.1 — Windows installer
+
+- Build a per-user Windows x64 MSI from the same verified application files as the portable ZIP.
+- Install Sector System into the current user's Programs folder and add a Start menu shortcut. Use Windows Installed apps to remove it.
+- Preserve settings across installation, upgrade and uninstall. Windows Installer replaces the previous registered version during upgrade and rejects downgrades.
+
 ## 0.6.3-dev.3 — Pass 4 file management and customization
 
 - Undo and redo Sector copies, moves, and recycled deletes from the folder command bar's More menu. History tracks the exact result, including keep-both names, for the current window session.
