@@ -4,6 +4,10 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.4-dev.4 — Windows update test target
+
+- Build a second Windows x64 MSI and ZIP from the same test-channel implementation to validate GitHub update and rollback.
+
 ## 0.6.4-dev.3 — Test prerelease updates
 
 - About Sector can opt in to verified GitHub test prereleases for an end-to-end update and rollback check. The default check still uses the stable release feed.
