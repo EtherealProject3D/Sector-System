@@ -31,6 +31,18 @@ public sealed partial class BrowserPane
     internal void RefreshOptions()
     {
         UpdateDriveLayout();
+        ApplyCommandVisibility();
+        var bindings = options.KeyboardShortcuts;
+        ToolTipService.SetToolTip(BackButton, BrowserShortcuts.Caption(bindings, "Back"));
+        ToolTipService.SetToolTip(ForwardButton, BrowserShortcuts.Caption(bindings, "Forward"));
+        ToolTipService.SetToolTip(ParentButton, BrowserShortcuts.Caption(bindings, "Parent"));
+        ToolTipService.SetToolTip(RefreshButton, BrowserShortcuts.Caption(bindings, "Refresh"));
+        ToolTipService.SetToolTip(EditAddressSpace, BrowserShortcuts.Caption(bindings, "Address"));
+        ToolTipService.SetToolTip(SearchToggle, BrowserShortcuts.Caption(bindings, "Search", "Search this folder"));
+        ToolTipService.SetToolTip(CreateFolderButton, BrowserShortcuts.Caption(bindings, "NewFolder"));
+        ToolTipService.SetToolTip(UndoTransferButton, BrowserShortcuts.Caption(bindings, "UndoTransfer"));
+        ToolTipService.SetToolTip(RedoTransferButton, BrowserShortcuts.Caption(bindings, "RedoTransfer"));
+        UpdateInspector();
         if (appliedDensity != options.Density)
         {
             appliedDensity = options.Density;

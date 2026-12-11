@@ -4,6 +4,13 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.3-dev.3 — Pass 4 file management and customization
+
+- Undo and redo Sector copies, moves, and recycled deletes from the folder command bar's More menu. History tracks the exact result, including keep-both names, for the current window session.
+- Show or hide primary folder commands in Settings > Command bar. Dynamic overflow continues to handle narrow panes.
+- Reassign, disable, or reset browser shortcuts in Settings > Keyboard shortcuts. Apply checks for duplicate and invalid bindings. Copy, move, and delete history commands can be assigned shortcuts there.
+- Toggle Preview pane and Details pane from View. Preview shows images and the first 8 KB of supported text files. Details shows the selected item's type, size, modified time, attributes, and path when available.
+
 ## 0.6.3-dev.2 — Batch rename undo and redo
 
 - Undo or redo a batch rename in the current folder from More, or use Ctrl+Z and Ctrl+Y with the file pane focused.

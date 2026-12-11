@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
     private readonly AppSettings settings;
     private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout, PaneDivider Divider)> paneViews = [];
     private readonly BatchRenameHistory batchRenameHistory = new();
+    private readonly TransferHistory transferHistory = new();
     private bool dialogOpen;
     private SettingsWindow? settingsWindow;
     private AppearanceSettings? appearancePreview;
@@ -53,12 +54,18 @@ public sealed partial class MainWindow : Window
         var previousView = settings.DefaultFolderView;
         var previousDensity = settings.Density;
         var previousVisibility = (settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
+        BrowserShortcuts.Validate(draft.Values.KeyboardShortcuts);
+        var previousShortcuts = settings.KeyboardShortcuts;
+        var previousCommands = settings.HiddenCommands;
         draft.Apply(settings, settingsService.Save);
+        bool shortcutsChanged = !ReferenceEquals(previousShortcuts, settings.KeyboardShortcuts);
+        if (shortcutsChanged) ApplyShortcuts();
         appearancePreview = null;
         ApplyAppearance();
         bool visibilityChanged = previousVisibility != (settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         if (!ReferenceEquals(previousFolders, settings.Folders) || visibilityChanged) RefreshSidebar();
-        if (previousDensity != settings.Density) RefreshBrowserOptions();
+        if (shortcutsChanged || previousDensity != settings.Density || !ReferenceEquals(previousCommands, settings.HiddenCommands))
+            RefreshBrowserOptions();
         bool defaultViewChanged = previousView != settings.DefaultFolderView;
         if (defaultViewChanged || visibilityChanged)
         {
@@ -170,29 +177,7 @@ public sealed partial class MainWindow : Window
         { Status.Text = "Application icon could not be loaded: " + ex.Message; }
         windowState = new(this, settings, SaveOnClose, message => Status.Text = message);
         startupStage?.Invoke("AppearanceAndPlacement");
-        AddShortcut((VirtualKey)0xBC, VirtualKeyModifiers.Control, () =>
-        {
-            if (settingsWindow is null) OpenSettings();
-            else settingsWindow.Activate();
-            return Task.CompletedTask;
-        });
-        AddShortcut(VirtualKey.T, VirtualKeyModifiers.Control, () => { AddTab(); return Task.CompletedTask; });
-        AddShortcut(VirtualKey.N, VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift, () =>
-        {
-            if (SelectedTab is not {} tab) return Task.CompletedTask;
-            var pair = paneViews[tab];
-            return (ReferenceEquals(tab.ActivePane, tab.Right) ? pair.Right : pair.Left).NewFolderAsync();
-        });
-        AddShortcut(VirtualKey.W, VirtualKeyModifiers.Control, () => { if (Tabs.SelectedItem is TabViewItem tab) CloseTab(tab); return Task.CompletedTask; });
-        AddShortcut(VirtualKey.Left, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.BackAsync() ?? Task.CompletedTask);
-        AddShortcut(VirtualKey.Right, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.ForwardAsync() ?? Task.CompletedTask);
-        AddShortcut(VirtualKey.Up, VirtualKeyModifiers.Menu, () => SelectedTab?.ActivePane.UpAsync() ?? Task.CompletedTask);
-        AddShortcut(VirtualKey.F5, VirtualKeyModifiers.None, () =>
-        {
-            PreviewService.Clear();
-            _ = RefreshDriveLabelsAsync();
-            return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask;
-        });
+        ApplyShortcuts();
         batchRenameHistory.Changed += () =>
         {
             foreach (var pair in paneViews.Values)
@@ -201,13 +186,14 @@ public sealed partial class MainWindow : Window
                 pair.Right.UpdateBatchRenameCommands();
             }
         };
-        AddShortcut(VirtualKey.L, VirtualKeyModifiers.Control, FocusActivePaneAddress);
-        AddShortcut(VirtualKey.F, VirtualKeyModifiers.Control, () =>
+        transferHistory.Changed += () =>
         {
-            if (SelectedTab is { } tab && paneViews.TryGetValue(tab, out var panes))
-                (ReferenceEquals(tab.ActivePane, tab.Right) ? panes.Right : panes.Left).FocusSearch();
-            return Task.CompletedTask;
-        });
+            foreach (var pair in paneViews.Values)
+            {
+                pair.Left.UpdateTransferHistoryCommands();
+                pair.Right.UpdateTransferHistoryCommands();
+            }
+        };
         Closed += (_, _) =>
         {
             browserClosing = true;
@@ -282,6 +268,32 @@ public sealed partial class MainWindow : Window
             await pane.VerifySearchAsync();
         }
         finally { Root.Children.Remove(pane); }
+    }
+
+    internal async Task VerifyPass4InspectorAsync(string image)
+    {
+        var fixture = Directory.CreateTempSubdirectory("SectorInspector-");
+        using var model = new PaneViewModel();
+        var pane = new BrowserPane(model)
+        {
+            Width = 330, Height = 280, HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        Root.Children.Add(pane);
+        try
+        {
+            var text = Path.Combine(fixture.FullName, "preview.txt");
+            var photo = Path.Combine(fixture.FullName, Path.GetFileName(image));
+            File.WriteAllText(text, "Sector text preview");
+            File.Copy(image, photo);
+            await model.NavigateAsync(fixture.FullName);
+            await pane.VerifyInspectorAsync(text, photo);
+        }
+        finally
+        {
+            Root.Children.Remove(pane);
+            fixture.Delete(recursive: true);
+        }
     }
 
     public async Task<bool> VerifyUiPolishAsync()
@@ -569,8 +581,55 @@ public sealed partial class MainWindow : Window
             // It contains only copies of the approved app asset and generated test text.
         }
     }
-    private void AddShortcut(VirtualKey key, VirtualKeyModifiers modifiers, Func<Task> action)
+    private void ApplyShortcuts()
     {
+        Root.KeyboardAccelerators.Clear();
+        if (LeftSidebar.FindName("SettingsButton") is Button button)
+            ToolTipService.SetToolTip(button, BrowserShortcuts.Caption(settings.KeyboardShortcuts, "Settings"));
+        AddShortcut("Settings", () =>
+        {
+            if (settingsWindow is null) OpenSettings();
+            else settingsWindow.Activate();
+            return Task.CompletedTask;
+        });
+        AddShortcut("NewTab", () => { AddTab(); return Task.CompletedTask; });
+        AddShortcut("NewFolder", () =>
+        {
+            if (SelectedTab is not {} tab) return Task.CompletedTask;
+            var pair = paneViews[tab];
+            return (ReferenceEquals(tab.ActivePane, tab.Right) ? pair.Right : pair.Left).NewFolderAsync();
+        });
+        AddShortcut("CloseTab", () => { if (Tabs.SelectedItem is TabViewItem tab) CloseTab(tab); return Task.CompletedTask; });
+        AddShortcut("Back", () => SelectedTab?.ActivePane.BackAsync() ?? Task.CompletedTask);
+        AddShortcut("Forward", () => SelectedTab?.ActivePane.ForwardAsync() ?? Task.CompletedTask);
+        AddShortcut("Parent", () => SelectedTab?.ActivePane.UpAsync() ?? Task.CompletedTask);
+        AddShortcut("Refresh", () =>
+        {
+            PreviewService.Clear();
+            _ = RefreshDriveLabelsAsync();
+            return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask;
+        });
+        AddShortcut("UndoTransfer", () => ReplayActiveTransferAsync(true));
+        AddShortcut("RedoTransfer", () => ReplayActiveTransferAsync(false));
+        AddShortcut("Address", FocusActivePaneAddress);
+        AddShortcut("Search", () =>
+        {
+            if (SelectedTab is { } tab && paneViews.TryGetValue(tab, out var panes))
+                (ReferenceEquals(tab.ActivePane, tab.Right) ? panes.Right : panes.Left).FocusSearch();
+            return Task.CompletedTask;
+        });
+    }
+
+    private Task ReplayActiveTransferAsync(bool undo)
+    {
+        if (SelectedTab is not { } tab || !paneViews.TryGetValue(tab, out var panes)) return Task.CompletedTask;
+        return (ReferenceEquals(tab.ActivePane, tab.Right) ? panes.Right : panes.Left).ReplayTransferAsync(undo);
+    }
+
+    private void AddShortcut(string id, Func<Task> action)
+    {
+        if (BrowserShortcuts.Resolve(settings.KeyboardShortcuts, id) is not { } binding) return;
+        var (key, modifiers) = binding;
         var shortcut = new KeyboardAccelerator { Key = key, Modifiers = modifiers };
         shortcut.Invoked += async (_, args) =>
         {
@@ -826,12 +885,14 @@ public sealed partial class MainWindow : Window
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var left = new BrowserPane(model.Left, owner, view=>RememberView(model.Left,view), active => dialogOpen = active)
         {
-            RenameHistory = batchRenameHistory
+            RenameHistory = batchRenameHistory,
+            Transfers = transferHistory
         };
         startupStage?.Invoke("LeftPaneXaml");
         var right = new BrowserPane(model.Right, owner, view=>RememberView(model.Right,view), active => dialogOpen = active)
         {
-            RenameHistory = batchRenameHistory
+            RenameHistory = batchRenameHistory,
+            Transfers = transferHistory
         };
         startupStage?.Invoke("RightPaneXaml");
         foreach (var browser in new[] {left, right})
@@ -1034,7 +1095,10 @@ public sealed partial class MainWindow : Window
     private async void Sidebar_Drop(object sender, DragEventArgs args)
     {
         args.Handled=true;var deferral=args.GetDeferral();
-        try{var destination=SidebarLocation(args.OriginalSource)?.Path;if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args,destination,WinRT.Interop.WindowNative.GetWindowHandle(this),active=>dialogOpen=active))RefreshOpenPanes();}
+        try{var destination=SidebarLocation(args.OriginalSource)?.Path;if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args, destination, WinRT.Interop.WindowNative.GetWindowHandle(this),
+            active => dialogOpen = active, (outcome, move, expected) =>
+                SetStatus(BrowserPane.TransferStatus(outcome, move ? "Move" : "Copy",
+                    transferHistory.Record(destination, outcome, expected)))))RefreshOpenPanes();}
         catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){Status.Text="Transfer could not finish: "+ex.Message;}
         finally{deferral.Complete();}
     }

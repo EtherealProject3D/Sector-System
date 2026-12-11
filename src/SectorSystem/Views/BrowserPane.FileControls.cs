@@ -127,6 +127,7 @@ public sealed partial class BrowserPane
             try { PasteButton.IsEnabled = Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
             catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
         }
+        UpdateInspector();
         SummaryChanged?.Invoke();
     }
 
@@ -137,6 +138,7 @@ public sealed partial class BrowserPane
         CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
         RenameButton.IsEnabled = PropertiesButton.IsEnabled = ready && count > 0;
         UpdateBatchRenameCommands();
+        UpdateTransferHistoryCommands();
         UpdateOtherPaneCommands();
     }
 
@@ -450,13 +452,15 @@ public sealed partial class BrowserPane
             if (paths.Any(string.IsNullOrEmpty)) throw new ArgumentException("Choose filesystem items to paste.");
             bool move = data.RequestedOperation == DataPackageOperation.Move;
             var plan = await Task.Run(() => TransferService.Prepare(paths, destination, move));
-            bool completed = TransferService.Execute(plan, owner);
+            var outcome = TransferService.ExecuteTracked(plan, owner);
+            bool tracked = Transfers.Record(destination, outcome, plan.Sources.Length);
+            bool completed = outcome.Completed;
             if (completed && move && cutFormat is { } format && data.Contains(format))
             {
                 if (Clipboard.GetContent().Contains(format)) Clipboard.Clear();
                 cutFormat = null;
             }
-            return completed ? (move ? "Move complete" : "Copy complete") : "Paste stopped";
+            return TransferStatus(outcome, move ? "Move" : "Copy", tracked);
         });
     }
 
@@ -476,7 +480,14 @@ public sealed partial class BrowserPane
         try { answer = await dialog.ShowAsync(); }
         finally { modal?.Invoke(false); }
         if (answer == ContentDialogResult.Primary)
-            await RunFileCommand(() => Task.FromResult(TransferService.Delete(paths, owner) ? "Delete complete" : "Delete stopped"));
+        {
+            var folder = ViewModel.Location;
+            await RunFileCommand(() =>
+            {
+                var outcome = TransferService.DeleteTracked(paths, owner);
+                return Task.FromResult(TransferStatus(outcome, "Delete", Transfers.Record(folder, outcome, paths.Length)));
+            });
+        }
     }
 
     private async void Rename_Click(object sender, RoutedEventArgs e) => await RenameSelectionAsync(Selection);
@@ -682,6 +693,12 @@ public sealed partial class BrowserPane
             spacing.Items.Add(item);
         }
         items.Add(spacing);
+        var preview = new ToggleMenuFlyoutItem { Text = "Preview pane", IsChecked = options.ShowPreviewPane };
+        preview.Click += (_, _) => { options.ShowPreviewPane = preview.IsChecked; OptionsChanged?.Invoke(); };
+        var details = new ToggleMenuFlyoutItem { Text = "Details pane", IsChecked = options.ShowMetadataPane };
+        details.Click += (_, _) => { options.ShowMetadataPane = details.IsChecked; OptionsChanged?.Invoke(); };
+        items.Add(preview);
+        items.Add(details);
     }
 
     private void PopulateSortChoices(IList<MenuFlyoutItemBase> items)

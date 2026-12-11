@@ -926,12 +926,13 @@ try
     Check(overlapBlocked,"overlapping source selections are rejected before transfer");
     if(OperatingSystem.IsWindows())
     {
-        Task<bool> ExecuteSta(TransferPlan plan)
+        Task<T> OnSta<T>(Func<T> action)
         {
-            var completion=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var thread=new Thread(()=>{try{completion.SetResult(TransferService.Execute(plan,quiet:true));}catch(Exception ex){completion.SetException(ex);}}){IsBackground=true};
+            var completion=new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread=new Thread(()=>{try{completion.SetResult(action());}catch(Exception ex){completion.SetException(ex);}}){IsBackground=true};
             thread.SetApartmentState(ApartmentState.STA);thread.Start();return completion.Task;
         }
+        Task<bool> ExecuteSta(TransferPlan plan) => OnSta(() => TransferService.Execute(plan, quiet: true));
         var copied=await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,false));
         Check(copied&&File.ReadAllText(Path.Combine(transferDest,"code.txt"))=="uncommitted source"&&File.Exists(transferFile),"native drag copy preserves source and destination bytes");
         File.WriteAllText(transferFile,"incoming version");
@@ -942,12 +943,79 @@ try
         Check(File.ReadAllText(Path.Combine(transferDest,"repository",".git","config"))=="owned git fixture", "native folder copy preserves Git metadata");
         var move=await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,true));
         Check(move&&!File.Exists(transferFile)&&Directory.GetFiles(transferDest).Count(path=>File.ReadAllText(path)=="incoming version")==2,"native drag move preserves incoming data and keeps conflicting destination");
+        await OnSta(() =>
+        {
+            var history = new TransferHistory();
+            var originatingFolder = Directory.CreateDirectory(Path.Combine(root, "history-source")).FullName;
+            var destination = Directory.CreateDirectory(Path.Combine(root, "history-destination")).FullName;
+            var source = Path.Combine(originatingFolder, "sample.txt");
+            var occupied = Path.Combine(destination, "sample.txt");
+            File.WriteAllText(source, "incoming");
+            File.WriteAllText(occupied, "existing");
+            var copy = TransferService.ExecuteTracked(TransferService.Prepare([source], destination, false), 0, quiet: true);
+            var copiedPath = copy.Changes.Single().Destination!;
+            Check(history.Record(destination, copy, 1) && copiedPath != occupied, "copy history captures the actual keep-both path");
+            string Replay(string folder, bool undo) => history.Replay(folder, undo, 0, quiet: true);
+            Check(Replay(destination, true).StartsWith("Undid") && !File.Exists(copiedPath) &&
+                File.ReadAllText(occupied) == "existing" && File.ReadAllText(source) == "incoming",
+                "copy undo recycles only the verified copy");
+            File.WriteAllText(copiedPath, "new occupant");
+            Check(Replay(destination, false).StartsWith("Redo stopped after 0") &&
+                File.ReadAllText(copiedPath) == "new occupant" && history.CanReplay(destination, false),
+                "copy redo refuses an occupied target and stays retryable");
+            File.Delete(copiedPath);
+            Check(Replay(destination, false).StartsWith("Redid") && File.ReadAllText(copiedPath) == "incoming",
+                "copy redo restores the exact copy");
+            File.Delete(occupied);
+            var dir = Directory.CreateDirectory(Path.Combine(originatingFolder, "test-folder"));
+            File.WriteAllText(Path.Combine(dir.FullName, "child.txt"), "child");
+            var moving = TransferService.ExecuteTracked(TransferService.Prepare([source, dir.FullName], destination, true), 0, quiet: true);
+            Check(history.Record(originatingFolder, moving, 2) && !File.Exists(source) && !Directory.Exists(dir.FullName),
+                "move history records the file and top-level folder");
+            File.WriteAllText(source, "blocked");
+            Check(Replay(originatingFolder, true).StartsWith("Undo stopped after 0") &&
+                File.ReadAllText(source) == "blocked" && Directory.Exists(Path.Combine(destination, dir.Name)),
+                "move undo checks all destinations before changing a batch");
+            File.Delete(source);
+            Check(Replay(originatingFolder, true).StartsWith("Undid") && File.ReadAllText(source) == "incoming" &&
+                File.ReadAllText(Path.Combine(dir.FullName, "child.txt")) == "child",
+                "move undo restores files and nested directory contents");
+            Check(Replay(originatingFolder, false).StartsWith("Redid") && !File.Exists(source) && !Directory.Exists(dir.FullName),
+                "move redo reapplies the batch");
+            var toDelete = Path.Combine(destination, "test-folder");
+            var removed = TransferService.DeleteTracked([toDelete], 0, quiet: true);
+            Check(history.Record(destination, removed, 1) && !Directory.Exists(toDelete),
+                "delete history captures a native Recycle Bin entry");
+            Directory.CreateDirectory(toDelete);
+            Check(Replay(destination, true).StartsWith("Undo stopped after 0") && !Directory.EnumerateFileSystemEntries(toDelete).Any(),
+                "delete undo refuses to merge into a new folder");
+            Directory.Delete(toDelete);
+            var restored = Replay(destination, true);
+            Check(restored.StartsWith("Undid") && File.ReadAllText(Path.Combine(toDelete, "child.txt")) == "child",
+                "delete undo restores the original folder from Recycle Bin (" + restored + ")");
+            Check(Replay(destination, false).StartsWith("Redid") && !Directory.Exists(toDelete),
+                "delete redo returns the restored folder to the Recycle Bin");
+            Check(Replay(destination, true).StartsWith("Undid") && Directory.Exists(toDelete),
+                "delete can be undone again after redo");
+            return true;
+        });
     }
     var viewPath=Path.Combine(root,"folder-views.json");var viewService=new SettingsService(viewPath);var viewSettings=new AppSettings();
     Check(viewSettings.ViewFor(root)==ItemView.MediumIcons,"unconfigured folders default to Medium icons");
     var images=Path.Combine(root,"images");var files=Path.Combine(root,"files");
     viewService.SaveFolderView(viewSettings,images,ItemView.LargeIcons);viewService.SaveFolderView(viewSettings,files,ItemView.Details);
+    var draftCommands = new SettingsDraft(viewSettings);
+    draftCommands.Values.HiddenCommands = ["Paste"];
+    draftCommands.Values.KeyboardShortcuts["Refresh"] = "F6";
+    Check(viewSettings.HiddenCommands.Length == 0 && viewSettings.KeyboardShortcuts.Count == 0,
+        "command and shortcut changes remain staged before Apply");
+    draftCommands.Apply(viewSettings, viewService.Save);
+    viewSettings.ShowPreviewPane = true;
+    viewSettings.ShowMetadataPane = true;
+    viewService.Save(viewSettings);
     var reopenedViews=viewService.Load();
+    Check(reopenedViews.HiddenCommands.SequenceEqual(["Paste"]) && reopenedViews.KeyboardShortcuts["Refresh"] == "F6" &&
+        reopenedViews.ShowPreviewPane && reopenedViews.ShowMetadataPane, "Pass 4 preferences survive restart");
     Check(reopenedViews.ViewFor(images)==ItemView.LargeIcons&&reopenedViews.ViewFor(files)==ItemView.Details,"different folder preferences survive restart");
     Check(reopenedViews.ViewFor(images.ToUpperInvariant()+Path.DirectorySeparatorChar)==ItemView.LargeIcons,"folder preference lookup ignores case and trailing separators");
     viewService.SaveDefaultFolderView(reopenedViews,ItemView.List);reopenedViews=viewService.Load();

@@ -67,6 +67,7 @@ public sealed partial class BrowserPane
         var showGrid = ViewMetrics.IsGrid(searchView);
         SearchResultList.Visibility = visible && !showGrid ? Visibility.Visible : Visibility.Collapsed;
         SearchResultGrid.Visibility = visible && showGrid ? Visibility.Visible : Visibility.Collapsed;
+        UpdateInspector();
     }
 
     internal void FocusSearch()
@@ -184,7 +185,9 @@ public sealed partial class BrowserPane
 
     private void SearchResults_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (ReferenceEquals(sender, SearchResultsView)) UpdateSearchLocationButton();
+        if (!ReferenceEquals(sender, SearchResultsView)) return;
+        UpdateSearchLocationButton();
+        UpdateInspector();
     }
 
     private void UpdateSearchLocationButton() =>

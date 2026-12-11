@@ -3,9 +3,15 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 4 continues on the feature branch as 0.6.3-dev.2 with undo and redo for batch renames. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 4 implementation is consolidated in 0.6.3-dev.3 on the feature branch. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
-## Advanced file management — 0.6.3-dev.2
+## Pass 4 consolidated development build — 0.6.3-dev.3
+
+More offers session undo and redo for Sector copies, moves and recycled deletes. Settings provides command visibility and configurable browser shortcuts. View toggles optional Preview and Details panes for selected folder items and search results. The existing batch rename history remains available under its own commands. [Verification and acceptance](TESTING.md#pass-4-consolidated-development-build--063-dev3)
+
+Local Windows x64 build, startup, all 260 core checks, and the new rendered Pass 4 checks passed. The later UI polish smoke hit the existing intermittent right-pane focus assertion.
+
+## Batch rename baseline — 0.6.3-dev.2
 
 Multi-item Rename previews each proposed name and blocks invalid, duplicate or occupied destinations. Properties opens the Windows Shell sheet from More. Batch rename history is scoped to the folder and window session, and replay checks names and item identity before applying.
 

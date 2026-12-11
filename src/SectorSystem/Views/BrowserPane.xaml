@@ -69,13 +69,17 @@
       </Grid>
     </DataTemplate>
   </UserControl.Resources>
-  <Grid Padding="8" RowSpacing="6" Background="{ThemeResource SectorBackgroundBrush}">
+  <Grid x:Name="PaneLayout" Padding="8" RowSpacing="6" Background="{ThemeResource SectorBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <Border x:Name="NavigationToolbar" MinHeight="42" BorderBrush="{ThemeResource SectorBorderBrush}"
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+    <Border Grid.ColumnSpan="2" x:Name="NavigationToolbar" MinHeight="42" BorderBrush="{ThemeResource SectorBorderBrush}"
             BorderThickness="0,0,0,1" Padding="0,0,0,6">
       <Grid ColumnSpacing="6" VerticalAlignment="Center">
         <Grid.ColumnDefinitions>
@@ -84,16 +88,16 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel x:Name="NavigationButtons" Orientation="Horizontal" Spacing="2">
-          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoBack}" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
+          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoBack}" x:Name="BackButton" Click="Back_Click" ToolTipService.ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
             <SymbolIcon Symbol="Back" />
           </Button>
-          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoForward}" Click="Forward_Click" ToolTipService.ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
+          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoForward}" x:Name="ForwardButton" Click="Forward_Click" ToolTipService.ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
             <SymbolIcon Symbol="Forward" />
           </Button>
-          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoUp}" Click="Up_Click" ToolTipService.ToolTip="Parent folder (Alt+Up)" AutomationProperties.Name="Parent folder">
+          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanGoUp}" x:Name="ParentButton" Click="Up_Click" ToolTipService.ToolTip="Parent folder (Alt+Up)" AutomationProperties.Name="Parent folder">
             <SymbolIcon Symbol="Up" />
           </Button>
-          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanRefresh}" Click="Refresh_Click" ToolTipService.ToolTip="Refresh (F5)" AutomationProperties.Name="Refresh">
+          <Button Width="32" Height="32" Padding="6" Background="Transparent" BorderThickness="0" IsEnabled="{Binding CanRefresh}" x:Name="RefreshButton" Click="Refresh_Click" ToolTipService.ToolTip="Refresh (F5)" AutomationProperties.Name="Refresh">
             <SymbolIcon Symbol="Refresh" />
           </Button>
         </StackPanel>
@@ -126,21 +130,21 @@
     <Border x:Name="ActivePaneAccent" Width="44" Height="3" CornerRadius="1"
             HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="Collapsed"
             IsHitTestVisible="False" Background="{ThemeResource SectorAccentBrush}" />
-    <Grid x:Name="CommandToolbar" Grid.Row="1" MinHeight="40">
+    <Grid Grid.ColumnSpan="2" x:Name="CommandToolbar" Grid.Row="1" MinHeight="40">
       <local:FolderCommandBar x:Name="FileCommands" HorizontalAlignment="Stretch" Background="Transparent"
                   IsDynamicOverflowEnabled="True"
                   Visibility="{Binding IsFileSystem, Converter={StaticResource BooleanVisibility}}" OverflowButtonVisibility="Auto" DefaultLabelPosition="Right"
                   AutomationProperties.Name="Folder commands">
         <AppBarButton x:Name="CreateFolderButton" Icon="Add" Label="New folder"
                       Click="NewFolder_Click" IsEnabled="{Binding CanRefresh}"/>
-        <AppBarSeparator DynamicOverflowOrder="3"/>
+        <AppBarSeparator x:Name="ClipboardSeparator" DynamicOverflowOrder="3"/>
         <AppBarButton x:Name="CutButton" Icon="Cut" Label="Cut" LabelPosition="Collapsed" Click="Cut_Click" DynamicOverflowOrder="3"/>
         <AppBarButton x:Name="CopyButton" Icon="Copy" Label="Copy" LabelPosition="Collapsed" Click="Copy_Click" DynamicOverflowOrder="3"/>
         <AppBarButton x:Name="PasteButton" Icon="Paste" Label="Paste" LabelPosition="Collapsed" Click="Paste_Click" DynamicOverflowOrder="3"/>
-        <AppBarSeparator DynamicOverflowOrder="2"/>
+        <AppBarSeparator x:Name="EditSeparator" DynamicOverflowOrder="2"/>
         <AppBarButton x:Name="RenameButton" Icon="Rename" Label="Rename" LabelPosition="Collapsed" Click="Rename_Click" DynamicOverflowOrder="2"/>
         <AppBarButton x:Name="DeleteButton" Icon="Delete" Label="Delete" LabelPosition="Collapsed" Click="Delete_Click" DynamicOverflowOrder="2"/>
-        <AppBarSeparator DynamicOverflowOrder="1"/>
+        <AppBarSeparator x:Name="ViewSeparator" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="ViewButton" Icon="View" Label="View" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="OtherPaneButton" Icon="Switch" Label="Other pane" Visibility="Collapsed" DynamicOverflowOrder="1">
@@ -156,6 +160,10 @@
                         Click="UndoBatchRename_Click" ToolTipService.ToolTip="Undo batch rename (Ctrl+Z)"/>
           <AppBarButton x:Name="RedoBatchRenameButton" Icon="Redo" Label="Redo batch rename"
                         Click="RedoBatchRename_Click" ToolTipService.ToolTip="Redo batch rename (Ctrl+Y)"/>
+          <AppBarButton x:Name="UndoTransferButton" Icon="Undo" Label="Undo copy, move, or delete"
+                        Click="UndoTransfer_Click"/>
+          <AppBarButton x:Name="RedoTransferButton" Icon="Redo" Label="Redo copy, move, or delete"
+                        Click="RedoTransfer_Click"/>
           <AppBarButton x:Name="PropertiesButton" Icon="Document" Label="Properties"
                         Click="Properties_Click"/>
         </local:FolderCommandBar.SecondaryCommands>
@@ -166,7 +174,7 @@
         <AppBarButton x:Name="DriveViewButton" Icon="View" Label="View" />
       </CommandBar>
     </Grid>
-    <Grid x:Name="SearchToolbar" Grid.Row="1" ColumnSpacing="4" Visibility="Collapsed" VerticalAlignment="Center">
+    <Grid Grid.ColumnSpan="2" x:Name="SearchToolbar" Grid.Row="1" ColumnSpacing="4" Visibility="Collapsed" VerticalAlignment="Center">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="Auto"/>
@@ -373,6 +381,24 @@
         </ItemsPanelTemplate>
       </GridView.ItemsPanel>
     </GridView>
+    <Border x:Name="Inspector" Grid.Row="2" Grid.Column="1" Visibility="Collapsed" Margin="6,0,0,0"
+            BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="1,0,0,0"
+            AutomationProperties.Name="Selection inspector">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Padding="10,6,6,8" Spacing="8">
+          <StackPanel x:Name="PreviewSection" Spacing="6">
+            <TextBlock Text="Preview" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+            <Image x:Name="InspectorImage" MaxHeight="220" Stretch="Uniform" Visibility="Collapsed"
+                   AutomationProperties.Name="Selected file preview"/>
+            <TextBlock x:Name="InspectorPreview" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+          </StackPanel>
+          <StackPanel x:Name="MetadataSection" Spacing="6">
+            <TextBlock Text="Details" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+            <TextBlock x:Name="InspectorDetails" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
     <Canvas x:Name="MarqueeLayer" Grid.Row="2" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
       <Border x:Name="MarqueeOutline" BorderThickness="1" BorderBrush="{ThemeResource SectorAccentBrush}" Visibility="Collapsed">
         <Border Background="{ThemeResource SectorAccentBrush}" Opacity="0.18"/>

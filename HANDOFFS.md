@@ -535,3 +535,11 @@ Clean application commit 1ed20c7 passed all 235 core checks and the complete Win
 Continue Phase 4 Pass 4 on the feature branch. Undo and redo cover batch rename in the current folder and window session. Windows file identity protects against a same-name replacement, and preflight blocks occupied destinations before replay. The initial batch keeps its existing stop-on-error behavior and records the completed portion for undo.
 
 The clean candidate passed the interactive undo, redo and collision checks. Clean application commit 0895754 passed all 245 core checks and the full Windows desktop smoke in CI. The portable ZIP launched from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459198) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459074)
+
+## Pass 4 consolidated development build — 0.6.3-dev.3
+
+The feature branch consolidates the rest of Pass 4. TransferService records the actual Shell results for clipboard paste, pane transfers, drag and drop, and recycle. More offers copy, move and delete undo and redo for the current window session. Open the destination folder for clipboard or drop history. Open the initiating folder for direct other-pane transfers and deletes. Batch rename keeps its existing commands and bindings.
+
+Settings > Command bar controls primary command visibility. Settings > Keyboard shortcuts controls browser bindings, including optional transfer history bindings. View toggles the side inspector's Preview and Details sections. Photos use the existing preview pipeline. Text uses a bounded read and the option skips unavailable items.
+
+Use the current application commit and the tests below for the eventual Pass 4 checkpoint review. The approved rollback tag is v0.6.2-dev.4. [Pass 4 verification](TESTING.md#pass-4-consolidated-development-build--063-dev3)

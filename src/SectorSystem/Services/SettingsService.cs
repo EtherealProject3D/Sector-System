@@ -35,6 +35,10 @@ public sealed class AppSettings
 
     public SidebarLayout LeftSidebar { get; set; } = new();
     public SidebarLayout RightSidebar { get; set; } = new();
+    public string[] HiddenCommands { get; set; } = [];
+    public Dictionary<string, string> KeyboardShortcuts { get; set; } = new();
+    public bool ShowPreviewPane { get; set; }
+    public bool ShowMetadataPane { get; set; }
     public bool ShowHiddenItems { get; set; }
     public bool ShowProtectedSystemItems { get; set; }
     public InterfaceDensity Density { get; set; } = InterfaceDensity.Standard;
@@ -74,6 +78,8 @@ public sealed class SettingsService
             var settings = document.Deserialize<AppSettings>()
                 ?? throw new JsonException("Settings document is null.");
             var repaired = settings.LeftSidebar is null || settings.RightSidebar is null;
+            if (settings.HiddenCommands is null) { settings.HiddenCommands = []; repaired = true; }
+            if (settings.KeyboardShortcuts is null) { settings.KeyboardShortcuts = new(); repaired = true; }
             if (!document.RootElement.TryGetProperty(nameof(AppSettings.Density), out _) &&
                 document.RootElement.TryGetProperty("CompactSpacing", out var legacySpacing) &&
                 legacySpacing.ValueKind == JsonValueKind.True)
@@ -217,6 +223,8 @@ public sealed class SettingsDraft
         baseline.Folders = current.Folders.Select(folder => folder.Clone()).ToList();
         Values = new AppSettings
         {
+            HiddenCommands = current.HiddenCommands?.ToArray() ?? [],
+            KeyboardShortcuts = new(current.KeyboardShortcuts ?? new()),
             Startup = current.Startup,
             StartupFolder = current.StartupFolder,
             RememberWindow = current.RememberWindow,
@@ -261,6 +269,8 @@ public sealed class SettingsDraft
             if (!Enum.IsDefined(Values.DefaultFolderView)) throw new ArgumentException("Choose a supported folder view.");
             candidate.DefaultFolderView = Values.DefaultFolderView;
         }
+        if (!Same(Values.HiddenCommands, baseline.HiddenCommands)) candidate.HiddenCommands = Values.HiddenCommands;
+        if (!Same(Values.KeyboardShortcuts, baseline.KeyboardShortcuts)) candidate.KeyboardShortcuts = Values.KeyboardShortcuts;
         if (!Same(Values.Appearance, baseline.Appearance)) candidate.Appearance = Values.Appearance.Normalize();
         if (!Same<IEnumerable<KnownFolder>>(Sidebar.Items, baseline.Folders)) candidate.Folders = Sidebar.Export();
 
@@ -276,6 +286,8 @@ public sealed class SettingsDraft
         current.DefaultFolderView = candidate.DefaultFolderView;
         current.Appearance = candidate.Appearance;
         current.Folders = candidate.Folders;
+        current.HiddenCommands = candidate.HiddenCommands;
+        current.KeyboardShortcuts = candidate.KeyboardShortcuts;
     }
 
     private static bool Same<T>(T left, T right) =>

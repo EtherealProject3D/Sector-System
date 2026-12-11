@@ -31,6 +31,7 @@ public sealed partial class BrowserPane : UserControl
         foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList, SearchResultGrid })
             list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Items_PointerPressed), true);
         InitializeItemAppearance();
+        PaneLayout.SizeChanged += (_, _) => SizeInspector();
         RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
         SearchResultGrid.LayoutUpdated += (_, _) =>
@@ -235,7 +236,8 @@ public sealed partial class BrowserPane : UserControl
     private async void Items_Drop(object sender,DragEventArgs args)
     {
         args.Handled=true;var deferral=args.GetDeferral();
-        try{var destination=DragDropSupport.Folder(args.OriginalSource)??ViewModel.Location;if(destination==FileSystemBrowser.ThisPc)return;await DragDropSupport.Drop(args,destination,owner,modal);if(FilesTransferred is not null)FilesTransferred.Invoke();else await ViewModel.RefreshAsync();}
+        try{var destination=DragDropSupport.Folder(args.OriginalSource)??ViewModel.Location;if(destination==FileSystemBrowser.ThisPc)return;await DragDropSupport.Drop(args, destination, owner, modal, (outcome, move, expected) =>
+            FileCommandStatus(TransferStatus(outcome, move ? "Move" : "Copy", Transfers.Record(destination, outcome, expected))));if(FilesTransferred is not null)FilesTransferred.Invoke();else await ViewModel.RefreshAsync();}
         catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
         finally{deferral.Complete();}
     }

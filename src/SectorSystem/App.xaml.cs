@@ -43,6 +43,7 @@ public partial class App : Application
     {
         bool hiddenItems = false;
         bool searchViews = false;
+        bool pass4Inspector = false;
         try
         {
             var assetDirectory = Path.Combine(AppContext.BaseDirectory, "Assets");
@@ -58,17 +59,19 @@ public partial class App : Application
             hiddenItems = true;
             await main.VerifySearchViewsAsync();
             searchViews = true;
+            await main.VerifyPass4InspectorAsync(asset);
+            pass4Inspector = true;
             var json = System.Text.Json.JsonSerializer.Serialize(new
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
                 BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress,
                 NavigationSymbols=main.VerifyNavigationSymbols(), DriveBars=driveBars, BarHeights=heights, DragData=dragData, UiPolish=await main.VerifyUiPolishAsync(),
-                HiddenItems = hiddenItems, SearchViews = searchViews, SettingsWindow = await main.VerifySettingsWindowAsync(),
+                HiddenItems = hiddenItems, SearchViews = searchViews, Pass4Inspector = pass4Inspector, SettingsWindow = await main.VerifySettingsWindowAsync(),
                 TitleBar = await main.VerifyTitleBarAsync()
             });
             File.WriteAllText(report + ".tmp", json);
             File.Move(report + ".tmp", report, true);
         }
-        catch (Exception ex) { File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { HiddenItems = hiddenItems, SearchViews = searchViews, Error = ex.Message, StackTrace = ex.StackTrace })); }
+        catch (Exception ex) { File.WriteAllText(report, System.Text.Json.JsonSerializer.Serialize(new { HiddenItems = hiddenItems, SearchViews = searchViews, Pass4Inspector = pass4Inspector, Error = ex.Message, StackTrace = ex.StackTrace })); }
     }
 }
