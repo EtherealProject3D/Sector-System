@@ -527,3 +527,5 @@ The clean 0.6.2-dev.4 build at 8e1ff34 passed hands-on Search 2.0 acceptance and
 ## Phase 4 Pass 4 begins — 0.6.3-dev.1
 
 The first slice adds batch rename with a preview and collision checks, and native Windows Properties. Batch rename blocks names occupied by another entry, including another selected item. Sequential numbering uses the current listing order. The tested checkpoint from Pass 3 remains v0.6.2-dev.4.
+
+Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)

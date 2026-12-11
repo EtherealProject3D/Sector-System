@@ -9,6 +9,8 @@ Scope: Phase 4 Pass 4 begins on the feature branch as 0.6.3-dev.1 with batch ren
 
 Multi-item Rename previews each proposed name and blocks invalid, duplicate or occupied destinations. Properties opens the Windows Shell sheet from More.
 
+Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)
+
 ## Search 2.0 — 0.6.2-dev.4
 
 Pass 3 acceptance passed on a clean Windows x64 build of 8e1ff34. The approved v0.6.2-dev.4 tag points to that application commit. [Pass 3 acceptance](TESTING.md#pass-3-checkpoint-acceptance--062-dev4) [Pass 3 checkpoint](https://github.com/EtherealProject3D/Sector-System/tree/v0.6.2-dev.4)
