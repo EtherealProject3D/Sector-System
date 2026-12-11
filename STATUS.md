@@ -3,7 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 5 continues with the 0.6.4-dev.1 Windows installer on the feature branch. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 5 continues with the 0.6.4-dev.2 About Sector Update Manager on the feature branch. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Update Manager — 0.6.4-dev.2
+
+About Sector checks GitHub for newer stable releases and verifies the x64 asset type and published digest. Installed updates stage a matching recovery MSI before changing the registered product. Portable updates open a new sibling copy and keep the old copy available. Clean Windows testing at 1dbb64d passed all 267 core checks and both local update and rollback paths. The profile settings checksum stayed the same. [Update Manager verification](TESTING.md#update-manager--064-dev2)
 
 ## Windows installer — 0.6.4-dev.1
 

@@ -4,6 +4,12 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.4-dev.2 — About Sector Update Manager
+
+- Check GitHub Releases for a newer stable Sector System build. Select the MSI for installed copies or the ZIP for portable copies and verify the published SHA-256 digest before applying.
+- Restart into the new build after an explicit selection in About Sector. Store a recovery point for the previous executable or MSI. Use Roll back and restart to return to it.
+- Preserve the existing settings location throughout both update paths. The portable path keeps the original copy and its files in place.
+
 ## 0.6.4-dev.1 — Windows installer
 
 - Build a per-user Windows x64 MSI from the same verified application files as the portable ZIP.

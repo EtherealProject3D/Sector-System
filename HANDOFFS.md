@@ -557,3 +557,9 @@ The first Pass 5 work is to reuse the verified x64 payload for the Windows insta
 The MSI installs the x64 portable payload into the current user's Programs folder, adds a Start menu shortcut and registers with Windows Installed apps. The installer and ZIP use identical app files. The installer leaves the shared profile settings folder in place. The trusted test baseline was the earlier 0.6.3-dev.3 portable payload packaged under a disposable MSI upgrade family.
 
 Clean application commit c34f85d passed local payload comparison, fresh install, upgrade, downgrade rejection, installed startup and uninstall checks. The native lifecycle preserved the existing settings checksum. The Windows packaging workflow builds and uploads both formats separately. [Installer verification](TESTING.md#windows-installer--064-dev1)
+
+## 0.6.4-dev.2 — About Sector Update Manager
+
+Use Settings > About Sector to check GitHub and explicitly apply a verified stable update. Package the Windows helper into the portable ZIP and build the MSI from that ZIP. Keep the verified previous MSI for installed rollback. The portable update launches a new sibling copy and preserves the old folder. Both use the existing profile settings.
+
+Commit 1dbb64d passed the native Windows installed and portable update and rollback tests and all 267 core checks. The live feed still reports v0.5.8 as stable. The tested upgrade pair was 0.6.4-dev.1 to 0.6.4-dev.2 with the same settings checksum across the test. [Update Manager verification](TESTING.md#update-manager--064-dev2)
