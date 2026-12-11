@@ -9,6 +9,8 @@ Scope: Phase 4 Pass 3 starts on the feature branch as 0.6.2-dev.2 with search fi
 
 Search supports file type, extension, and folder scope. The result location action opens the containing folder in a background tab and selects the result. Search offers all eight layouts independently of the folder view, with a Location column in Details. Indexed search and broader filters remain planned.
 
+Both Windows CI workflows passed for the 0.6.2-dev.2 application commit 240c032, including the full rendered suite and portable ZIP startup. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
+
 The user confirmed the hidden-item appearance fix in 0.6.1-dev.7. The fix is queued in CHANGELOG.md for the next main release. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
 ## Long executable path startup — 0.6.1-dev.7
