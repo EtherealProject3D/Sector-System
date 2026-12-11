@@ -120,7 +120,9 @@ public sealed partial class BrowserPane
         PopulateViewChoices(view.Items);
         var choices = view.Items.OfType<MenuFlyoutSubItem>().Single(item => item.Text == "Drive layout");
         if (choices.Items[0] is not RadioMenuFlyoutItem { IsChecked: true } ||
-            view.Items.Count != 2 || ViewModel.Entries.Count == 0 || ViewModel.Entries.Any(entry => !entry.IsDrive))
+            choices.Items.Count != 2 || view.Items.OfType<MenuFlyoutSubItem>().Count() != 2 ||
+            view.Items.OfType<ToggleMenuFlyoutItem>().Count() != 2 ||
+            ViewModel.Entries.Count == 0 || ViewModel.Entries.Any(entry => !entry.IsDrive))
             throw new InvalidOperationException("This PC must default to cards and offer two drives-only layouts.");
 
         var originalWidth = MaxWidth;
