@@ -33,7 +33,8 @@ internal sealed class SectorUpdateManager
     public Task<UpdateCheck> CheckAsync(CancellationToken token, bool includePrereleases = false) =>
         feed.CheckAsync(build.Version, Installed, token, includePrereleases);
 
-    public async Task<UpdatePlan> PrepareAsync(ReleaseAsset asset, CancellationToken cancellationToken)
+    public async Task<UpdatePlan> PrepareAsync(ReleaseAsset asset, CancellationToken cancellationToken,
+        Action<UpdateDownloadProgress>? report = null)
     {
         if (!CanApply) throw new IOException("Install a clean Sector System package to apply updates here.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -44,8 +45,8 @@ internal sealed class SectorUpdateManager
         string commit = await feed.ResolveCommitAsync(asset, token);
         string identity = $"{asset.Version}+{commit}";
         var staged = Installed
-            ? await PrepareInstalledAsync(asset, identity, folder, current, token)
-            : (current, await PreparePortableAsync(asset, identity, folder, token));
+            ? await PrepareInstalledAsync(asset, identity, folder, current, token, report)
+            : (current, await PreparePortableAsync(asset, identity, folder, token, report));
         return Plan(staged.Item1, staged.Item2, rollback: false);
     }
 
@@ -75,7 +76,7 @@ internal sealed class SectorUpdateManager
     }
 
     private async Task<(UpdateBuild, UpdateBuild)> PrepareInstalledAsync(ReleaseAsset asset, string identity,
-        string folder, UpdateBuild current, CancellationToken token)
+        string folder, UpdateBuild current, CancellationToken token, Action<UpdateDownloadProgress>? report)
     {
         string product = UpdateTransaction.InstalledProduct() ??
             throw new IOException("Sector System is missing its Windows Installer registration.");
@@ -92,20 +93,21 @@ internal sealed class SectorUpdateManager
                 ?? throw new IOException("GitHub does not have a verified installer for this build. Windows setup needs it for rollback.");
             if (await feed.ResolveCommitAsync(previous, token) != build.Commit)
                 throw new IOException("GitHub's previous installer does not match the running build.");
-            string previousPath = await feed.DownloadAsync(previous, Path.Combine(folder, "Previous.msi"), token);
+            string previousPath = await feed.DownloadAsync(previous, Path.Combine(folder, "Previous.msi"), token, report);
             cached = current with { Package = previousPath, PackageSha256 = previous.Sha256, ProductCode = product };
             UpdateTransaction.VerifyInstaller(cached);
         }
-        string nextPath = await feed.DownloadAsync(asset, Path.Combine(folder, "Update.msi"), token);
+        string nextPath = await feed.DownloadAsync(asset, Path.Combine(folder, "Update.msi"), token, report);
         var package = UpdateTransaction.ReadPackage(nextPath);
         var next = new UpdateBuild(asset.Version, identity, executable, "", nextPath, asset.Sha256, package.Code);
         UpdateTransaction.VerifyInstaller(next);
         return (cached, next);
     }
 
-    private async Task<UpdateBuild> PreparePortableAsync(ReleaseAsset asset, string identity, string folder, CancellationToken token)
+    private async Task<UpdateBuild> PreparePortableAsync(ReleaseAsset asset, string identity, string folder,
+        CancellationToken token, Action<UpdateDownloadProgress>? report)
     {
-        string archive = await feed.DownloadAsync(asset, Path.Combine(folder, "Update.zip"), token);
+        string archive = await feed.DownloadAsync(asset, Path.Combine(folder, "Update.zip"), token, report);
         // Use a new sibling. The running portable folder may contain arbitrary user files.
         string parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))
             ?? throw new IOException("Move the portable copy into a folder before updating.");

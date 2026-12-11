@@ -34,8 +34,13 @@ internal static class UpdateManagerChecks
             "update resolves the release tag to an exact Git commit");
 
         string target = Path.Combine(root, "update-test.zip");
-        await feed.DownloadAsync(portable.Asset!, target, default);
+        var progress = new List<UpdateDownloadProgress>();
+        await feed.DownloadAsync(portable.Asset!, target, default, progress.Add);
         check(File.ReadAllBytes(target).SequenceEqual(Payload), "update accepts a GitHub CDN redirect and verifies bytes");
+        check(progress is [var first, .., var last] &&
+            first == new UpdateDownloadProgress(portable.Asset!.Version, 0, Payload.Length) &&
+            last == new UpdateDownloadProgress(portable.Asset.Version, Payload.Length, Payload.Length, Verifying: true),
+            "download reports its byte total and the transition to verification");
 
         handler.Corrupt = true;
         await RejectAsync(() => feed.DownloadAsync(portable.Asset!, target + ".bad", default));

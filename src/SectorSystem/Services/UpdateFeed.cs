@@ -8,6 +8,7 @@ namespace SectorSystem.Services;
 
 internal sealed record ReleaseAsset(string Version, string Tag, Uri Url, string Sha256, long Size);
 internal sealed record UpdateCheck(string Message, ReleaseAsset? Asset = null);
+internal readonly record struct UpdateDownloadProgress(string Version, long Received, long Total, bool Verifying = false);
 
 internal sealed partial class UpdateFeed
 {
@@ -91,10 +92,12 @@ internal sealed partial class UpdateFeed
         return sha;
     }
 
-    public async Task<string> DownloadAsync(ReleaseAsset asset, string destination, CancellationToken token)
+    public async Task<string> DownloadAsync(ReleaseAsset asset, string destination, CancellationToken token,
+        Action<UpdateDownloadProgress>? report = null)
     {
         if (asset.Size is <= 0 or > MaxPackage || !HashPattern().IsMatch(asset.Sha256))
             throw new IOException("GitHub returned invalid download metadata.");
+        report?.Invoke(new(asset.Version, 0, asset.Size));
         var url = asset.Url;
         for (int hop = 0; hop < 5; hop++)
         {
@@ -116,17 +119,26 @@ internal sealed partial class UpdateFeed
                 {
                     var bytes = new byte[131072];
                     long total = 0;
+                    long lastReport = Environment.TickCount64;
                     int count;
                     while ((count = await input.ReadAsync(bytes, token)) != 0)
                     {
                         total += count;
                         if (total > asset.Size) throw new IOException("The download exceeded its published size.");
                         await output.WriteAsync(bytes.AsMemory(0, count), token);
+                        long now = Environment.TickCount64;
+                        if (report is not null && now - lastReport >= 100 && total < asset.Size)
+                        {
+                            report(new(asset.Version, total, asset.Size));
+                            lastReport = now;
+                        }
                     }
                     if (total != asset.Size) throw new IOException("The update download is incomplete.");
                 }
-                if (!UpdateTransaction.Matches(partial, asset.Sha256))
+                report?.Invoke(new(asset.Version, asset.Size, asset.Size, Verifying: true));
+                if (!await Task.Run(() => UpdateTransaction.Matches(partial, asset.Sha256), token))
                     throw new IOException("The download did not match GitHub's SHA-256 digest.");
+                token.ThrowIfCancellationRequested();
                 File.Move(partial, destination);
                 return destination;
             }

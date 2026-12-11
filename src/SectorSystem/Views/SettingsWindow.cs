@@ -37,6 +37,7 @@ internal sealed class SettingsWindow : Window
     private readonly TextBlock message = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
     private readonly nint handle;
     private SidebarSettingsPage? sidebarPage;
+    private ScrollViewer? aboutView;
     private SettingsDraft draft;
     private Guid? selectedShortcut;
 
@@ -191,6 +192,12 @@ internal sealed class SettingsWindow : Window
             return;
         }
 
+        if (index == 8)
+        {
+            page.Content = aboutView ??= new ScrollViewer { Content = AboutPage(), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            return;
+        }
+
         UIElement body = index switch
         {
             0 => GeneralPage(),
@@ -201,8 +208,7 @@ internal sealed class SettingsWindow : Window
                 "Undo and redo for copies, moves, and recycled items are in the folder command bar overflow. History is kept for the current window session."),
             6 => KeyboardShortcutsPage(),
             9 => CommandBarPage(),
-            7 => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history."),
-            _ => AboutPage()
+            _ => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history.")
         };
         page.Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
@@ -299,6 +305,15 @@ internal sealed class SettingsWindow : Window
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(status,
             Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         panel.Children.Add(status);
+        var progressBar = new ProgressBar
+        {
+            Visibility = Visibility.Collapsed,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(progressBar, "Update download progress");
+        var downloadSize = new TextBlock { Visibility = Visibility.Collapsed };
+        panel.Children.Add(progressBar);
+        panel.Children.Add(downloadSize);
         var actions = new StackPanel { Spacing = 8 };
         var check = new Button { Content = "Check for updates" };
         var install = new Button
@@ -342,6 +357,7 @@ internal sealed class SettingsWindow : Window
             {
                 if (!token.IsCancellationRequested && !handedOff)
                 {
+                    progressBar.Visibility = downloadSize.Visibility = Visibility.Collapsed;
                     testBuilds.IsEnabled = check.IsEnabled = true;
                     install.IsEnabled = manager.CanApply && candidate is not null;
                     rollback.IsEnabled = manager.CanApply && manager.History is not null;
@@ -366,9 +382,25 @@ internal sealed class SettingsWindow : Window
             handedOff = true;
             restartForUpdate();
         }
-        install.Click += async (_, _) => await RunUpdateActionAsync("Downloading and verifying the update…", async () =>
+        install.Click += async (_, _) => await RunUpdateActionAsync("Preparing the update…", async () =>
         {
-            if (candidate is { } asset) Restart(await manager.PrepareAsync(asset, token));
+            if (candidate is not { } asset) return;
+            progressBar.IsIndeterminate = true;
+            progressBar.Visibility = Visibility.Visible;
+            Restart(await manager.PrepareAsync(asset, token, progress =>
+            {
+                if (token.IsCancellationRequested) return;
+                string package = progress.Version == asset.Version
+                    ? $"update {progress.Version}"
+                    : $"recovery installer {progress.Version}";
+                string phase = progress.Verifying ? $"Verifying {package}…" : $"Downloading {package}…";
+                if (status.Text != phase) status.Text = phase;
+                progressBar.Value = 100d * progress.Received / progress.Total;
+                progressBar.IsIndeterminate = progress.Verifying;
+                downloadSize.Visibility = progress.Verifying ? Visibility.Collapsed : Visibility.Visible;
+                const double bytesPerMiB = 1024 * 1024;
+                downloadSize.Text = $"{progress.Received / bytesPerMiB:N1} of {progress.Total / bytesPerMiB:N1} MiB ({progressBar.Value:F0}%)";
+            }));
         });
         rollback.Click += async (_, _) => await RunUpdateActionAsync("Verifying the previous build…", async () =>
         {
@@ -383,6 +415,9 @@ internal sealed class SettingsWindow : Window
         return page.Content is ScrollViewer { Content: StackPanel body } &&
             body.Children.OfType<TextBlock>().Select(text => text.Text).SequenceEqual([build.Tagline, .. build.Details]) &&
             body.Children.OfType<Button>().Any(button => Equals(button.Content, "Copy build information")) &&
+            body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<ProgressBar>())
+                .Any(bar => bar.Visibility == Visibility.Collapsed &&
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(bar) == "Update download progress") &&
             body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<StackPanel>())
                 .SelectMany(actions => actions.Children.OfType<Button>())
                 .Any(button => Equals(button.Content, "Check for updates")) &&
