@@ -837,3 +837,14 @@ Run the same search twice within one local scope to exercise the scan and index.
 Local Windows x64 verification ran scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on 0.6.2-dev.4 from the 2ddef81 working tree. The build, all 225 core checks, startup, and independent SearchViews smoke passed. The known intermittent right-pane focus assertion interrupted the later UI polish check.
 
 Application commit 8e1ff34 passed all 225 core checks and the full Windows desktop smoke on local retry and in clean CI. The portable ZIP launched from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)
+
+## Pass 3 checkpoint acceptance — 0.6.2-dev.4
+
+On December 10, 2026, the clean Windows x64 checkout at 8e1ff3478b0a0fbd2fd0f643197f3ba57a48153e passed scripts/Verify.ps1 and all 225 core checks. The running app was exercised through its native controls using a disposable folder with controlled filenames, sizes and modification times.
+
+- Search for report with the TXT extension, a 2 KB minimum and maximum, and a single calendar day. The search returned only the expected nested TXT file. Reapplying the same filters kept the same result. Details showed Location, and switching to Content kept the result and containing folder.
+- Add a matching 2 KB file at 23:58 and an oversized 4 KB file, then draft a different size bound without applying it. F5 returned exactly the two matching files and kept Content view. The oversized file stayed out.
+- Open file location created a background tab and kept the search selected. Activating the destination selected the exact matching file. Returning to the search preserved both results, the selected result, the filename query and Content view.
+- An inverted size range displayed validation without clearing the two matches. Correcting it and disabling Include subfolders returned zero matches. The acceptance window closed normally and Windows logged no crash or hang for the test process.
+
+The Pass 3 feature checkpoint is ready for approval at application commit 8e1ff34. Both Windows CI workflows passed for that commit. The second-computer and physical 150% DPI and 32:9 checks remain in the earlier desktop acceptance queue. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)

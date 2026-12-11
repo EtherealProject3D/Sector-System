@@ -7,6 +7,8 @@ Scope: Phase 4 Pass 3 continues on the feature branch as 0.6.2-dev.4 with indexe
 
 ## Search 2.0 — 0.6.2-dev.4
 
+Pass 3 acceptance passed on a clean Windows x64 build of 8e1ff34. The candidate is ready for feature-checkpoint approval. [Pass 3 acceptance](TESTING.md#pass-3-checkpoint-acceptance--062-dev4)
+
 Search supports file type, extension, and folder scope. The result location action opens the containing folder in a background tab and selects the result. Search offers all eight layouts independently of the folder view, with a Location column in Details. Repeat queries within one local folder and scope can reuse a temporary index. F5 rescans with the same query and filters. Date modified and File size combine with the existing query and scope. F5 uses the last applied filters, including when the Filters menu holds unsubmitted edits.
 
 Application commit 8e1ff34 passed all 225 core checks and the full Windows desktop smoke on local retry and in clean CI. The portable ZIP launched from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)

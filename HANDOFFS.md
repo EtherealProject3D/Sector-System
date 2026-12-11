@@ -519,3 +519,7 @@ Clean application commit 096a3a0 passed Windows foundation with all 218 checks a
 0.6.2-dev.4 adds Date modified and File size in the existing search Filters menu. FolderSearchOptions carries inclusive local dates and exact byte bounds into the shared direct and indexed matcher. F5 uses the applied values. TESTING.md covers same-day boundaries, combined filters, validation, and refresh with unsubmitted edits.
 
 Application commit 8e1ff34 passed all 225 core checks and the full Windows desktop smoke on local retry and in clean CI. The portable ZIP launched from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)
+
+## 2026-12-10 — Pass 3 checkpoint acceptance
+
+The clean 0.6.2-dev.4 build at 8e1ff34 passed hands-on Search 2.0 acceptance and 225 core checks. The candidate is ready for checkpoint approval. The test covered combined filters, F5 with an unapplied edit, background result location and selection, returning to search, invalid bounds and current-folder scope. The second-computer and ultrawide checks remain deferred. [Pass 3 acceptance](TESTING.md#pass-3-checkpoint-acceptance--062-dev4)
