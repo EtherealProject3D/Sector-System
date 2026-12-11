@@ -32,7 +32,6 @@ File.WriteAllText(Path.Combine(root, "one", "sample.txt"), "test");
 var checks = 0;
 try
 {
-    await UpdateManagerChecks.VerifyFeedAsync(root, Check);
     using var tabA = new TabViewModel();
     using var tabB = new TabViewModel();
     await tabA.Left.NavigateAsync(Path.Combine(root, "one"));
@@ -1220,6 +1219,7 @@ try
     afterApply.ResetSidebar();
     Check(liveSettings.Appearance.Accent == "#225588" && liveSettings.Folders[0].Name == "Draft shortcut",
         "cancel after Apply preserves the last committed appearance and sidebar");
+    await UpdateManagerChecks.VerifyFeedAsync(root, Check);
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally

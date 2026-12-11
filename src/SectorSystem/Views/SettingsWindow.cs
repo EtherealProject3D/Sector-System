@@ -301,7 +301,11 @@ internal sealed class SettingsWindow : Window
         panel.Children.Add(status);
         var actions = new StackPanel { Spacing = 8 };
         var check = new Button { Content = "Check for updates" };
-        var install = new Button { Content = "Install update and restart", IsEnabled = false };
+        var install = new Button
+        {
+            Content = manager.Mode == "Portable ZIP" ? "Open updated copy" : "Install update and restart",
+            IsEnabled = false
+        };
         var rollback = new Button { Content = "Roll back and restart", IsEnabled = manager.CanApply && manager.History is not null };
         actions.Children.Add(check);
         actions.Children.Add(install);
@@ -367,6 +371,9 @@ internal sealed class SettingsWindow : Window
         return page.Content is ScrollViewer { Content: StackPanel body } &&
             body.Children.OfType<TextBlock>().Select(text => text.Text).SequenceEqual([build.Tagline, .. build.Details]) &&
             body.Children.OfType<Button>().Any(button => Equals(button.Content, "Copy build information")) &&
+            body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<StackPanel>())
+                .SelectMany(actions => actions.Children.OfType<Button>())
+                .Any(button => Equals(button.Content, "Check for updates")) &&
             build.Architecture.Equals(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
                 StringComparison.OrdinalIgnoreCase);
     }
