@@ -913,8 +913,14 @@ The exact dev.3 build passed 269 core checks. The local packages both launched f
 
 On the other Windows 11 x64 computer, install the dev.3 MSI or use Explorer Extract All on the dev.3 ZIP. Set a recognizable preference. In Settings > About Sector, enable Include test prereleases and check for updates. Apply dev.4 and check the version and preference. Choose Roll back and restart and confirm dev.3 and the same preference. Repeat with the other package format.
 
+On December 11, 2026, the user confirmed both the MSI and ZIP on the second computer updated to dev.4, rolled back to dev.3, and preserved settings. MSI uninstall passed in the local lifecycle fixture. Second-computer uninstall has no recorded result. Signing remains deferred.
+
 ## Update download progress — 0.6.4-dev.5
 
 The clean x64 build at 9f5a261 passed scripts/Verify.ps1 and all 270 core checks, including the download byte count and transition to verification. The preceding progress commit 0d7bf28 also passed the rendered Windows smoke, including Settings and About Sector. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48725995318)
 
 In About Sector, a portable update shows bytes and percentage for its ZIP. An installed update shows a separate transfer for the recovery MSI when needed, followed by the update MSI. The bar switches to an indeterminate verification state when a transfer finishes. Dev.3 and dev.4 remain the published pair for second-machine acceptance.
+
+On December 11, the clean dev.5 commit 9f5a261 passed a full local scripts/Verify.ps1 -Launch -CloseAfterSmokeTest retry and GitHub Actions attempt 2. Both ran all 270 core checks and passed the background-tab result highlight. One local attempt stopped earlier at the intermittent right-pane focus assertion. [Successful dev.5 rerun](https://github.com/EtherealProject3D/Sector-System/actions/runs/48725995318/attempts/2)
+
+The clean dev.5 test commit 79fea09 passed all 270 core checks. In a targeted Windows run from that commit with only the unrelated UI polish block omitted in a temporary checkout, About Sector displayed determinate recovery progress at 42%, reset to 0% for the update, and showed indeterminate verification after transfer. The background-tab result highlight also passed. Unfiltered local retries of that test commit stopped at the right-pane focus assertion before the targeted checks. [Progress regression CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48898745614)

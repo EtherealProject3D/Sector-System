@@ -1,13 +1,13 @@
 # Current status
 
-Updated: 2026-12-10 (America/Los_Angeles).
+Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 5 has published the 0.6.4-dev.3 and 0.6.4-dev.4 Windows test prereleases for clean-machine acceptance. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
 ## Update download progress — 0.6.4-dev.5
 
-About Sector shows a bar, transferred size, and percent for downloads, with separate verification status. The clean development build passed 270 checks. Continue the public clean-machine test with dev.3 and dev.4. [Verification](TESTING.md#update-download-progress--064-dev5)
+About Sector shows a bar, transferred size, and percent for downloads, with separate verification status. The clean development build passed 270 checks and the full Windows UI rerun. A focused Windows run also verified the bar states. The user confirmed update, rollback, and settings preservation for the published MSI and ZIP on a second computer. [Verification](TESTING.md#update-download-progress--064-dev5)
 
 ## Windows clean-machine test pair — 0.6.4-dev.3 and 0.6.4-dev.4
 
