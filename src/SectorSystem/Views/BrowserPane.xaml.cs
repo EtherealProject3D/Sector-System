@@ -32,6 +32,8 @@ public sealed partial class BrowserPane : UserControl
         InitializeItemAppearance();
         RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
+        IconGrid.Loaded += (_, _) => TryRevealSearchEntry();
+        ItemsList.Loaded += (_, _) => TryRevealSearchEntry();
         model.PropertyChanged+=ModelChanged;
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
         Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();UpdateDriveLayout();UpdateBreadcrumbs();UpdateFileControls();};
@@ -130,6 +132,7 @@ public sealed partial class BrowserPane : UserControl
         }
         if (e.PropertyName == nameof(PaneViewModel.Location))
         {
+            pendingSearchReveal = null;
             ApplyView();
             ShowSearchEditor(false);
             UpdateDriveLayout();

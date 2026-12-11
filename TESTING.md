@@ -795,3 +795,11 @@ The ZIP smoke checks the usual extracted launch and first render plus clean exit
 - [ ] Move Sector between monitors with different scaling if both are available. Reopen it and confirm its saved bounds and pane layout are usable. Drag near a List edge to check pointer alignment and edge scrolling at 150%.
 
 These two sessions can run independently when the hardware is available. Record the Windows build, scale and display resolution where relevant, the exact candidate commit, and any failure or dialog text.
+
+## Search filters and result location — 0.6.2-dev.1
+
+Use Ctrl+F in a folder, enter a name, and use Filters to choose Files, Folders or both, an optional extension, and whether to include subfolders. Run Search or Apply filters. F5 repeats the applied search. Select a hit and use Open file location or Ctrl+Enter. The containing folder should open in a background tab with the item selected when that tab is activated. The search results should still be present in the original tab.
+
+The core suite covers name, type, extension, current-folder scope, filter retention on refresh, visibility, and cancellation. The rendered checks exercise the filter controls and verify the result selection after activating its background tab.
+
+The isolated local Windows x64 build of 0.6.2-dev.1 from the 1803185 working tree passed all 213 core checks, native launch, the rendered search and tab checks, the full preview suite, and clean close with window persistence.

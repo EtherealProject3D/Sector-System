@@ -495,3 +495,9 @@ Use Pack-WindowsRelease.ps1 with Smoke to exercise both the ordinary extracted l
 Resume on `feature/fm-000-foundation` with the tested application at clean commit `202a4a8a8331fe1cf72b026a2bff00c923963ff4`. Windows foundation CI passed the clean x64 build, all 209 core checks, launch and the full rendered suite. The exact local ZIP passed validation and normal and 240-character extraction launch tests. The verified ZIP and checksum are saved in the shared workspace under `Sector test builds/0.6.1-dev.7-202a4a8`. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48676361271)
 
 Development is paused pending desktop acceptance. When the second PC is available, test Explorer Extract All, standard-user launch from normal and deep paths, and the large-folder List tab switch. When the ultrawide is available, test 150% scaling at 32:9 with both panes, narrow-pane controls, and window placement. The public baseline is v0.5.8. [Desktop acceptance queue](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## 2026-12-10 — Search 2.0 begins
+
+Continue on `feature/fm-000-foundation` at 0.6.2-dev.1. This slice adds type, extension, and current-folder versus subtree filters. Opening a result's location preserves the source search and selects the item in a background tab. Continue with the indexed-search design and richer filters.
+
+The user confirmed issue #3 in 0.6.1-dev.7, and the fix is queued for the next main release. The earlier candidate's second-computer and ultrawide acceptance remains deferred in TESTING.md. The public baseline is v0.5.8.

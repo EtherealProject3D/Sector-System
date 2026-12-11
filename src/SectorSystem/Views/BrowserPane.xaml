@@ -113,6 +113,8 @@
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="Auto"/>
         <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="Auto"/>
       </Grid.ColumnDefinitions>
       <TextBox x:Name="SearchBox" MinWidth="0" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
                PlaceholderText="Search folder and subfolders"
@@ -121,9 +123,32 @@
               AutomationProperties.Name="Run search" ToolTipService.ToolTip="Search names (Enter)">
         <SymbolIcon Symbol="Find"/>
       </Button>
-      <Button Grid.Column="2" Content="Stop" Click="StopSearch_Click" AutomationProperties.Name="Stop search"
+      <Button x:Name="SearchFiltersButton" Grid.Column="2" Content="Filters" AutomationProperties.Name="Search filters">
+        <Button.Flyout>
+          <Flyout x:Name="SearchFiltersFlyout">
+            <StackPanel Spacing="8" MinWidth="208">
+              <ComboBox x:Name="SearchKind" Header="Item type" SelectedIndex="0" HorizontalAlignment="Stretch"
+                        SelectionChanged="SearchKind_SelectionChanged">
+                <ComboBoxItem Content="Files and folders"/>
+                <ComboBoxItem Content="Files"/>
+                <ComboBoxItem Content="Folders"/>
+              </ComboBox>
+              <TextBox x:Name="SearchExtension" Header="File extension" PlaceholderText="For example, txt or tar.gz"
+                       IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"/>
+              <CheckBox x:Name="SearchSubfolders" Content="Include subfolders" IsChecked="True"/>
+              <Button Content="Apply filters" Click="ApplySearchFilters_Click"/>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button x:Name="SearchLocationButton" Grid.Column="3" Click="OpenSearchLocation_Click" IsEnabled="False"
+              AutomationProperties.Name="Open file location in background tab"
+              ToolTipService.ToolTip="Open file location in a background tab (Ctrl+Enter)">
+        <FontIcon Glyph="&#xE838;" FontSize="16"/>
+      </Button>
+      <Button Grid.Column="4" Content="Stop" Click="StopSearch_Click" AutomationProperties.Name="Stop search"
               Visibility="{Binding IsSearchRunning, Converter={StaticResource BooleanVisibility}}"/>
-      <Button Grid.Column="3" Click="CloseSearch_Click" ToolTipService.ToolTip="Close search (Esc)"
+      <Button Grid.Column="5" Click="CloseSearch_Click" ToolTipService.ToolTip="Close search (Esc)"
               AutomationProperties.Name="Close search">
         <SymbolIcon Symbol="Cancel"/>
       </Button>
@@ -236,7 +261,8 @@
     <ListView x:Name="SearchResultList" Grid.Row="2" ItemsSource="{Binding SearchResults}"
               Visibility="{Binding IsSearchOpen, Converter={StaticResource BooleanVisibility}}"
               SelectionMode="Single" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Search results"
-              DoubleTapped="Items_DoubleTapped" PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
+              DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
+              PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
       <ListView.ItemTemplate>
         <DataTemplate>
           <Grid ColumnSpacing="10" Padding="4">

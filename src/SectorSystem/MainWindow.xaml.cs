@@ -718,7 +718,7 @@ public sealed partial class MainWindow : Window
     private async void AddTab(Action<string>? startupStage) => await OpenTabAsync(startupStage: startupStage);
 
     private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null,
-        string? backgroundFolder = null, Action<string>? startupStage = null)
+        string? backgroundFolder = null, Action<string>? startupStage = null, string? revealPath = null)
     {
         var model = new TabViewModel
         {
@@ -758,6 +758,7 @@ public sealed partial class MainWindow : Window
             }
             else
             {
+                if (revealPath is not null) paneViews[model].Left.RevealSearchEntry(revealPath);
                 await OpenStartupAsync(model, model.Right, startup.Location);
             }
             return item;
@@ -808,6 +809,7 @@ public sealed partial class MainWindow : Window
             browser.SummaryChanged += UpdateSelectionStatus;
             browser.OperationMessage += SetStatus;
             browser.OpenFolderInBackground += OpenBackgroundFolder;
+            browser.OpenSearchResultLocation += OpenSearchResultLocationAsync;
         }
         left.PairWith(right);
         right.PairWith(left);
@@ -879,6 +881,12 @@ public sealed partial class MainWindow : Window
         Save();
     }
     private async void OpenBackgroundFolder(string path) => await OpenTabAsync(backgroundFolder: path);
+
+    private async Task OpenSearchResultLocationAsync(FileEntry entry)
+    {
+        if (Path.GetDirectoryName(entry.FullPath) is { Length: > 0 } folder)
+            await OpenTabAsync(backgroundFolder: folder, revealPath: entry.FullPath);
+    }
 
     private void Sidebar_PointerPressed(object sender, PointerRoutedEventArgs args)
     {

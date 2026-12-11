@@ -1,5 +1,14 @@
 # Changelog
 
+## Queued for the next main release
+
+- Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
+
+## 0.6.2-dev.1 — Search filters and result location
+
+- Filter search by files, folders, extension, and whether to include subfolders. Refresh reapplies the active criteria.
+- Open a result's containing folder in a background tab and select the item while keeping the original search open.
+
 ## 0.6.1-dev.7 — Long executable path startup
 
 - Retry a local path-too-long startup error through an existing Windows short name or a temporary junction. Remove a created junction on normal exit.

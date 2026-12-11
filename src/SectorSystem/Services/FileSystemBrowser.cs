@@ -44,11 +44,15 @@ public static class FileSystemBrowser
         }, token);
 
     public static Task<FolderSearchResult> SearchAsync(
-        string location, string query, bool showHidden, bool showProtected, CancellationToken token) => Task.Run(() =>
+        string location, string query, bool showHidden, bool showProtected, CancellationToken token,
+        FolderSearchOptions? options = null) => Task.Run(() =>
     {
         const FileAttributes skipTraversal = FileAttributes.ReparsePoint | FileAttributes.Offline
             | (FileAttributes)0x40000 | (FileAttributes)0x400000; // Recall on open or data access.
-        var options = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false };
+        var enumeration = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false };
+        options ??= new();
+        string extension = options.NormalizedExtension;
+        string suffix = extension.Length == 0 ? "" : "." + extension;
         var matches = new List<FileEntry>();
         var pending = new Stack<string>();
         pending.Push(location);
@@ -58,17 +62,23 @@ public static class FileSystemBrowser
             token.ThrowIfCancellationRequested();
             try
             {
-                foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", options))
+                foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", enumeration))
                 {
                     token.ThrowIfCancellationRequested();
                     var attributes = entry.Attributes;
                     if (!IsVisible(attributes, showHidden, showProtected)) continue;
-                    if (entry is DirectoryInfo)
+                    bool directory = entry is DirectoryInfo;
+                    if (directory && options.IncludeSubfolders)
                     {
                         if ((attributes & skipTraversal) == 0) pending.Push(entry.FullName);
                         else skipped++;
                     }
-                    if (entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    if ((options.Kind == SearchItemKind.Files && directory) ||
+                        (options.Kind == SearchItemKind.Folders && !directory) ||
+                        (suffix.Length > 0 && (directory || !entry.Name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))))
+                        continue;
+
+                    if (query.Length == 0 || entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
                         matches.Add(ReadEntry(entry, attributes));
                 }
             }

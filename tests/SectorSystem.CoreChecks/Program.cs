@@ -141,6 +141,20 @@ try
         Check(!searchPane.IsSearchOpen && !searchPane.CanGoBack && searchPane.Entries.SequenceEqual(listing),
             "Back exits search without creating a navigation history entry");
 
+        await searchPane.SearchAsync("needle", new(SearchItemKind.Files, " .TXT "));
+        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([nestedMatch]),
+            "search filters by file type and case-insensitive extension");
+        await searchPane.RefreshAsync();
+        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([nestedMatch]),
+            "refresh reapplies the active search filters rather than resetting them");
+        await searchPane.SearchAsync("needle", new(SearchItemKind.Folders));
+        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([matchingFolder.FullName]),
+            "folders-only search can still find descendant folders");
+        await searchPane.SearchAsync("", new(Extension: "txt", IncludeSubfolders: false));
+        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([Path.Combine(searchRoot.FullName, "unrelated.txt")]),
+            "extension-only search can stay in the current folder");
+        await searchPane.BackAsync();
+
         if (OperatingSystem.IsWindows())
         {
             var hiddenFolder = childFolder.CreateSubdirectory("hidden-parent");
