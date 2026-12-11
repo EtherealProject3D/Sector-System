@@ -413,4 +413,135 @@ The portable v0.5.7 download has a Windows Explorer ZIP path compatibility defec
 
 The GitHub artifact contains the exact v0.5.8 acceptance ZIP and SHA-256 sidecar. Signed-in GitHub users can download the outer artifact and use Windows Explorer Extract All on the inner SectorSystem-v0.5.8-win-x64.zip. Run SectorSystem.exe and confirm About shows 0.5.8. The candidate source is a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810. The ZIP SHA-256 is 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)
 
-The author verified the same GitHub download with native Explorer extraction, About, and a settings comparison. The user confirmed the extraction fix and authorized publishing the tested ZIP. Preserve that ZIP and tag its exact build source after promotion. Validate the final public asset after upload using RELEASE_PACKAGING.md.
+The author verified the same GitHub download with native Explorer extraction, About, and a settings comparison. The user confirmed the extraction fix and authorized publishing the tested ZIP. Preserve that ZIP and tag its exact build source after promotion. The public asset passed the post-upload checks in RELEASE_PACKAGING.md.
+
+The regular v0.5.8 release is public and marked latest. Its tag points to a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810. Main includes the same application and packaging files plus release documentation at 76eae929dc62f2e33ee8f175b8fda0520f1c0849. The public download matched SHA-256 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. File Explorer Extract All, launch, About, and saved preferences passed on the downloaded ZIP. Resume Phase 4 only under its existing approval workflow. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.8) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.8/SectorSystem-v0.5.8-win-x64.zip)
+
+
+## 2026-12-09 — Phase 4 Pass 1 development build
+
+The 0.6.0-dev.1 application source is 58e94308b8e0852020f298b7e40d49d0eae45372 on feature/fm-000-foundation. SD-024, SD-026 and SD-027 are implemented. The clean Windows x64 build passed 205 core checks. Windows CI passed launch, rendered UI smoke and window persistence. The desktop test verified Details and right-pane marquee gestures. TESTING.md records the local scripted launch discrepancy and remaining pointer and display checks. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48461580440)
+
+Resume with hands-on acceptance of Pass 1. The next Phase 4 implementation pass requires a new sector it command. The stable public checkpoint is v0.5.8.
+
+
+## 2026-12-09 — Marquee performance follow-up
+
+Resume from 0.6.0-dev.2 on feature/fm-000-foundation. The application source with the updated smoke check is 9349aab24d5824ad9df514bfcefd99fd0e9efc8d. The Windows Debug x64 build passed 205 core checks. The 325- and 5,000-item comparison and the modifier and edge tests are recorded in TESTING.md. The prior WinUI List crash recurred. Capture a full dump if it recurs again. User confirmation of drag feel and the remaining physical desktop checks are open. The public baseline is v0.5.8.
+
+
+## 2026-12-09 — Phase 4 Pass 2 baseline
+
+Resume on feature/fm-000-foundation from 0.6.1-dev.1. Application source b1056fa2b4c9a3edd240572fcacd189b92525a23 passed the clean Windows x64 build and 205 core checks. The benchmark runner, measured values and opt-in List crash capture are in TESTING.md. The real settings file matched before and after three trials. Start-CrashCapture.ps1 was exercised on a normal List session. Use the optional ProcDump path to retain a full dump if the native crash recurs. Continue with large-directory and thumbnail performance, startup, stress and physical display checks. The stable public checkpoint is v0.5.8.
+
+## 2026-12-09 — Hidden item appearance
+
+Resume on feature/fm-000-foundation from 0.6.1-dev.2. Issue #3 is addressed in the folder views and search. Application source 3f57ccd7da5e2fae97d76da40d07c0ba11f85fbc passed the full Windows CI suite and candidate ZIP verification. Continue Phase 4 Pass 2 performance, crash diagnosis and physical display checks. See TESTING.md for the pane-focus smoke discrepancy and accessibility verification scope. The public baseline remains v0.5.8.
+
+## 2026-12-09 — Large-folder and thumbnail performance
+
+Resume on feature/fm-000-foundation at 0.6.1-dev.3. Application source 3e92a7a5a489f17f9293cd0730e6adc4923bd970 publishes folder listings in one update, cancels obsolete thumbnail requests before decode, and keeps a bounded preview cache. The 5,000- and 20,000-item benchmark and interaction results are in TESTING.md. The public baseline is v0.5.8.
+
+Continue with startup profiling, capture a full dump if the intermittent List crash returns, and finish the physical 150% DPI and 32:9 checks.
+
+## 2026-12-10 — Startup layout
+
+Resume on feature/fm-000-foundation at 0.6.1-dev.4. Application source f0891aa305b90ff500f8f37c6513349cceb3d848 removes redundant startup layout and records the first frame and rendered startup contents. The local Windows measurements showed small changes in first-frame and This PC readiness. TESTING.md records the startup configurations, settings isolation, passing Windows CI and candidate ZIP. The public baseline is v0.5.8.
+
+Continue with the Pass 2 reliability stress run. Capture a full dump if the intermittent List crash returns. Resume the physical 150% DPI and 32:9 checks when the ultrawide display is available.
+
+## 2026-12-10 — Reliability stress
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. Application source f0891aa305b90ff500f8f37c6513349cceb3d848 passed the repeat-launch, large-folder benchmark, tab open/close and small List marquee checks. Interactive switches between large folder tabs hung in three sessions, with the same WinUI and Windows UI Automation path in the native stacks. Two full dumps and one minidump are in the local Sector diagnostics directories. See TESTING.md for the scenario and scope of each capture.
+
+Investigate the native UI Automation path and determine whether a regular desktop accessibility client can reproduce it. The earlier List crash remains open. Resume physical 150% DPI and 32:9 checks when the ultrawide display is available.
+
+## 2026-12-10 — Large-folder List hang investigation
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The application source stays at f0891aa305b90ff500f8f37c6513349cceb3d848. At the original window size, one switch from the 20,000-item Medium Icons tab into the 5,000-item List tab rendered the listing and then repeatedly timed out during an external accessibility-tree read. Tested application and runtime alternatives did not establish a fix. TESTING.md records the controls, native crash observations, matching-symbol blocker and next isolation step. The private captures remain on the development machine.
+
+## 2026-12-10 — Standalone WinUI List repro
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The standalone x64 fixture and independent UI Automation client are under tests/WinUiTabRepro. The plain ListView control returned items after switching. Replacing it with a horizontally scrolling GridView reproduced the post-switch stall with 5,000 List entries and 20 entries in the other tab. Its dump showed the same native path observed in Sector. A 20,000-item GridView alone also stalled and has a local minidump showing the shared WinUI and UI Automation path. See TESTING.md for the exact controls and their limits.
+
+Repeat the reduced Wrap case on a second Windows 11 build and a newer servicing build of Windows App SDK before choosing a framework update or a Sector workaround. Keep the application version at 0.6.1-dev.4 for this testing-only pass. The public baseline is v0.5.8. Physical 150% DPI and 32:9 checks remain deferred.
+
+## 2026-12-10 — Windows App SDK comparison
+
+Continue from 0.6.1-dev.4 on feature/fm-000-foundation. The standalone Wrap fixture reproduced the post-switch stall with Windows App SDK 1.6.9 and 2.7.2 on the development desktop, in addition to the original 1.6 package. The current SDK's local minidump has the same WinUI and UI Automation path as the earlier Sector capture. The same reduced case stalled with all three SDKs on Windows 11 25H2 under x64 emulation. See TESTING.md for controls, startup exits and the remaining native x64 coverage.
+
+Keep the fixture's 20-item, no-probe and plain ListView controls when testing a workaround. The next application pass should preserve horizontal List scrolling, keyboard traversal, multiselection, and native accessibility. The public baseline stays v0.5.8. Physical 150% DPI and 32:9 checks remain deferred.
+
+## 2026-12-10 — Viewport-only horizontal List
+
+Continue from 0.6.1-dev.5 on feature/fm-000-foundation. The List sets the native ItemsWrapGrid cache to zero and clears that override when the shared grid changes to another view. The standalone GridView passed all three paired post-switch queries, native horizontal scrolling, keyboard range selection, and focus movement. The disposable Sector A/B run passed two real 20,000-to-5,000 post-switch tree queries with the prototype and timed out in the completed baseline control.
+
+Use TESTING.md and the fixture README to repeat the checks. Continue wider desktop coverage and separate startup-crash diagnosis. Physical 150% DPI and 32:9 acceptance remain deferred. The public baseline is v0.5.8.
+
+## 2026-12-10 — Startup heap-corruption investigation
+
+Resume from 0.6.1-dev.6 on feature/fm-000-foundation. Windows App SDK 2.7.2 and its required Windows SDK Build Tools version replace the previous runtime for this candidate. TESTING.md records the passing 0.6.1-dev.5 CI, the native startup comparison, the separate long-path loader limit and the retained List behavior. Private native dumps remain on the development machine.
+
+The next reliability acceptance should cover ordinary launch and installation paths on a second native Windows 11 desktop. Physical 150% DPI and ultrawide coverage remain deferred. The public baseline stays v0.5.8.
+
+## 2026-12-10 — Long executable path startup
+
+Resume from 0.6.1-dev.7 on feature/fm-000-foundation. Sector uses the 2.7.2 runtime and retries a local path-too-long error through an existing short name or a temporary junction when startup reaches managed code. The retry preserves arguments and the original working directory, and removes the junction on normal exit. TESTING.md records the 0.6.1-dev.6 CI, deep-path reproduction, rendered regression, and limits of the restricted-token test.
+
+Use Pack-WindowsRelease.ps1 with Smoke to exercise both the ordinary extracted launch and the 240-character startup. Explorer Extract All and wider native desktop acceptance remain release steps. The public baseline stays v0.5.8, and physical 150% DPI and 32:9 coverage remain deferred.
+
+## 2026-12-10 — 0.6.1-dev.7 desktop acceptance handoff
+
+Resume on `feature/fm-000-foundation` with the tested application at clean commit `202a4a8a8331fe1cf72b026a2bff00c923963ff4`. Windows foundation CI passed the clean x64 build, all 209 core checks, launch and the full rendered suite. The exact local ZIP passed validation and normal and 240-character extraction launch tests. The verified ZIP and checksum are saved in the shared workspace under `Sector test builds/0.6.1-dev.7-202a4a8`. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48676361271)
+
+Development is paused pending desktop acceptance. When the second PC is available, test Explorer Extract All, standard-user launch from normal and deep paths, and the large-folder List tab switch. When the ultrawide is available, test 150% scaling at 32:9 with both panes, narrow-pane controls, and window placement. The public baseline is v0.5.8. [Desktop acceptance queue](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## 2026-12-10 — Search 2.0 begins
+
+Continue on `feature/fm-000-foundation` at 0.6.2-dev.1. This slice adds type, extension, and current-folder versus subtree filters. Opening a result's location preserves the source search and selects the item in a background tab. Continue with the indexed-search design and richer filters.
+
+## 2026-12-10 — Search result views
+
+0.6.2-dev.2 adds a View menu to search. Details is the default and shows the containing folder in a Location column. The layout choice stays with the pane in the current session and leaves saved folder preferences intact. See the rendered checks in TESTING.md before promoting the build.
+
+The clean application commit 240c032 passed both Windows CI workflows. The full desktop smoke and exact 240-character ZIP startup passed. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
+
+The user confirmed issue #3 in 0.6.1-dev.7, and the fix is queued for the next main release. The earlier candidate's second-computer and ultrawide acceptance remains deferred in TESTING.md. The public baseline is v0.5.8.
+
+## 2026-12-10 — Indexed filename search
+
+0.6.2-dev.3 completes the first indexed-search pass on the feature branch. Repeated searches in the same local scope can reuse a temporary in-memory index. F5 forces a scan using the current criteria and layout. See TESTING.md for the 12,000-file benchmark and Windows validation. Broader filters remain on the roadmap.
+
+Clean application commit 096a3a0 passed Windows foundation with all 218 checks and the full rendered suite. The portable ZIP passed startup from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793510) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793442)
+
+## 2026-12-10 — Date and size search filters
+
+0.6.2-dev.4 adds Date modified and File size in the existing search Filters menu. FolderSearchOptions carries inclusive local dates and exact byte bounds into the shared direct and indexed matcher. F5 uses the applied values. TESTING.md covers same-day boundaries, combined filters, validation, and refresh with unsubmitted edits.
+
+Application commit 8e1ff34 passed all 225 core checks and the full Windows desktop smoke on local retry and in clean CI. The portable ZIP launched from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)
+
+## 2026-12-10 — Pass 3 checkpoint acceptance
+
+The clean 0.6.2-dev.4 build at 8e1ff34 passed hands-on Search 2.0 acceptance and 225 core checks. The user approved the checkpoint and the v0.6.2-dev.4 tag points to the tested application commit. The test covered combined filters, F5 with an unapplied edit, background result location and selection, returning to search, invalid bounds and current-folder scope. The second-computer and ultrawide checks remain deferred. [Pass 3 acceptance](TESTING.md#pass-3-checkpoint-acceptance--062-dev4)
+
+## Phase 4 Pass 4 begins — 0.6.3-dev.1
+
+The first slice adds batch rename with a preview and collision checks, and native Windows Properties. Batch rename blocks names occupied by another entry, including another selected item. Sequential numbering uses the current listing order. The tested checkpoint from Pass 3 remains v0.6.2-dev.4.
+
+Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)
+
+## Batch rename undo and redo — 0.6.3-dev.2
+
+Continue Phase 4 Pass 4 on the feature branch. Undo and redo cover batch rename in the current folder and window session. Windows file identity protects against a same-name replacement, and preflight blocks occupied destinations before replay. The initial batch keeps its existing stop-on-error behavior and records the completed portion for undo.
+
+The clean candidate passed the interactive undo, redo and collision checks. Clean application commit 0895754 passed all 245 core checks and the full Windows desktop smoke in CI. The portable ZIP launched from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459198) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459074)
+
+## Pass 4 consolidated development build — 0.6.3-dev.3
+
+The feature branch consolidates the rest of Pass 4. TransferService records the actual Shell results for clipboard paste, pane transfers, drag and drop, and recycle. More offers copy, move and delete undo and redo for the current window session. Open the destination folder for clipboard or drop history. Open the initiating folder for direct other-pane transfers and deletes. Batch rename keeps its existing commands and bindings.
+
+Settings > Command bar controls primary command visibility. Settings > Keyboard shortcuts controls browser bindings, including optional transfer history bindings. View toggles the side inspector's Preview and Details sections. Photos use the existing preview pipeline. Text uses a bounded read and the option skips unavailable items.
+
+Use the current application commit and the tests below for the eventual Pass 4 checkpoint review. The approved rollback tag is v0.6.2-dev.4. [Pass 4 verification](TESTING.md#pass-4-consolidated-development-build--063-dev3)
+
+Clean application commit b580c25 passed all 260 core checks and the full rendered Windows suite locally, including title bar, Settings and clean window-state persistence. The local portable ZIP opened from normal and 240-character extracted paths. [Windows foundation run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48715606928)

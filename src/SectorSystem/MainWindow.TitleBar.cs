@@ -34,7 +34,6 @@ public sealed partial class MainWindow
             appWindow.Changed -= TitleBarWindowChanged;
             if (titleBarRoot != null) titleBarRoot.Changed -= TitleBarRootChanged;
         };
-        UpdateTitleBarMetrics();
     }
 
     private void TitleBarLoaded(object sender, RoutedEventArgs args)
@@ -59,9 +58,9 @@ public sealed partial class MainWindow
 
     private void UpdateTitleBarMetrics()
     {
-        if (integratedTitleBar == null) return;
+        if (integratedTitleBar == null || Root.XamlRoot is not { } root) return;
 
-        var scale = Root.XamlRoot?.RasterizationScale ?? 1;
+        var scale = root.RasterizationScale;
         // Caption insets are physical pixels. The XAML strip and brand use effective pixels.
         double right = Math.Ceiling(integratedTitleBar.RightInset / scale) + 6;
         double left = Math.Ceiling(integratedTitleBar.LeftInset / scale) + 8;

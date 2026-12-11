@@ -63,7 +63,8 @@ public static class DragDropSupport
         catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
         finally{deferral.Complete();}
     }
-    public static async Task<bool> Drop(DragEventArgs args,string destination,nint owner,Action<bool>? modal=null)
+    internal static async Task<bool> Drop(DragEventArgs args,string destination,nint owner,Action<bool>? modal,
+        Action<TransferOutcome, bool, int> record)
     {
         if(!args.DataView.Contains(StandardDataFormats.StorageItems))return false;
         var items=await args.DataView.GetStorageItemsAsync();var paths=items.Select(item=>item.Path).ToArray();
@@ -71,7 +72,13 @@ public static class DragDropSupport
         var operation=Operation(args,paths,destination);if(operation==DataPackageOperation.None)return false;
         var plan=await Task.Run(()=>TransferService.Prepare(paths,destination,operation==DataPackageOperation.Move));
         modal?.Invoke(true);
-        try{var completed=TransferService.Execute(plan,owner);args.AcceptedOperation=completed?operation:DataPackageOperation.None;return completed;}
+        try
+        {
+            var outcome = TransferService.ExecuteTracked(plan, owner);
+            record(outcome, plan.Move, plan.Sources.Length);
+            args.AcceptedOperation = outcome.Completed ? operation : DataPackageOperation.None;
+            return outcome.Completed || outcome.Changes.Count > 0;
+        }
         finally{modal?.Invoke(false);}
     }
 }

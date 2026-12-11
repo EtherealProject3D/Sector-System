@@ -1,6 +1,37 @@
 using System.Runtime.InteropServices;
 namespace SectorSystem.Services;
-public sealed record IconPixels(byte[] Pixels, int Width, int Height);
+public sealed record IconPixels(byte[] Pixels, int Width, int Height)
+{
+    internal IconPixels TrimTransparentPadding()
+    {
+        int left = Width, top = Height, right = -1, bottom = -1;
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                if (Pixels[(y * Width + x) * 4 + 3] <= 8) continue;
+                left = Math.Min(left, x);
+                top = Math.Min(top, y);
+                right = Math.Max(right, x);
+                bottom = Math.Max(bottom, y);
+            }
+        }
+
+        if (right < left) return this;
+        // Keep a pixel of antialiasing around the visible footprint.
+        left = Math.Max(0, left - 1);
+        top = Math.Max(0, top - 1);
+        right = Math.Min(Width - 1, right + 1);
+        bottom = Math.Min(Height - 1, bottom + 1);
+        int width = right - left + 1, height = bottom - top + 1;
+        if (width == Width && height == Height) return this;
+
+        var trimmed = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+            Pixels.AsSpan(((top + y) * Width + left) * 4, width * 4).CopyTo(trimmed.AsSpan(y * width * 4));
+        return new(trimmed, width, height);
+    }
+}
 public static class ShellImageFactory
 {
     public static IconPixels? Read(string path, int size)

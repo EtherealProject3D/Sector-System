@@ -17,7 +17,7 @@ internal sealed class SettingsWindow : Window
     private static readonly string[] Categories =
     [
         "General", "Appearance", "Sidebar folders", "Folder views", "Pane layouts",
-        "File operations", "Keyboard shortcuts", "Privacy", "About Sector"
+        "File operations", "Keyboard shortcuts", "Privacy", "About Sector", "Command bar"
     ];
 
     private readonly AppSettings settings;
@@ -171,7 +171,7 @@ internal sealed class SettingsWindow : Window
         titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         titleRow.Children.Add(title);
-        if (index <= 4)
+        if (index <= 4 || index is 6 or 9)
         {
             var reset = new Button { Content = "Restore defaults" };
             reset.Click += (_, _) => ResetCategory(index);
@@ -193,14 +193,47 @@ internal sealed class SettingsWindow : Window
             1 => new AppearanceSettingsPage(draft.Values.Appearance, preview),
             3 => FolderViewsPage(),
             4 => PaneLayoutsPage(),
-            5 => Info("File actions apply to the current pane. Sector keeps both items on a name collision. Windows shows delete or recycle prompts."),
-            6 => Info("Ctrl+,     Settings", "Ctrl+L     Edit address", "Ctrl+F     Search active folder", "Ctrl+T / Ctrl+W     Open or close tab",
-                "Alt+Left / Alt+Right     Back or forward", "Alt+Up     Parent folder",
-                "F5     Refresh", "Ctrl+Shift+N     New folder"),
+            5 => Info("File actions apply to the current pane. Sector keeps both items on a name collision. Windows shows delete or recycle prompts.",
+                "Undo and redo for copies, moves, and recycled items are in the folder command bar overflow. History is kept for the current window session."),
+            6 => KeyboardShortcutsPage(),
+            9 => CommandBarPage(),
             7 => Info("Sector stores your preferences and folder views locally. It does not collect telemetry or save browsing history."),
             _ => AboutPage()
         };
         page.Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    }
+
+    private UIElement CommandBarPage()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        foreach (var label in new[] { "New folder", "Cut", "Copy", "Paste", "Rename", "Delete", "Sort", "View", "Other pane" })
+        {
+            panel.Children.Add(Check(label, !draft.Values.HiddenCommands.Contains(label), visible =>
+                draft.Values.HiddenCommands = visible
+                    ? draft.Values.HiddenCommands.Where(item => item != label).ToArray()
+                    : [.. draft.Values.HiddenCommands, label]));
+        }
+        return panel;
+    }
+
+    private UIElement KeyboardShortcutsPage()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Enter a shortcut such as Ctrl+Shift+R or F6. Clear the box to disable it.",
+            TextWrapping = TextWrapping.Wrap
+        });
+        foreach (var (id, label, defaultBinding) in BrowserShortcuts.Commands)
+        {
+            var input = new TextBox
+            {
+                Header = label, Text = draft.Values.KeyboardShortcuts.GetValueOrDefault(id) ?? defaultBinding
+            };
+            input.TextChanged += (_, _) => draft.Values.KeyboardShortcuts[id] = input.Text.Trim();
+            panel.Children.Add(input);
+        }
+        return panel;
     }
 
     private UIElement AboutPage()
@@ -364,6 +397,12 @@ internal sealed class SettingsWindow : Window
                 break;
             case 4:
                 values.DualPane = defaults.DualPane;
+                break;
+            case 6:
+                values.KeyboardShortcuts.Clear();
+                break;
+            case 9:
+                values.HiddenCommands = [];
                 break;
         }
         RenderPage();

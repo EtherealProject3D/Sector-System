@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using SectorSystem.Models;
 using SectorSystem.Services;
 namespace SectorSystem.ViewModels;
@@ -38,8 +40,9 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
         get => photoThumbnails;
         set { if (Set(ref photoThumbnails, value)) { Notify(nameof(IsPhotoView)); Notify(nameof(IsDetailsView)); } }
     }
-    public bool IsPhotoView => !IsSearchOpen && IsFileSystem && ViewMetrics.IsGrid(View);
-    public bool IsDetailsView => !IsSearchOpen && IsFileSystem && !ViewMetrics.IsGrid(View);
+    public bool IsPhotoView => !IsSearchOpen && Location.Length > 0 && IsFileSystem && ViewMetrics.IsGrid(View);
+    public bool IsDetailsView => !IsSearchOpen && Location.Length > 0 && IsFileSystem && !ViewMetrics.IsGrid(View);
+    private readonly ListingCollection entries = new();
     private IReadOnlyList<FileEntry> listedEntries = [];
     private bool showHiddenItems;
     private bool showProtectedSystemItems;
@@ -50,9 +53,7 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
     {
         sortKey = key;
         sortDescending = descending;
-        var ordered = OrderEntries(Entries).ToArray();
-        Entries.Clear();
-        foreach (var entry in ordered) Entries.Add(entry);
+        entries.ReplaceWith(OrderEntries(Entries));
     }
 
     public void SetItemVisibility(bool showHidden, bool showProtected)
@@ -65,7 +66,7 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
         // Refilter the current folder without interrupting navigation in progress.
         RebuildVisibleEntries(false);
         if (!IsBusy) Message = ListingMessage();
-        if (IsSearchOpen) _ = SearchAsync(SearchQuery);
+        if (IsSearchOpen) _ = SearchAsync(SearchQuery, activeSearchOptions);
     }
 
     private bool IsVisible(FileEntry entry) =>
@@ -75,8 +76,7 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
     {
         var visible = drives ? listedEntries : listedEntries.Where(IsVisible);
         var ordered = drives || (sortKey == "Name" && !sortDescending) ? visible : OrderEntries(visible);
-        Entries.Clear();
-        foreach (var entry in ordered) Entries.Add(entry);
+        entries.ReplaceWith(ordered);
     }
 
     private string ListingMessage() => Entries.Count > 0 ? $"{Entries.Count} items" :
@@ -107,7 +107,7 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
     public string DisplayName => Location == FileSystemBrowser.ThisPc ? FileSystemBrowser.ThisPc :
         Location.Length == 0 ? "Files" :
         Path.GetFileName(Path.TrimEndingDirectorySeparator(Location)) is { Length: > 0 } name ? name : Location;
-    public ObservableCollection<FileEntry> Entries { get; } = [];
+    public ObservableCollection<FileEntry> Entries => entries;
     internal event Action? BeforeListingRefresh;
     internal event Action? AfterListingRefresh;
 
@@ -123,7 +123,7 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
     }
     public Task ForwardAsync() => CanGoForward ? NavigateCoreAsync(history[historyIndex + 1], historyIndex + 1, false) : Task.CompletedTask;
     public Task RefreshAsync() => !CanRefresh ? Task.CompletedTask :
-        IsSearchOpen ? SearchAsync(SearchQuery) : NavigateCoreAsync(Location, null, true);
+        IsSearchOpen ? SearchAsync(SearchQuery, activeSearchOptions, refresh: true) : NavigateCoreAsync(Location, null, true);
     public Task UpAsync() => CanGoUp ? NavigateAsync(Directory.GetParent(Location)!.FullName) : Task.CompletedTask;
 
     private async Task NavigateCoreAsync(string path, int? targetIndex, bool refresh)
@@ -176,6 +176,21 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
     {
         Notify(nameof(CanGoBack)); Notify(nameof(CanGoForward)); Notify(nameof(CanGoUp)); Notify(nameof(CanRefresh)); Notify(nameof(CanSearch));
     }
+    private sealed class ListingCollection : ObservableCollection<FileEntry>
+    {
+        public void ReplaceWith(IEnumerable<FileEntry> source)
+        {
+            // Finish filtering and sorting before resetting the bound collection.
+            var replacement = source.ToArray();
+            CheckReentrancy();
+            Items.Clear();
+            foreach (var entry in replacement) Items.Add(entry);
+            OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+            OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        }
+    }
+
     public void Dispose()
     {
         if (disposed) return;

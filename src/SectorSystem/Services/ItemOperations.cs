@@ -8,9 +8,7 @@ public static class ItemOperations
     {
         if (!Path.IsPathFullyQualified(parent) || !Directory.Exists(parent))
             throw new DirectoryNotFoundException("Open an existing folder first.");
-        if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ')
-            || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-            || System.Text.RegularExpressions.Regex.IsMatch(name, @"^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9¹²³]) *(\.|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        if (!IsValidWindowsName(name))
             throw new ArgumentException("Enter a valid Windows folder name.");
         var target = Path.Combine(parent, name);
         if (!CreateDirectoryW(target, IntPtr.Zero))
@@ -19,6 +17,30 @@ public static class ItemOperations
             throw new IOException(error is 80 or 183 ? "That name already exists. Choose another name." : new System.ComponentModel.Win32Exception(error).Message);
         }
         return target;
+    }
+
+    internal static bool IsValidWindowsName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Length <= 255 && !name.EndsWith('.') && !name.EndsWith(' ') &&
+        !name.Any(character => character < ' ' || "<>:\"/\\|?*".Contains(character)) &&
+        !System.Text.RegularExpressions.Regex.IsMatch(name,
+            @"^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9¹²³]) *(\.|$)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode,
+        SetLastError = true, ExactSpelling = true)]
+    private static extern bool MoveFileExW(string source, string target, uint flags);
+
+    internal static void MoveWithoutOverwrite(string source, string target, bool directory)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Keep the move on the same volume and leave replacement disabled.
+            if (!MoveFileExW(source, target, 0))
+                throw new IOException(new System.ComponentModel.Win32Exception(
+                    System.Runtime.InteropServices.Marshal.GetLastWin32Error()).Message);
+        }
+        else if (directory) Directory.Move(source, target);
+        else File.Move(source, target);
     }
 
     public static string Rename(string source, string name)

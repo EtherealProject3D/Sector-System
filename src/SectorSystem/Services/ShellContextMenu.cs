@@ -9,7 +9,7 @@ public static class ShellContextMenu
 {
     public static int CountCommands(params string[] paths) => WithMenu(0, paths, (_, menu) => GetMenuItemCount(menu));
 
-    internal static ShellMenuResult Show(nint owner, IReadOnlyList<string> paths, int clientX, int clientY) =>
+    internal static ShellMenuResult Show(nint owner, IReadOnlyList<string> paths, int clientX, int clientY, bool interceptRename) =>
         WithMenu(owner, paths, (context, menu) =>
     {
         IContextMenu2? extended = context as IContextMenu2;
@@ -35,7 +35,7 @@ public static class ShellContextMenu
             if (command == 0) return ShellMenuResult.Dismissed;
             var verb = new StringBuilder(256);
             context.GetCommandString((nuint)(command - 1), 4, 0, verb, verb.Capacity);
-            if (paths.Count == 1 && verb.ToString().Equals("rename", StringComparison.OrdinalIgnoreCase))
+            if (interceptRename && verb.ToString().Equals("rename", StringComparison.OrdinalIgnoreCase))
                 return ShellMenuResult.Rename;
             var invoke = new InvokeInfo { Size = Marshal.SizeOf<InvokeInfo>(), Owner = owner, Verb = (nint)(command - 1), Show = 1 };
             Marshal.ThrowExceptionForHR(context.InvokeCommand(ref invoke));
@@ -43,6 +43,21 @@ public static class ShellContextMenu
         }
         finally { if (hooked) RemoveWindowSubclass(owner, callback, 0x53454354); GC.KeepAlive(callback); }
     });
+    internal static void ShowProperties(nint owner, IReadOnlyList<string> paths)
+    {
+        WithMenu(owner, paths, (context, _) =>
+        {
+            var verb = Marshal.StringToCoTaskMemAnsi("properties");
+            try
+            {
+                var invoke = new InvokeInfo { Size = Marshal.SizeOf<InvokeInfo>(), Owner = owner, Verb = verb, Show = 1 };
+                Marshal.ThrowExceptionForHR(context.InvokeCommand(ref invoke));
+                return true;
+            }
+            finally { Marshal.FreeCoTaskMem(verb); }
+        });
+    }
+
     private static T WithMenu<T>(nint owner, IReadOnlyList<string> paths, Func<IContextMenu, nint, T> action)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();

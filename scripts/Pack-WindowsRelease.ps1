@@ -51,6 +51,31 @@ try {
         } finally {
             if (!$application.HasExited) { Stop-Process -Id $application.Id }
         }
+
+        $pathFixture = [IO.Directory]::CreateTempSubdirectory('SectorSystem-PathSmoke-')
+        try {
+            $label = 'Long folder ' + [char]0x03a9 + '-'
+            $padding = 240 - (Join-Path $pathFixture.FullName "$label\SectorSystem.exe").Length
+            if ($padding -lt 0) { throw 'The temporary path is too long to construct the 240-character fixture.' }
+            $deepExtract = Join-Path $pathFixture.FullName ($label + ('x' * $padding))
+            Expand-Archive -LiteralPath $zip -DestinationPath $deepExtract
+            $deepExe = Join-Path $deepExtract 'SectorSystem.exe'
+            $startup = & "$PSScriptRoot\Measure-Performance.ps1" -Executable $deepExe -StartupOnly -Trials 1 |
+                Out-String | ConvertFrom-Json
+            if ($startup.Trials.Count -ne 1 -or $startup.Trials[0].StartupReadyMs -le 0) {
+                throw 'The 240-character packaged startup did not render.'
+            }
+            Write-Host 'Extracted application rendered and closed at a 240-character executable path.'
+        } finally {
+            $resolved = Get-Item -LiteralPath $pathFixture.FullName
+            $temp = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())
+            if ([IO.Path]::GetDirectoryName($resolved.FullName) -ne $temp -or
+                $resolved.FullName -ne $pathFixture.FullName -or $resolved.Name -notlike 'SectorSystem-PathSmoke-*' -or
+                ($resolved.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Unexpected packaged path test cleanup directory.'
+            }
+            [IO.Directory]::Delete($resolved.FullName, $true)
+        }
     }
 } finally {
     Pop-Location

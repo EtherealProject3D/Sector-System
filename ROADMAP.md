@@ -118,6 +118,24 @@ Future candidates: SP-011 file operation progress, SP-012 optional preview pane 
 
 The user accepted the v0.5.8 distribution hotfix after Windows Explorer verification. The release uses the accepted archive. This is separate from the six approved Phase 4 development passes. See [RELEASE_PACKAGING.md](RELEASE_PACKAGING.md).
 
+## Phase 4 Pass 1 — Core usability and visual fixes
+
+The v0.6.0 milestone groups SD-024 marquee selection, SD-026 folder icon sizing, and SD-027 icon-grid and filename alignment. The first candidate is 0.6.0-dev.1. Acceptance covers desktop pointer operation, eight views, three densities, and display scaling.
+
+## Phase 4 Pass 2 — Performance and reliability
+
+The v0.6.1 milestone covers SD-001 large-folder loading and virtualization, SD-002 thumbnail caching and memory, SD-003 startup, SD-020 crash diagnostics, SD-021 stress and regressions, and SD-023 high-DPI and ultrawide acceptance. The 0.6.1-dev.1 increment established measurements and opt-in crash capture. The 0.6.1-dev.3 increment reduces large-folder publication and thumbnail queue delays. The 0.6.1-dev.4 increment removes redundant startup layout and measures first-frame and startup readiness. SD-021 stress exercised startup, large folders and tab operations. The large-folder List workaround passed the targeted repro and awaits second-computer acceptance. The follow-up reproduced it after one switch and documented which changes failed to resolve it. A standalone test with a horizontally scrolling GridView reproduced the post-switch stall without Sector code. The reduced standalone case also stalled under Windows App SDK 1.6.9 and 2.7.2, including on Windows 11 25H2 under x64 emulation. The 0.6.1-dev.5 candidate uses viewport-only List realization and passed the reduced hang repro and two completed Sector comparison runs. The 0.6.1-dev.6 candidate moves to Windows App SDK 2.7.2 after local reproduction of the native startup heap crash. In local testing it passed all 20 launches at the tested path lengths below the separate loader limit. The 0.6.1-dev.7 candidate addresses the separate 240-character startup case with a local short-path retry and adds it to portable ZIP verification. Continue broader reliability acceptance. SD-023 physical 150% DPI and 32:9 acceptance is deferred until the ultrawide display is available. Capture a full dump if the intermittent List crash returns. [Testing](TESTING.md#phase-4-pass-2-baseline--061-dev1)
+
+## Phase 4 Pass 3 — Search 2.0
+
+The first development slice, 0.6.2-dev.1, adds scope, file and folder type, and extension filters to recursive name search (SD-007 and SD-008). The Open file location action opens a background tab and highlights the result while keeping the source search open (SD-025). 0.6.2-dev.2 adds the Search View menu with all eight layouts and a Location column in Details. 0.6.2-dev.3 adds a temporary local filename index and a repeat-query benchmark (SD-009). 0.6.2-dev.4 adds inclusive Date modified and File size filters to direct and indexed search.
+
+## Phase 4 Pass 4 — Advanced file management
+
+0.6.3-dev.1 starts SD-004 batch rename and SD-005 native file and folder Properties. Batch rename previews literal text replacements or numbered names before applying. It preserves file extensions and checks collisions against the whole folder.
+
+0.6.3-dev.2 adds SD-006 undo and redo for batch renames. 0.6.3-dev.3 adds history for native copies, moves and recycled deletes, finishes SD-013 and SD-014 with command visibility and shortcut assignment in Settings, and adds the optional inspector panes for SD-015 and SD-016. See [Pass 4 verification](TESTING.md#pass-4-consolidated-development-build--063-dev3).
+
 ## Windows release signing
 
 - **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

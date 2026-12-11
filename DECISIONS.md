@@ -81,3 +81,7 @@ Sector uses separate listing preferences for Hidden and System attributes. Syste
 
 - D-045 — The user approved 0.4.0 as the current version and MAJOR.MINOR.PATCH for future development, with numbered prerelease builds when needed. The earlier milestones are retrospective classifications. No historical release records or tags are created for them.
 - D-046 — Version.props is authoritative. Windows file and assembly versions use the numeric core. Product Version adds the source commit and a unique marker for each dirty or unversioned build. About Sector reads the compiled assembly metadata. Approval is required before tagging a milestone or promoting to main.
+
+## 2026-12-10 — Local filename index
+
+Keep one temporary in-memory index per open pane search. The index captures filename and listing metadata within the current scope on fixed local drives. Watch changes to invalidate it, bound reuse to 30 seconds and cap it at 50,000 entries per pane. F5 always scans the disk. Use the regular scan for unwatchable, oversized, or partially inaccessible locations. Search scope and history stay in memory. [FileSystemWatcher documentation](https://learn.microsoft.com/dotnet/api/System.IO.FileSystemWatcher)

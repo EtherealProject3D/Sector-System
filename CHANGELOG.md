@@ -1,5 +1,92 @@
 # Changelog
 
+## Queued for the next main release
+
+- Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
+
+## 0.6.3-dev.3 — Pass 4 file management and customization
+
+- Undo and redo Sector copies, moves, and recycled deletes from the folder command bar's More menu. History tracks the exact result, including keep-both names, for the current window session.
+- Show or hide primary folder commands in Settings > Command bar. Dynamic overflow continues to handle narrow panes.
+- Reassign, disable, or reset browser shortcuts in Settings > Keyboard shortcuts. Apply checks for duplicate and invalid bindings. Copy, move, and delete history commands can be assigned shortcuts there.
+- Toggle Preview pane and Details pane from View. Preview shows images and the first 8 KB of supported text files. Details shows the selected item's type, size, modified time, attributes, and path when available.
+
+## 0.6.3-dev.2 — Batch rename undo and redo
+
+- Undo or redo a batch rename in the current folder from More, or use Ctrl+Z and Ctrl+Y with the file pane focused.
+- Check all recorded names and items before replay. An occupied destination blocks the batch and preserves both names. History stays in the current window session.
+
+## 0.6.3-dev.1 — Batch rename and native Properties
+
+- Select multiple files or folders and choose Rename or F2. Use literal Find and replace or sequential numbering, with an original-name, proposed-name and status preview.
+- Block occupied names and duplicate proposals before applying. Recheck the folder on Apply and stop on the first filesystem failure.
+- Open native Windows Properties from the folder command bar's More menu. The Windows Shell context menu also offers Properties where supported.
+
+## 0.6.2-dev.4 — Date and size search filters
+
+- Filter by an inclusive Date modified range and a minimum or maximum file size. Date bounds can apply to files and folders. Size bounds use exact bytes and return files.
+- Combine the new filters with name, extension, and subfolder scope. F5 rescans with the applied filters.
+
+## 0.6.2-dev.3 — Indexed filename search
+
+- Reuse a temporary in-memory filename index for repeated searches of the same local folder and scope.
+- Rebuild after watched file changes or when the user presses F5. Preserve the same filters and search layouts.
+
+## 0.6.2-dev.2 — Search result views
+
+- Choose from all eight folder layouts using the View menu in search. Changing the layout keeps the search and selected result in place.
+- Search opens in Details by default and shows the containing folder in the Location column. Content also shows the containing folder.
+
+## 0.6.2-dev.1 — Search filters and result location
+
+- Filter search by files, folders, extension, and whether to include subfolders. Refresh reapplies the active criteria.
+- Open a result's containing folder in a background tab and select the item while keeping the original search open.
+
+## 0.6.1-dev.7 — Long executable path startup
+
+- Retry a local path-too-long startup error through an existing Windows short name or a temporary junction. Remove a created junction on normal exit.
+- Exercise a 240-character executable path in the Windows portable ZIP smoke test.
+
+## 0.6.1-dev.6 — Startup reliability
+
+- Update the bundled Windows App SDK to 2.7.2 after reproducing intermittent startup heap corruption with the previous runtime. Preserve the viewport-only List behavior and the portable x64 package.
+
+## 0.6.1-dev.5 — Horizontal List realization
+
+- Keep the native horizontal List layout and selection while removing its offscreen realization buffer. Restore the default buffer when switching to another grid view.
+- Add a reproducible List cache and keyboard check to the standalone WinUI fixture.
+
+## 0.6.1-dev.4 — Startup layout
+
+- Prepare folder layouts when a pane first browses a folder, and attach the right pane's controls when dual-pane mode first shows them.
+- Build the initial sidebar once and restore same-monitor window bounds directly. Preserve the target monitor's DPI when restoring a window on another display.
+- Add a startup-only benchmark that reports the first frame and the first frame with rendered startup contents.
+
+## 0.6.1-dev.3 — Large-folder and thumbnail performance
+
+- Publish complete folder listings in one update when opening, refreshing, filtering or sorting. Large folders reach the first visible row sooner.
+- Let recycled photo tiles cancel queued preview work. Keep recently used encoded images in a bounded cache for faster revisits and continued scrolling.
+
+## 0.6.1-dev.2 — Hidden item appearance
+
+- When hidden items are shown, fade their icons and thumbnails in all eight folder views and search results. Filenames stay at full opacity, and hidden entries expose a Hidden status to assistive technology. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
+
+## 0.6.1-dev.1 — Performance baseline and crash capture
+
+- Add a repeatable Windows desktop benchmark for startup, folder loading and first-item rendering in List and Medium Icons, and thumbnail time and sampled memory with an empty or warmed process cache.
+- Add an opt-in local context trace and a capture launcher that can use Sysinternals ProcDump to save a full dump when the process crashes.
+
+## 0.6.0-dev.2 — Marquee responsiveness
+
+- Apply marquee changes once per rendered frame and reuse item bounds between scroll and layout changes.
+- Run edge scrolling only while the pointer can advance the viewport. Update selection commands and Details shading once per selection change without rereading the clipboard.
+
+## 0.6.0-dev.1 — Folder selection and icon layout
+
+- Drag from empty space in any folder view to select multiple items. Ctrl toggles the items under the rectangle, Shift adds them, and dragging near the edges scrolls the pane.
+- Align icon frames and filename baselines. Reserve two lines for icon-grid and tile names, with word-boundary wrapping, ellipses, and the full name on hover.
+- Fit the native ordinary folder artwork to the same frame as the blue folder icon while retaining native special and custom artwork.
+
 ## 0.5.8 — Windows ZIP packaging hotfix
 
 - Use a conventional Deflate ZIP with normalized paths so Windows File Explorer can open and extract the portable download.

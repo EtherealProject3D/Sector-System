@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
@@ -11,6 +12,9 @@ namespace SectorSystem.Views;
 public sealed partial class BrowserPane : UserControl
 {
     public PaneViewModel ViewModel { get; }
+    internal bool HasBenchmarkItem => ViewModel.Entries.Count > 0 && ActiveList.Visibility == Visibility.Visible &&
+        ActiveList.ContainerFromIndex(0) is SelectorItem { ActualWidth: > 0, ActualHeight: > 0 } tile &&
+        ReferenceEquals(tile.Content, ViewModel.Entries[0]);
     private readonly nint owner;
     private readonly Action<ItemView>? rememberView;
     private readonly Action<bool>? modal;
@@ -21,12 +25,21 @@ public sealed partial class BrowserPane : UserControl
     {
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
+        InitializeSearchViews();
+        InitializeMarquee();
         DialogAccent.Apply(SearchBox);
-        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList })
+        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList, SearchResultGrid })
             list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Items_PointerPressed), true);
         InitializeItemAppearance();
+        PaneLayout.SizeChanged += (_, _) => SizeInspector();
         RefreshOptions();
         IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
+        SearchResultGrid.LayoutUpdated += (_, _) =>
+        {
+            if (SearchResultGrid.Visibility == Visibility.Visible) SizeIconPanel(SearchResultGrid, searchView);
+        };
+        IconGrid.Loaded += (_, _) => TryRevealSearchEntry();
+        ItemsList.Loaded += (_, _) => TryRevealSearchEntry();
         model.PropertyChanged+=ModelChanged;
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
         Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();UpdateDriveLayout();UpdateBreadcrumbs();UpdateFileControls();};
@@ -39,7 +52,23 @@ public sealed partial class BrowserPane : UserControl
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(this, active ? "Active pane" : "");
     }
 
-    public void VerifyTemplates() { var previous=ViewModel.View; try { foreach(var mode in Enum.GetValues<ItemView>()) { ViewModel.View=mode;ApplyView(); } } finally { ViewModel.View=previous;ApplyView(); } }
+    public void VerifyTemplates()
+    {
+        var previous = ViewModel.View;
+        try
+        {
+            foreach (var mode in Enum.GetValues<ItemView>())
+            {
+                ViewModel.View = mode;
+                ApplyView(checkTemplate: true);
+            }
+        }
+        finally
+        {
+            ViewModel.View = previous;
+            ApplyView(checkTemplate: true);
+        }
+    }
     internal async Task VerifyDensityAsync()
     {
         var originalDensity = options.Density;
@@ -93,15 +122,24 @@ public sealed partial class BrowserPane : UserControl
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(PaneViewModel.IsSearchOpen) or nameof(PaneViewModel.View) or nameof(PaneViewModel.Location))
+            FinishMarquee();
+
         if (e.PropertyName == nameof(PaneViewModel.IsSearchOpen))
         {
             ShowSearchEditor(ViewModel.IsSearchOpen);
             UpdateFileControls();
         }
         if (e.PropertyName == nameof(PaneViewModel.SearchStatus)) SummaryChanged?.Invoke();
-        if (e.PropertyName == nameof(PaneViewModel.View)) ApplyView();
+        if (e.PropertyName == nameof(PaneViewModel.View))
+        {
+            DiagnosticLog.Capture("view-change", $"view={ViewModel.View}; items={ViewModel.Entries.Count}");
+            ApplyView();
+        }
         if (e.PropertyName == nameof(PaneViewModel.Location))
         {
+            pendingSearchReveal = null;
+            ApplyView();
             ShowSearchEditor(false);
             UpdateDriveLayout();
             UpdateBreadcrumbs();
@@ -109,52 +147,97 @@ public sealed partial class BrowserPane : UserControl
         if (e.PropertyName is nameof(PaneViewModel.View) or nameof(PaneViewModel.Location) or nameof(PaneViewModel.Message) or nameof(PaneViewModel.CanRefresh))
             UpdateFileControls();
     }
-    private void SizeIconPanel()
+    private void SizeIconPanel() => SizeIconPanel(IconGrid, ViewModel.View);
+
+    private void SizeIconPanel(GridView grid, ItemView mode)
     {
-        if(IconGrid.ItemsPanelRoot is not ItemsWrapGrid panel)return;
-        var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;
+        if(grid.ItemsPanelRoot is not ItemsWrapGrid panel)return;
+        var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;
         var orientation=mode==ItemView.List?Orientation.Vertical:Orientation.Horizontal;
         double width=compact?240:mode==ItemView.Tiles?288:size+40;
         double height=compact?Spacing.ListTileHeight:mode==ItemView.Tiles?88:size+64;
+        // Bound List realization to the viewport. Restore the native buffer when the shared panel changes views.
+        if (mode == ItemView.List)
+        {
+            if (panel.CacheLength != 0) panel.CacheLength = 0;
+        }
+        else if (panel.ReadLocalValue(ItemsWrapGrid.CacheLengthProperty) != DependencyProperty.UnsetValue)
+        {
+            panel.ClearValue(ItemsWrapGrid.CacheLengthProperty);
+        }
         if(panel.Orientation!=orientation)panel.Orientation=orientation;
         if(panel.ItemWidth!=width)panel.ItemWidth=width;
         if(panel.ItemHeight!=height)panel.ItemHeight=height;
     }
-    private void ApplyView()
+    private void ApplyView(bool checkTemplate = false)
     {
+        if (!checkTemplate && (!IsLoaded || ViewModel.Location.Length == 0 || ViewModel.IsThisPc)) return;
         if(appliedView==ViewModel.View){SizeIconPanel();return;}
         appliedView=ViewModel.View;
-        var mode=ViewModel.View;var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
-        string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
-        string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
-        string body=compact?$"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>":tiles?$"<StackPanel Orientation='Horizontal' Spacing='10' Width='260'>{icon}<StackPanel Width='190' VerticalAlignment='Center'>{name} TextWrapping='Wrap' MaxLines='2'/><TextBlock Text='{{Binding Kind}}' Opacity='0.7'/><TextBlock Text='{{Binding SizeText}}' Opacity='0.7'/></StackPanel></StackPanel>":$"<StackPanel Width='{size+24}' Padding='6' Spacing='6'>{icon}{name} TextWrapping='Wrap' MaxLines='2' TextAlignment='Center'/></StackPanel>";
-        IconGrid.ItemTemplate=LoadItemTemplate(body);
-        IconGrid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
-        SizeIconPanel();
-        ScrollViewer.SetHorizontalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
-        ScrollViewer.SetHorizontalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
-        ScrollViewer.SetVerticalScrollMode(IconGrid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
-        ScrollViewer.SetVerticalScrollBarVisibility(IconGrid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
+        var mode = ViewModel.View;
+        if (ViewMetrics.IsGrid(mode)) ApplyIconView(IconGrid, mode);
         ItemsList.ItemTemplate = mode == ItemView.Content ? ContentRowTemplate() : (DataTemplate)Resources["DetailsRowTemplate"];
+        ApplyRowStyle();
         ItemsList.Header = null;
         if (mode == ItemView.Details) BuildDetailsHeader();
     }
-    private DataTemplate ContentRowTemplate() => LoadItemTemplate(
+
+    private void ApplyIconView(GridView grid, ItemView mode)
+    {
+        var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
+        string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
+        string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' Opacity='{{Binding IconOpacity, FallbackValue=1}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
+        const string twoLines = " TextWrapping='WrapWholeWords' MaxLines='2' LineHeight='18' LineStackingStrategy='BlockLineHeight' VerticalAlignment='Top'";
+        const string trim = " TextTrimming='CharacterEllipsis'";
+        string body;
+        if (compact)
+        {
+            body = $"<StackPanel Orientation='Horizontal' Spacing='8' Width='220'>{icon}{name} Width='188' VerticalAlignment='Center'/></StackPanel>";
+        }
+        else if (tiles)
+        {
+            body = $"<Grid Width='260' ColumnSpacing='10'><Grid.ColumnDefinitions><ColumnDefinition Width='{size}'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
+                   $"{icon}<Grid Grid.Column='1' VerticalAlignment='Center'><Grid.RowDefinitions><RowDefinition Height='36'/><RowDefinition Height='18'/><RowDefinition Height='18'/></Grid.RowDefinitions>" +
+                   $"{name}{twoLines}/><TextBlock Grid.Row='1' Text='{{Binding Kind}}' Opacity='0.7'{trim}/>" +
+                   $"<TextBlock Grid.Row='2' Text='{{Binding SizeText}}' Opacity='0.7'{trim}/></Grid></Grid>";
+        }
+        else
+        {
+            body = $"<Grid Width='{size+24}' Padding='6' RowSpacing='6'><Grid.RowDefinitions><RowDefinition Height='{size}'/><RowDefinition Height='36'/></Grid.RowDefinitions>" +
+                   $"{icon}{name}{twoLines} Grid.Row='1' TextAlignment='Center'/></Grid>";
+        }
+        grid.ItemTemplate=LoadItemTemplate(body);
+        grid.ItemContainerStyle=new Style(typeof(GridViewItem)) { Setters={new Setter(FrameworkElement.MinHeightProperty,0d),new Setter(Control.PaddingProperty,new Thickness(4)),new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch),new Setter(Control.VerticalContentAlignmentProperty,VerticalAlignment.Center)} };
+        SizeIconPanel(grid, mode);
+        ScrollViewer.SetHorizontalScrollMode(grid,mode==ItemView.List?ScrollMode.Auto:ScrollMode.Disabled);
+        ScrollViewer.SetHorizontalScrollBarVisibility(grid,mode==ItemView.List?ScrollBarVisibility.Auto:ScrollBarVisibility.Disabled);
+        ScrollViewer.SetVerticalScrollMode(grid,mode==ItemView.List?ScrollMode.Disabled:ScrollMode.Auto);
+        ScrollViewer.SetVerticalScrollBarVisibility(grid,mode==ItemView.List?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto);
+    }
+    private DataTemplate ContentRowTemplate(bool showLocation = false) => LoadItemTemplate(
         "<Grid ColumnSpacing='16' Padding='8," + Spacing.ContentVerticalPadding +
         "'><Grid.ColumnDefinitions><ColumnDefinition Width='48'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
-        "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
+        "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' Opacity='{Binding IconOpacity, FallbackValue=1}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
         "<StackPanel Grid.Column='1'><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'/>" +
-        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/><TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/></StackPanel></Grid>");
+        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/>" +
+        (showLocation
+            ? "<TextBlock Text='{Binding FolderLocation}' ToolTipService.ToolTip='{Binding FolderLocation}' TextTrimming='CharacterEllipsis' Opacity='0.7'/>"
+            : "<TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/>") + "</StackPanel></Grid>");
     private static DataTemplate LoadItemTemplate(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;
     private void Items_DragCompleted(object sender,DragItemsCompletedEventArgs args){if(args.DropResult!=Windows.ApplicationModel.DataTransfer.DataPackageOperation.None){if(FilesTransferred is not null)FilesTransferred.Invoke();else _=ViewModel.RefreshAsync();}}
-    private void Items_DragStarting(object sender,DragItemsStartingEventArgs args)=>DragDropSupport.Starting(sender,args);
+    private void Items_DragStarting(object sender, DragItemsStartingEventArgs args)
+    {
+        if (marquee is not null) { args.Cancel = true; return; }
+        DragDropSupport.Starting(sender, args);
+    }
     private void Items_DragOver(object sender,DragEventArgs args)=>DragDropSupport.Over(args,DragDropSupport.Folder(args.OriginalSource)??(ViewModel.IsThisPc?null:ViewModel.Location));
     private async void Items_Drop(object sender,DragEventArgs args)
     {
         args.Handled=true;var deferral=args.GetDeferral();
-        try{var destination=DragDropSupport.Folder(args.OriginalSource)??ViewModel.Location;if(destination==FileSystemBrowser.ThisPc)return;await DragDropSupport.Drop(args,destination,owner,modal);if(FilesTransferred is not null)FilesTransferred.Invoke();else await ViewModel.RefreshAsync();}
+        try{var destination=DragDropSupport.Folder(args.OriginalSource)??ViewModel.Location;if(destination==FileSystemBrowser.ThisPc)return;await DragDropSupport.Drop(args, destination, owner, modal, (outcome, move, expected) =>
+            FileCommandStatus(TransferStatus(outcome, move ? "Move" : "Copy", Transfers.Record(destination, outcome, expected))));if(FilesTransferred is not null)FilesTransferred.Invoke();else await ViewModel.RefreshAsync();}
         catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
         finally{deferral.Complete();}
     }
@@ -181,7 +264,31 @@ public sealed partial class BrowserPane : UserControl
         args.GetCurrentPoint(target).Properties.PointerUpdateKind == Microsoft.UI.Input.PointerUpdateKind.MiddleButtonPressed;
 
     private async void Items_DoubleTapped(object sender,DoubleTappedRoutedEventArgs e){if(Entry(e.OriginalSource) is {} entry){e.Handled=true;await Open(entry);}}
-    private async void Items_KeyDown(object sender,KeyRoutedEventArgs e){if(e.Key==Windows.System.VirtualKey.Enter && sender is ListViewBase {SelectedItem:FileEntry entry}){e.Handled=true;await Open(entry);}}
+    private async void Items_KeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        if (sender is not ListViewBase list) return;
+        if (args.Key is VirtualKey.Z or VirtualKey.Y &&
+            (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control) &
+                Windows.UI.Core.CoreVirtualKeyStates.Down) != 0 &&
+            CanReplayBatchRename(undo: args.Key == VirtualKey.Z))
+        {
+            args.Handled = true;
+            await ReplayBatchRenameAsync(undo: args.Key == VirtualKey.Z);
+            return;
+        }
+
+        if (list.SelectedItem is not FileEntry entry) return;
+        if (args.Key == VirtualKey.F2 && CanChooseFolderView)
+        {
+            args.Handled = true;
+            await RenameSelectionAsync(list.SelectedItems.OfType<FileEntry>().ToArray());
+        }
+        else if (args.Key == VirtualKey.Enter)
+        {
+            args.Handled = true;
+            await Open(entry);
+        }
+    }
     private async void Items_ContextRequested(UIElement sender,ContextRequestedEventArgs e)
     {
         if (sender is not ListViewBase list) return;
@@ -203,13 +310,14 @@ public sealed partial class BrowserPane : UserControl
             return;
         }
 
-        var paths = ContextItems(list, entry).Select(item => item.FullPath).ToArray();
+        var selection = ContextItems(list, entry);
+        var paths = selection.Select(item => item.FullPath).ToArray();
         var anchor = ContextMenuPoint(list, entry, pointerRequest ? position : null);
         modal?.Invoke(true);
         try
         {
-            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y);
-            if (result == ShellMenuResult.Rename) await RenameEntryAsync(entry);
+            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, CanChooseFolderView);
+            if (result == ShellMenuResult.Rename) await RenameSelectionAsync(selection);
             if (result == ShellMenuResult.Invoked)
             {
                 PreviewService.Clear();

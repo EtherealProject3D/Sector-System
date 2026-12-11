@@ -505,4 +505,386 @@ The public v0.5.7 ZIP and the original local archive were both 65,928,123 bytes 
 
 Candidate a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810 passed all 204 core checks, launch, rendered UI, and window persistence in Windows CI. The packaging job verified 448 payload files, required runtimes and WinUI resources, standard Deflate headers and the central directory, and all CRCs. Validator checks rejected the original dot-prefixed archive, an unsupported compression method, a missing payload, and a mismatched CRC. [Windows regression and UI smoke](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671279) · [Windows packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718)
 
-The GitHub artifact downloaded and matched its container digest. Its inner ZIP was 65,908,177 bytes and matched CI SHA-256 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. Windows Explorer displayed the contents and its Extract All wizard extracted all 448 files byte for byte. Sector opened from the extracted folder and About showed version 0.5.8, x64, clean source, and the expected commit. All 18 existing preference fields matched before and after launch and close. Window placement writes follow normal app behavior. The user confirmed the fix and approved publication. Repeat the native Explorer check after downloading the public release asset. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)
+The GitHub artifact downloaded and matched its container digest. Its inner ZIP was 65,908,177 bytes and matched CI SHA-256 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. Windows Explorer displayed the contents and its Extract All wizard extracted all 448 files byte for byte. Sector opened from the extracted folder and About showed version 0.5.8, x64, clean source, and the expected commit. All 18 existing preference fields matched before and after launch and close. Window placement writes follow normal app behavior. The user confirmed the fix and approved publication. The public asset passed the same native Explorer verification after publication. [Windows x64 candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48446671718/artifacts/16353234708)
+
+The anonymous download from GitHub Releases was 65,908,177 bytes with SHA-256 561010d31806481674dd7958b12ff096feda07a22d35ce462b5657ee8ed0600c. Windows 11 26H2 build 26300.10248 opened the ZIP and completed native Extract All. All 448 extracted files matched the archive, the executable launched and reported 0.5.8 x64 from clean commit a714feb3d14a9ae5c2bffa89c4e4c1c2c495f810, and all 18 existing preference fields matched before and after launch and close. Windows main CI also passed. [GitHub release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.5.8) · [Download the Windows x64 ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.5.8/SectorSystem-v0.5.8-win-x64.zip) · [Windows main CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48452862353)
+
+
+## Phase 4 Pass 1 — 0.6.0-dev.1
+
+Local Visual Studio 2022 MSBuild and Verify.ps1 compiled the clean Windows Debug x64 build from 58e94308b8e0852020f298b7e40d49d0eae45372. The executable file version was 0.6.0.0 and all 205 core checks passed. Windows CI ran Verify.ps1 with Launch and CloseAfterSmokeTest. It passed all eight rendered views, marquee selection and modifier behavior, spacing and label alignment, native drag payload, 40 navigation and recycling cycles, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48461580440)
+
+The local scripted launch from the build directory encountered the previously recorded 0xC0000374 failure. The same build output launched successfully from a fresh directory on the local desktop. A separate local scripted rendered check produced no report within 48 seconds. In the interactive app, a 120-item fixture verified that a drag starting beyond the last Details column selected six rows. In dual-pane Medium icons, dragging from the gap between tiles selected six items in the right pane and updated its status. One-line, wrapped and truncated filenames kept the blue folder icons aligned in the same row.
+
+### Desktop acceptance follow-up — 2026-12-09
+
+Tested the same 0.6.0-dev.1 source on a 2560 x 1600 Windows desktop with a disposable 325-item folder. Plain marquee selected three expected rows in List and six expected items in Tiles. Content selected three rows from below and two rows from its right gutter in a four-file folder. At 150% scaling the left and right panes each selected six items independently, with their own status and highlights. The 125% display setting was restored.
+
+The four icon sizes displayed both ordinary Windows and Sector blue folder artwork. A folder with a Shell icon override retained its envelope icon across the two settings. Known Folder sidebar icons remained distinct. Large icons stayed aligned next to one-line, wrapped and truncated labels. The tooltip displayed the full text of a truncated name. The original Sector blue setting and Medium view on the fixture were restored.
+
+One test instance closed shortly after a successful List marquee. Windows Application Error reported Microsoft.UI.Xaml.dll and exception 0xC000027B. The same List rectangle and View menu invocation succeeded on a fresh instance. A root cause is still undetermined.
+
+Desktop automation could draw and release an ordinary rectangle. It could not verify that a modifier remained held, send Escape while holding the pointer, or sustain an edge drag. Windows Sticky Keys and Mouse Keys attempts did not produce the required held input and their settings were restored. The automated file drag did not transfer the file. CI still covers modifier selection logic, edge direction and native payload behavior.
+
+### Remaining desktop checks
+
+- Use a physical mouse to exercise Ctrl, Shift and Escape during a drag, hold a rectangle at the vertical and horizontal edges until newly revealed items become selected, and drag a file onto a disposable destination folder to confirm the Shell transfer.
+- At 150% DPI, repeat sustained edge scrolling in both panes. Run the full selection and edge checks on a physical 32:9 display.
+- Recheck the intermittent List crash with the long folder and record a dump if it recurs.
+
+
+### List crash investigation and marquee retest — 2026-12-09
+
+The interactive Windows desktop ran the exact clean 0.6.0-dev.1 build from 58e94308b8e0852020f298b7e40d49d0eae45372. Seven repeats of the original rectangle on the same 325-item List fixture selected the expected three rows. Opening View and switching back to Medium icons also worked. The original Microsoft.UI.Xaml.dll minidump records 0xC000027B, but lacks the referenced stowed exception data. Windows also logged that outer code and module offset in earlier builds. An early-startup diagnostic using an extra browser pane logged the same outer code in List and Details, and once before any view switch. Those diagnostic failures do not establish the cause of the original desktop exit. The investigation produced no reproducible List-specific failure to fix.
+
+A temporary x64 diagnostic built from the same source ran twice in the normal rendered browser pane after startup. It passed known coordinates and modifier flags into the production marquee update, then let the production dispatcher timer scroll a 320-file folder. With two baseline selections and one intersected item, Ctrl left one selected and Shift left both selected in List, Details and Medium icons. The scroll timer retained the initial selection and selected newly visible items.
+
+| View | Scroll | Newly visible items selected |
+| --- | --- | --- |
+| List | Horizontal, 168 DIPs in both runs | 16 in each run |
+| Details | Vertical, 144–168 DIPs | 5 and 6 |
+| Medium icons | Vertical, 144–192 DIPs | 7 in each run |
+
+These runs exercised live WinUI layout, selection and scroll timing. Physical held-key and mouse input, Escape, native file drop, and physical 32:9 acceptance remain open. Capture a full dump if the original List crash recurs so the stowed HRESULT and originating stack can be recovered.
+
+
+## Marquee responsiveness — 0.6.0-dev.2
+
+The clean Windows Debug x64 build at 9349aab24d5824ad9df514bfcefd99fd0e9efc8d passed Verify.ps1 and all 205 core checks. The performance code was built from 9d5ed9d. The follow-up commit changes the rendered smoke check and its error reporting. Windows CI passed launch, rendered UI smoke and window persistence. The local scripted smoke separately stopped on the active right-pane focus assertion. [Windows foundation CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48472603590) · [Windows ZIP CI for the performance code](https://github.com/EtherealProject3D/Sector-System/actions/runs/48471564341)
+
+Temporary diagnostic builds used the normal browser pane at 125% scaling. The same 128 pointer positions reached each view in 16 bursts. The stopwatch spans marquee update calls on the UI thread. It measures selection update work, and does not measure mouse-to-display latency.
+
+| Folder items | View | Updates before / after | Bounds scans before / after | Total update time before / after |
+| --- | --- | --- | --- | --- |
+| 325 | List | 136 / 14 | 136 / 6 | 2,365 / 53 ms |
+| 325 | Details | 136 / 25 | 136 / 23 | 437 / 33 ms |
+| 325 | Medium Icons | 128 / 13 | 128 / 2 | 2,185 / 31 ms |
+| 5,000 | List | 135 / 17 | 135 / 7 | 1,033 / 64 ms |
+| 5,000 | Details | 135 / 23 | 135 / 23 | 500 / 30 ms |
+| 5,000 | Medium Icons | 137 / 8 | 137 / 1 | 2,610 / 21 ms |
+
+Ctrl and Shift produced the expected selection in all three views at both sizes. On 325 items, edge scrolling selected 16 newly visible items in List, nine in Details and seven in Medium Icons. At 5,000 items, it selected 16 each in List and Details. Medium Icons moved 72 DIPs during the shorter check and had yet to select another row. A separate 5.5-second hold selected 14 newly visible items after 288 DIPs of vertical scrolling. These runs supplied coordinates and modifier flags inside the app and exercised the real rendering and scroll timer.
+
+A clean desktop copy selected four files in Medium Icons and three expected rows in List on a fresh session. The intermittent Microsoft.UI.Xaml.dll crash with 0xC000027B recurred in two test instances around opening or switching to List. The minidump repeats the earlier fault frame and does not contain the stowed data needed to establish the cause. Physical held-key, Shell drop and 32:9 acceptance still need a desktop pass.
+
+
+## Phase 4 Pass 2 baseline — 0.6.1-dev.1
+
+The clean Windows x64 build from b1056fa2b4c9a3edd240572fcacd189b92525a23 compiled and passed all 205 core checks. Windows CI passed startup, rendered UI, 40 navigation and recycling cycles, and window persistence. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48475965848)
+
+### Repeat the benchmark
+
+Run this from the repository in PowerShell 7, using the complete build output and the path to its executable.
+
+~~~powershell
+.\scripts\Measure-Performance.ps1 -Executable 'C:\path\to\SectorSystem.exe' -OutputPath '.\sector-baseline.json'
+~~~
+
+The runner makes synthetic folders and a separate settings file in a temporary workspace. The default is three fresh app processes, 325 and 5,000 text files per folder, and two passes over 48 copies of a bundled PNG. Keep the desktop available while it runs. Compare the same build configuration, display scale, fixture sizes and machine. Each trial reports raw samples, the build identity and the pane dimensions. The operating system file cache stays in its normal state.
+
+| Measure | Median on the development desktop |
+| --- | --- |
+| Startup through This PC readiness and its next rendering callback | 530 ms |
+| 325 items, listing completed / first item frame, Medium Icons | 29 / 162 ms |
+| 325 items, listing completed / first item frame, List | 33 / 119 ms |
+| 5,000 items, listing completed / first item frame, Medium Icons | 91 / 173 ms |
+| 5,000 items, listing completed / first item frame, List | 72 / 170 ms |
+| 48 preview requests, empty process cache / second pass | 746 / 34 ms |
+
+The 125% DPI run used an approximately 890 x 621 DIP pane. Across the preview phases the largest sampled private memory value was 174 MiB for the whole process. The SHA-256 of the regular settings file matched before and after all three trials. An additional 20,000-item trial reached the first item frame in 445 ms in Medium Icons and 455 ms in List. With 96 preview requests, the empty-cache pass took 1,772 ms and the second pass took 596 ms. The largest sampled process private memory value was 215 MiB.
+
+### Capture the next List crash
+
+Start an opt-in run, then reproduce the behavior in that window.
+
+~~~powershell
+.\scripts\Start-CrashCapture.ps1 -Executable 'C:\path\to\SectorSystem.exe'
+~~~
+
+With Microsoft ProcDump already available, add the argument below to capture a full dump when that process fails.
+
+~~~powershell
+.\scripts\Start-CrashCapture.ps1 -Executable 'C:\path\to\SectorSystem.exe' -ProcDump 'C:\tools\procdump64.exe'
+~~~
+
+The launcher prints the capture directory under SectorSystem\Diagnostics in Local AppData. The trace records the build, process ID, startup, view changes, marquee boundaries and clean close. It omits folder paths and filenames. Keep any dump local for analysis, since a full dump can contain private process memory. Use the matching executable and symbols when opening it in WinDbg. [Microsoft ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump) · [Microsoft WinUI crash debugging](https://github.com/microsoft/microsoft-ui-xaml/blob/main/docs/external/debugging_crashes.md)
+
+A local 325-item desktop test recorded launch, the List switch, a three-row marquee, the return to Medium Icons and a clean exit. The trace contained no fixture paths or filenames. The crash did not recur during that run, and a ProcDump capture remains unverified on this machine.
+
+## Hidden item appearance — 0.6.1-dev.2
+
+Run `.\scripts\Verify.ps1 -Launch -CloseAfterSmokeTest` on Windows x64. The rendered test uses a temporary folder with a hidden directory and PNG plus an ordinary directory and file. It checks that the default listing excludes hidden entries. With Show hidden items enabled, it verifies icon/thumbnail opacity, full-opacity filenames and UI Automation ItemStatus in all eight views and recursive search in Light and Dark. It also selects the hidden entries and checks that the icon and filename styling remains in effect.
+
+A clean Windows Debug x64 build from 3f57ccd7da5e2fae97d76da40d07c0ba11f85fbc passed all 205 core checks. The first local worktree launch exited with native status 0xC0000374. A fresh copy of the same build showed a top-level window and reported `HiddenItems: true`. The broader local smoke subsequently stopped at the recurring pane-focus assertion. GitHub Windows CI passed the full suite, including launch, the hidden-item test, all other rendered checks, 40 navigation and recycling cycles, and window persistence. The check exercises the automation property in WinUI. Listening to the status in a screen-reader session remains a manual check. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48478525298)
+
+The Windows x64 candidate ZIP from the same source passed archive validation, scripted extraction and launch on GitHub. Its SHA-256 is ba79b432253574da16c2530e89e16edde0b3fa81f063e6fea1861d9544e03cd2. Windows Explorer Extract All and fresh-download acceptance remain release steps. [Candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48478524962/artifacts/16368963116)
+
+## Large-folder and thumbnail performance — 0.6.1-dev.3
+
+Run `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -ItemCounts 5000,20000 -PhotoCount 96` using the full Windows x64 build output. Run the baseline and candidate at the same display scaling, window dimensions and build configuration. Use the listing-complete and first-frame measurements, and compare both thumbnail passes and the peak sampled process private memory.
+
+The earlier app published entries separately. The instrumented 20,000-item Windows profile measured about 210 ms publishing items to the UI, compared with approximately 45 to 52 ms enumerating and sorting them in the measured runs. The updated benchmark also scrolls to a distant item, selects it and the first item, refreshes and verifies both selected paths, and sorts the rendered view. The thumbnail queue scenario abandons the earlier requests and measures how soon a new request can return.
+
+The clean 0.6.1-dev.3 Windows x64 application source is 3e92a7a5a489f17f9293cd0730e6adc4923bd970. The comparison used three fresh processes and fresh fixtures per build at 125% DPI, with an approximately 890 x 621 DIP pane. The 0.6.1-dev.2 baseline had temporary timing probes and used the original thumbnail queue. Figures are medians.
+
+| Fixture and view | Listing complete before / after | First item frame before / after |
+| --- | ---: | ---: |
+| 5,000 items, Medium Icons | 89 / 39 ms | 198 / 140 ms |
+| 5,000 items, List | 72 / 28 ms | 191 / 125 ms |
+| 20,000 items, Medium Icons | 268 / 59 ms | 388 / 176 ms |
+| 20,000 items, List | 302 / 73 ms | 429 / 178 ms |
+
+| Thumbnail measurement | Before / after |
+| --- | ---: |
+| 96 requests, empty process cache | 1,706 / 1,712 ms |
+| 96 requests, second pass | 527 / 41 ms |
+| Latest preview after issuing 95 older requests | 247 / 12 ms |
+| Median peak sampled process private memory, second pass | 198 / 189 MiB |
+
+The new build canceled all 95 abandoned requests in each queue trial. All 12 rendered folder interactions across the three trials passed scrolling, multi-selection, selection preservation on refresh and descending name sort. One earlier instrumented baseline process exited with native status 0xC0000374 during startup. The following baseline and candidate comparison runs completed, and the intermittent List crash did not recur in the rendered folder interactions.
+
+The clean local build passed 208 core checks. GitHub rebuilt the same commit and passed all 208 checks, desktop launch, rendered UI, 40 navigation and recycling cycles, and window persistence. The candidate ZIP passed archive validation, scripted extraction and launch, with SHA-256 bddd8007fb7d6256f7ae2ae414ebc962d8601d27301d5f2b463dec33f7a47edd. Native Explorer Extract All and fresh-download checks remain release acceptance steps. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48480722964) · [Candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48480722948/artifacts/16369597624)
+
+## Startup layout — 0.6.1-dev.4
+
+Use the built Windows x64 executable and run `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -StartupOnly -Trials 8`. This mode starts a fresh process for each trial with isolated settings and records the first composition callback and the first frame with the initial contents realized. In dual-pane mode both visible panes must have a rendered item. It reports process-relative timings for launch, XAML construction, native title-bar setup, settings, placement, pane construction, activation and navigation. Use separate first-copy and repeated-launch measurements with the OS file cache in its normal state.
+
+The clean application source was f0891aa305b90ff500f8f37c6513349cceb3d848. Baseline probes ran the 0.6.1-dev.3 startup path with matching instrumentation. Both used Debug x64, 125% scaling, the default single-pane This PC configuration and isolated settings. The normal settings file hash matched before and after the runs.
+
+| Local measurement | Baseline median | 0.6.1-dev.4 median |
+| --- | ---: | ---: |
+| Repeated launches, first frame (8 per build) | 483 ms | 477 ms |
+| Repeated launches, This PC contents ready (8 per build) | 483 ms | 478 ms |
+| First launch of fresh copies, This PC contents ready (4 per build) | 728 ms | 725 ms |
+
+Fresh-copy pairs alternated which build launched first. These used normal Windows file caching and did not simulate a fresh boot. The first pair that launched the baseline first showed 827 vs. 773 ms. The alternating fresh-copy comparison showed a much smaller difference. Treat both median gains as small. The repeated-launch profile reached activation about 12 ms earlier, and the remaining composition time absorbed some of that gain.
+
+The local clean build passed 209 core checks. The actual Windows app rendered This PC classic drives in both panes, opened a custom folder in Details in both panes, opened a custom folder in Content, and fell back to This PC for an unavailable startup folder. The 5,000-item navigation, scrolling, selection, refresh, sort, and 96-thumbnail benchmark also passed. The user deferred physical 150% DPI and 32:9 acceptance until the ultrawide display is available.
+
+GitHub built the same clean source and passed all 209 core checks, launch, rendered UI, 40 navigation and recycling cycles, and window persistence. The candidate ZIP passed archive validation, scripted extraction and launch. The ZIP SHA-256 is 28f64226fe389741f16435c2fb285c63b5d76f5866020cb65491cc6cb43639c6. Native Explorer Extract All and fresh-download acceptance remain release steps. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568304) · [Candidate artifact](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568295/artifacts/16459344246)
+
+## Reliability stress — 0.6.1-dev.4
+
+Tested Windows Debug x64 source f0891aa305b90ff500f8f37c6513349cceb3d848, the same application build that passed 209 core checks and rendered regressions in Windows CI. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48653568304)
+
+| Check | Result |
+| --- | --- |
+| 24 fresh processes with benchmark-isolated settings | This PC rendered and all 24 closed cleanly |
+| Six full benchmark processes with 5,000- and 20,000-item folders | All 24 rendered combinations of folder size and List or Medium Icons passed scrolling, selection, refresh and sorting. The thumbnail queue checks passed. All six processes closed cleanly. |
+| 12 interactive Ctrl+T and Ctrl+W cycles | Returned to one tab after each cycle |
+| List marquee and View menu on an 18-item fixture | Selected three items and retained them after dismissing View |
+| Interactive switch between the 5,000-item List tab and 20,000-item Medium Icons tab | The window became unresponsive in three sessions |
+
+Run `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -StartupOnly -Trials 24` for startup and `.\scripts\Measure-Performance.ps1 -Executable <path-to-SectorSystem.exe> -ItemCounts 5000,20000 -PhotoCount 96 -Trials 6` for directory stress. The desktop retest used generated text files and the regular window. Verify the active tab and item count after switching between the two populated views.
+
+The first hang occurred with ProcDump monitoring unhandled exceptions. The next occurred without an attached debugger. A further control used screenshot observations without requesting the accessibility tree and also became unresponsive during a tab switch. Two full-memory dumps and one control minidump are retained locally. The main UI thread in all three shows WinUI and Windows UI Automation frames, including `UiaGetUpdatedCache` and `UiaNodeFromProvider`. The stacks identify the path active during the hang. The triggering interaction with item virtualization and accessibility clients still needs isolation. Windows logged no Sector Application Error or Application Hang events during the test interval. The three unresponsive test instances were stopped after capture. The earlier 0xC000027B List crash did not recur.
+
+The isolated runs left the regular settings file hash unchanged. The interactive test's temporary folder-view entries were removed and the resulting settings matched the pre-test snapshot. Physical 150% DPI and 32:9 checks remain deferred. Keep the dumps and stack reports on the development machine. [Microsoft ProcDump](https://learn.microsoft.com/sysinternals/downloads/procdump)
+
+## Large-folder List hang investigation — 0.6.1-dev.4
+
+The original Windows x64 build is f0891aa305b90ff500f8f37c6513349cceb3d848. Disposable diagnostic builds started from the same application code, retained the normal WinUI controls, and used an isolated settings file, generated 5,000- and 20,000-item folders, and a matching 1338 × 1226 physical-pixel test window. The baseline diagnostic build passed 209 core checks. One switch from the 20,000-item Medium Icons tab into the 5,000-item List tab visibly rendered the expected contents. Three consecutive external accessibility-tree reads then timed out at approximately three seconds each.
+
+The rapid replay completed 18 programmatic switches and registered external accessibility timeouts during activity. The paced one-switch reproduction is useful for comparing layouts. Keeping panes attached, indexing item lookup, reusing native peers, switching after releasing tab-header pointer capture, and filtering decorative artwork did not establish a fix. Filtering duplicate peers left the settled List query timing out and did not record duplicate peers. The query also timed out in the control that bypassed Shell artwork and started from a rendered List tab. The fixture preserves keyboard and native accessibility paths for further comparisons.
+
+Windows logged Microsoft.UI.Xaml.dll with exception code 0xC000027B in tests with the smaller List container buffer, the pointer-release change, and the Windows App SDK 1.6.9 servicing build. These were experimental builds. The servicing test under ProcDump completed its programmatic switches without capturing an unhandled exception. Available Windows crash minidumps and the previous full hang captures stay local. Downloads of the exact public PDBs did not complete, so the captured stacks identify the native WinUI and UI Automation path without establishing the original faulting WinUI function. [Microsoft WinUI issue #11226](https://github.com/microsoft/microsoft-ui-xaml/issues/11226) · [Windows App SDK 1.6 release notes](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-notes/windows-app-sdk-1-6)
+
+Continue by reproducing the failure with a minimal WinUI list and tab host and an independent accessibility client. Compare the List and Medium Icons paths before changing application accessibility behavior. Physical 150% DPI and 32:9 checks remain deferred.
+
+## Standalone WinUI tab repro — 0.6.1-dev.4
+
+Build and run the x64 fixture and independent Windows UI Automation client in [tests/WinUiTabRepro](tests/WinUiTabRepro/README.md). The fixture uses Windows App SDK package 1.6.250205002, matching Sector, and generated item labels. The local environment was Windows 11 build 26300.10248 at 100% scaling with a 1338 × 1226 physical-pixel window. The earlier Sector measurements used 125% at that physical size.
+
+| Control | Result |
+| --- | --- |
+| Stock two-tab host, 5,000-item ListView with 20,000-item GridView | One round trip completed without the independent probe. The probe frequently stalled on the populated GridView. One ListView query succeeded in 5.9 seconds before the return to GridView stalled. |
+| Single stock GridView with 20 labels | Independent query completed in about 60 ms. |
+| Single stock GridView with 20,000 labels | A run without the independent probe stopped sending UI-thread heartbeats. A second run with the independent probe also timed out. The first run's dump has WinUI and UI Automation frames on the UI thread, including the same exports observed in Sector. |
+| Two tabs with a 20-item GridView control and a 5,000-item plain ListView | The switch to List and back completed. The List query returned file labels in about five seconds and the Icons query in about 76 ms. |
+| Same reduced pair with a 5,000-item horizontally scrolling GridView in place of ListView | List containers appeared after switching from Icons. In three fresh processes, the independent tree query then exceeded 12 seconds and the UI thread stopped sending heartbeats. Sequential variants adding an orientation change, record bindings, a tile template, focus and custom title bar also stalled. |
+
+The horizontal List control uses stock WinUI controls without Shell artwork or Sector's tab logic. Its post-switch dump shows WinUI and the same `UiaGetUpdatedCache` and `UiaNodeFromProvider` stack labels observed in the earlier Sector captures. One round trip through the reduced horizontal List control completed with the independent probe disabled. The grid-only control shows that a large realized grid can stall without a tab transition. The captures establish a shared native path. Identifying the cause of each stall still requires further comparison. Temporary run reports and dumps remain on the development machine. Both repro executables built locally. The Sector Verify.ps1 run built Windows x64 0.6.1-dev.4 from the c1e47e8 working tree and all 209 core checks passed.
+
+Repeat the reduced horizontal List case on another Windows 11 build and a newer Windows App SDK servicing version. Preserve native accessibility and horizontal List behavior while evaluating a framework update or an application workaround. Physical 150% DPI and 32:9 acceptance remain deferred.
+
+## WinUI SDK comparison — 0.6.1-dev.4
+
+The reduced Wrap case switched from 20 Icons items into a 5,000-item horizontally scrolling GridView. The independent client queried the rendered List. The local trials used Windows 11 build 26300.10248, native x64, a 1338 × 1226 physical-pixel window at 100%, and a 12-second query limit. The [fixture instructions](tests/WinUiTabRepro/README.md#compare-sdk-versions) show the commands and package versions.
+
+| Windows App SDK | Local Windows 11 result |
+| --- | --- |
+| 1.6.250205002, Sector baseline | In the known-good fixture a 20-item stock GridView responded in about 71 ms. The post-switch Wrap query timed out and the UI-thread heartbeat stalled. |
+| 1.6.250602001, version 1.6.9 | The fixture completed one round trip with the probe disabled. One probe trial stalled after List rendered. Other fresh launches exited with 0xC0000374 before the switch. |
+| 2.7.2, with Windows SDK Build Tools 10.0.26100.4654 | The fixture completed one round trip with the probe disabled. Three probe trials stalled after List rendered. A separate trial exited with 0xC000027B before the switch, and the small-grid query also hit that exception once. |
+
+The 2.7.2 post-switch dump shows WinUI and Windows UI Automation on the UI thread, including the same `UiaGetUpdatedCache` and `UiaNodeFromProvider` frames seen with Sector's SDK. Both newer SDKs reproduced the stand-alone stall. Startup exits were counted separately. The change adds SDK overrides to the fixture only. [Microsoft Windows App SDK release channels](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels)
+
+All three fixture builds compiled locally and in CI. Sector Verify.ps1 built 0.6.1-dev.4 for Windows x64 from the 5850c6e working tree, and all 209 core checks passed.
+
+### Second Windows 11 build
+
+GitHub Actions ran the self-contained x64 fixture and x64 probe under emulation on Windows 11 25H2 build 26200.9974 Arm64. The runner reported a 1044 × 788 physical-pixel window at 100% and used a 20-second limit. The 20-item grid query and the reduced round trip without the independent probe passed for all three SDKs. Each SDK then produced one post-switch UI-thread stall and two other independent query timeouts with some heartbeat movement. All nine queries timed out after List rendered. Small-grid query times ranged from approximately 481 to 668 ms. These runs confirm reproduction on a second Windows 11 build with a smaller viewport. Native x64 on 25H2 is still untested. [Windows 11 comparison logs](https://github.com/EtherealProject3D/Sector-System/actions/runs/48668196812)
+
+## Viewport-only horizontal List — 0.6.1-dev.5
+
+The List view uses the native GridView and ItemsWrapGrid with CacheLength set to zero. The same grid returns to its default cache in the icon and tile views. This changes the offscreen realization buffer while keeping the native horizontal layout, selection, keyboard navigation, and accessibility providers. [WinUI CacheLength](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.itemswrapgrid.cachelength)
+
+Run the reduced 5,000 List / 20 Icons case with `-Mode Wrap -IconCount 20 -FirstProbe List -Cycles 1 -TimeoutSeconds 12`. Compare the default run with `-CacheLength 0`. This desktop was Windows 11 native x64 build 26300.10248 at 100%, with a 1338 × 1226 physical-pixel fixture window and the original 1.6 SDK.
+
+| Check | Result |
+| --- | --- |
+| Three alternating native GridView control and candidate pairs | Default cache realized 1,204 List items and stalled in all three queries. Zero cache realized 258 items at the same point, 79% fewer, and completed all three queries in 5.0 to 5.1 seconds. The UI Automation client returned named file items, and all three candidate runs returned to Icons. |
+| Additional cache controls | The zero-cache native ListView also completed a query. A half-viewport cache still produced a native exit in GridView and a stall in ListView. |
+| Keyboard input in the zero-cache GridView | Space and Shift+Down selected the first two files. Ctrl+Right moved focus to item index 345 and scrolled horizontally by 854 DIPs while preserving both selections. A separate keyboard-plus-automation trial preserved both selections at a 374-DIP offset and returned newly visible file names in 7.8 seconds. |
+| Sector application A/B with 5,000 List files and 20,000 Medium Icons files | The completed control switched into List and its tree query timed out at 12 seconds while the heartbeat advanced. The two completed prototype trials reported 155 realized List entries and both tree queries returned in about 1.3 seconds. One launch in each mode exited before the switch with 0xC0000374. A follow-up prototype query returned three visible Sector filenames in 1.36 seconds, after one additional startup exit with the same code. The A/B build used isolated settings and identical diagnostic code in both runs. |
+
+The startup exits remain open. The reduced fixture comparison and the rendered Sector trials cover the specific large-folder switch, with physical 150% DPI and 32:9 acceptance deferred.
+
+The 0.6.1-dev.5 Windows x64 build from the 7579ea7 working tree passed all 209 core checks and launched to a native window. The first local rendered smoke hit the previously observed right-pane focus assertion. The prior build and the candidate retry both passed all rendered checks, including native pane focus and 40 navigation and recycling cycles. The 5,000- and 20,000-item benchmark passed distant item scrolling, selection, refresh and sorting in both List and Medium Icons, along with the 24-photo thumbnail checks.
+
+## Startup heap-corruption investigation — 0.6.1-dev.6
+
+Both Windows CI jobs passed for 0.6.1-dev.5 at 4e5fc5a. The clean Windows x64 build passed 209 core checks and the rendered suite. The portable ZIP passed format, payload and SHA-256 validation, then launched and closed from scripted extraction. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48671041130) · [Portable ZIP CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48671041260)
+
+The local comparison used fresh Windows x64 processes and isolated settings on Windows 11 build 26300.10248. Copies of each build used identical binaries at the different launch paths. Each successful trial reached a rendered first frame and exited cleanly.
+
+| Windows App SDK | Executable path lengths | Startup result |
+| --- | --- | --- |
+| 1.6.250205002, Sector 0.6.1-dev.5 | 90, 115, 140, 165, 190 and 215 characters, three trials per path | 6 of 18 exited with 0xC0000374. Failures occurred at 140, 165 and 190 characters. At 190 characters two additional runs with a shorter working directory both reproduced the crash. Two short-path controls with that working directory passed. |
+| 1.6.250602001, SDK 1.6.9 | 115, 140, 165, 190 and 215 characters, four trials per path | 6 of 20 exited with 0xC0000374. |
+| 2.7.2 | Same five paths and four trials per path as 1.6.9 | All 20 rendered and closed cleanly. |
+
+The native exception stacks show heap-corruption detection during frees in different components, including CoreCLR and the graphics setup path. These are detection stacks. The original heap write was not identified. The results support updating the runtime, and they do not establish a single failing path-length threshold. [Related WinUI issue](https://github.com/microsoft/microsoft-ui-xaml/issues/9902) · [Windows App SDK releases](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels)
+
+At a separate 240-character executable path, all three SDK versions exited during runtime loader initialization with 0xE0434352. Windows logged 0x800700CE for Microsoft.WindowsAppRuntime.dll or a dependency. Long paths were disabled by system policy on the test machine. This loader limit is outside the observed heap-corruption improvement. [Windows path limits](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
+
+The local Sector 0.6.1-dev.6 Windows x64 build from the 4e5fc5a working tree passed Verify.ps1 with launch, 209 core checks, the full rendered suite, 40 navigation and recycling cycles, and window persistence. The 5,000- and 20,000-entry benchmark passed both List and Medium Icons, including distant navigation, selection, refresh and sorting. In three separate runs of the upgraded diagnostic app, switching from 20,000 Medium Icons entries to the 5,000-entry List returned visible filenames in 1.11 to 1.22 seconds with 155 realized items. Physical 150% DPI and 32:9 acceptance remain deferred.
+
+## Long executable path startup — 0.6.1-dev.7
+
+Both Windows CI jobs passed for 0.6.1-dev.6 at b23b2bc. [Windows build and rendered checks](https://github.com/EtherealProject3D/Sector-System/actions/runs/48672427808) · [Portable ZIP validation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48672427917)
+
+On Windows 11 x64 build 26300.10248 with Windows long-path policy off, the verified 0.6.1-dev.6 ZIP reproduced 0xE0434352 at a 240-character executable path. Launching with the extended path prefix produced the same failure. An isolated explicit runtime load succeeded, but WinUI activation then threw PathTooLongException. The same original package rendered from a short junction to that directory.
+
+Sector now handles the path-too-long error before WinUI starts. It retries with an existing Windows short name, then uses a temporary junction if no adequate short name is available. The retry uses the original application files, forwards the arguments and working directory, and returns the child exit code. On normal exit the launcher removes the junction and its empty temporary directory. The fallback applies when startup reaches managed code. Junctions require a local application path and a temporary volume that supports them.
+
+The local 0.6.1-dev.7 Windows x64 build from the b23b2bc working tree passed all 209 core checks and the full rendered suite. The first local runs encountered the known right-pane focus assertion, and the final run passed. The startup comparison passed 3 of 3 runs at each of 110, 190, 240 and 248 characters, with spaces and Unicode in the paths. The full rendered smoke also passed from the 240-character path through the junction after the generic blue-folder check was pointed at the ordinary Assets subdirectory. The 5,000-file List and Medium Icons benchmark passed at the long path, and the junction was removed after normal exit. A restricted-token probe confirmed junction creation and removal without administrator membership. On the same token the app reached a rendered window when started through its existing NTFS short name, while a direct junction launch hit a .NET host error. This is why Sector prefers the NTFS name. The final self-contained build passed three launches from the original 240-character path on the development desktop.
+
+The ZIP smoke checks the usual extracted launch and first render plus clean exit from an exact 240-character executable path. [Windows path limits](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
+
+### 0.6.1-dev.7 desktop acceptance queue
+
+**Candidate.** Sector System 0.6.1-dev.7, Windows x64, clean application source `202a4a8a8331fe1cf72b026a2bff00c923963ff4` on `feature/fm-000-foundation`. Use `SectorSystem-v0.6.1-dev.7-win-x64.zip` with SHA-256 `92e1d9b8d125b7853b7b8a80960b37ffeab9ee23b82a11f5bf3ef33572134168`. A verified copy and its checksum are saved in the shared workspace under `Sector test builds/0.6.1-dev.7-202a4a8`. To recreate it, run `scripts/Pack-WindowsRelease.ps1 -OutputDirectory <folder> -Smoke` from a clean checkout of that application commit.
+
+**Passed.**
+
+- Windows foundation CI verified the exact candidate commit, all 209 core checks, native launch and the rendered suite, including 40 navigation and recycling cycles. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48676361271)
+- The clean local Release ZIP at `202a4a8` passed archive and payload validation, scripted extraction, normal launch and close, and first render and clean exit at an exact 240-character executable path. The earlier ZIP CI passed its 240-character smoke at `6bcbbe3` before the short-name preference. [Earlier ZIP CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48675364040)
+- The development desktop passed rendered startup at 110, 190, 240 and 248 characters, the full rendered smoke through the fallback at 240 characters, and the 5,000-file List and Medium Icons benchmark. The restricted-token experiments verified direct launch through an existing NTFS short name. Automatic startup recovery from the exact ZIP as a regular user is still a desktop acceptance item.
+
+#### Second Windows 11 x64 computer
+
+- [ ] Use the verified ZIP and File Explorer **Extract All**. Open Sector as a regular user from a normal local folder. In **Settings → About Sector**, confirm `0.6.1-dev.7`, x64, and commit `202a4a8`. Close and reopen to confirm it starts cleanly and retains preferences.
+- [ ] Extract a second copy so the full local path to `SectorSystem.exe` is 240 characters, including the filename. Launch and close it as the same regular user. Record whether it opens and exits normally. This covers automatic startup recovery on another machine.
+- [ ] With disposable folders of roughly 20,000 and 5,000 entries, use **Medium Icons** for the larger folder and **List** for the smaller one. Switch back and forth several times. Verify List stays responsive, scrolls horizontally, and keeps a multi-selection when moving focus with the keyboard.
+
+#### 32:9 ultrawide at 150% scaling
+
+- [ ] Open Sector at 150% Windows display scaling. Check the title bar, tab strip, command bars, file labels, and focus and selection in both windowed and maximized mode for clipping or misalignment.
+- [ ] Use both panes, move the divider to make each pane narrow in turn, and confirm command overflow remains reachable and List still scrolls horizontally. Switch between the populated tabs and verify focus and selection follow the active pane.
+- [ ] Move Sector between monitors with different scaling if both are available. Reopen it and confirm its saved bounds and pane layout are usable. Drag near a List edge to check pointer alignment and edge scrolling at 150%.
+
+These two sessions can run independently when the hardware is available. Record the Windows build, scale and display resolution where relevant, the exact candidate commit, and any failure or dialog text.
+
+## Search filters and result location — 0.6.2-dev.1
+
+Use Ctrl+F in a folder, enter a name, and use Filters to choose Files, Folders or both, an optional extension, and whether to include subfolders. Run Search or Apply filters. F5 repeats the applied search. Select a hit and use Open file location or Ctrl+Enter. The containing folder should open in a background tab with the item selected when that tab is activated. The search results should still be present in the original tab.
+
+The core suite covers name, type, extension, current-folder scope, filter retention on refresh, visibility, and cancellation. The rendered checks exercise the filter controls and verify the result selection after activating its background tab.
+
+The isolated local Windows x64 build of 0.6.2-dev.1 from the 1803185 working tree passed all 213 core checks, native launch, the rendered search and tab checks, the full preview suite, and clean close with window persistence.
+
+## Search result views — 0.6.2-dev.2
+
+Run a recursive search from a folder with a nested match, select it, and use View to switch among the eight layouts. The selected result, applied search, and Open file location action should remain available. Details should show the containing folder under Location. List should scroll horizontally. Close search and confirm that the pane still uses its original folder layout.
+
+The rendered smoke switches between all eight layouts, checks that the result and query survive, checks the containing-folder text and Location heading, and confirms that List uses horizontal scrolling with viewport-only realization.
+
+Local Windows x64 verification ran scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on 0.6.2-dev.2 from the 07c9472 working tree. All 213 core checks, native startup, hidden-item appearance, and the independent SearchViews check passed. The full preview suite passed in an earlier run of the same application changes. The existing intermittent right-pane focus assertion interrupted the later run after the search checks passed.
+
+GitHub CI passed the clean x64 build at commit 240c032, all 213 core checks, normal startup, the full rendered smoke including SearchViews and pane focus, and window persistence. The portable ZIP job validated the package and launched the extracted build at both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
+
+## Indexed filename search — 0.6.2-dev.3
+
+Search a local folder with subfolders twice using different name queries and the same visibility and scope. Rename a nested match and run the search again. F5 should rediscover filesystem changes immediately while retaining the query, filters, and view. The core checks compare indexed results with scan results, check a nested rename and a scope change, and verify that exiting the search resets the index. The rendered test adds a file and confirms refresh finds it in the current layout.
+
+Run the local performance fixture with the following command.
+
+    dotnet run --project tests/SectorSystem.CoreChecks -- --measure-search
+
+On the Windows x64 workstation, a temporary fixture with 12,000 files in 120 folders built its index in 22.10 ms after one warmup filesystem scan. Nine queries each returned the same 120 matches. Median query time was 6.84 ms for the direct scan and 0.72 ms when reusing the index. These timings cover discovery and result metadata with a warmed Windows disk cache.
+
+Local Windows x64 verification used scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on version 0.6.2-dev.3 from the c665f35 working tree. The build passed 218 core checks, native startup, the full rendered suite including SearchViews, and normal close with window persistence.
+
+Clean application commit 096a3a0 passed Windows foundation with all 218 checks and the full rendered suite. The portable ZIP passed startup from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793510) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793442)
+
+## Date and size search filters — 0.6.2-dev.4
+
+Open Search > Filters. Choose a From date, a Through date, or both. Each bound includes the whole local calendar day. Enter an optional minimum or maximum file size and choose Bytes, KB, MB, or GB. KB, MB and GB use powers of 1,024. A size filter returns files. Choose Folders for date-only folder matches. Apply the filters with a name and extension, then repeat with a blank name and a date or size filter alone.
+
+Run the same search twice within one local scope to exercise the scan and index. Add a matching file, edit a filter without applying it, then press F5. The new file should appear, and the search should use the last applied filters. Inverted bounds or invalid sizes show an error and preserve the results. Clear dates resets both date bounds. See the [Windows calendar date picker documentation](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/calendar-date-picker).
+
+Local Windows x64 verification ran scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on 0.6.2-dev.4 from the 2ddef81 working tree. The build, all 225 core checks, startup, and independent SearchViews smoke passed. The known intermittent right-pane focus assertion interrupted the later UI polish check.
+
+Application commit 8e1ff34 passed all 225 core checks and the full Windows desktop smoke on local retry and in clean CI. The portable ZIP launched from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)
+
+## Pass 3 checkpoint acceptance — 0.6.2-dev.4
+
+On December 10, 2026, the clean Windows x64 checkout at 8e1ff3478b0a0fbd2fd0f643197f3ba57a48153e passed scripts/Verify.ps1 and all 225 core checks. The running app was exercised through its native controls using a disposable folder with controlled filenames, sizes and modification times.
+
+- Search for report with the TXT extension, a 2 KB minimum and maximum, and a single calendar day. The search returned only the expected nested TXT file. Reapplying the same filters kept the same result. Details showed Location, and switching to Content kept the result and containing folder.
+- Add a matching 2 KB file at 23:58 and an oversized 4 KB file, then draft a different size bound without applying it. F5 returned exactly the two matching files and kept Content view. The oversized file stayed out.
+- Open file location created a background tab and kept the search selected. Activating the destination selected the exact matching file. Returning to the search preserved both results, the selected result, the filename query and Content view.
+- An inverted size range displayed validation without clearing the two matches. Correcting it and disabling Include subfolders returned zero matches. The acceptance window closed normally and Windows logged no crash or hang for the test process.
+
+The approved Pass 3 checkpoint v0.6.2-dev.4 is tagged at application commit 8e1ff34. Both Windows CI workflows passed for that commit. The second-computer and physical 150% DPI and 32:9 checks remain in the earlier desktop acceptance queue. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)
+
+## Batch rename and native Properties — 0.6.3-dev.1
+
+In a disposable folder, select a file and a folder, then use Rename or F2. Enter Find and replace text or select Sequential numbering and enter a base name. Confirm the preview preserves file extensions, shows the current and proposed names, and uses listing order for numbering. Try a duplicate or an existing hidden target. Apply stays disabled until the preview is clear. If the folder changes after preview, Apply rechecks the destinations. Refresh preview reads the folder again without renaming anything.
+
+Apply a valid batch and confirm both source contents survive. If Windows blocks a rename after earlier moves have completed, Sector stops and reports the number completed. The core suite tests this with a locked file.
+
+Select a file and then a folder. Use More > Properties and check that Windows displays a native Properties sheet with the corresponding name. Existing Shell context menus retain their native presentation. [Win32 MoveFileExW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw)
+
+Local Windows x64 verification of 0.6.3-dev.1 from the ced1b09 working tree passed all 235 core checks and application startup. The full local preview later hit the existing intermittent right-pane focus assertion. In the desktop test, F2 previewed a mixed selection, flagged an existing case-insensitive hidden target and disabled Apply. Changing the rule allowed both items to be renamed and preserved their contents. The numbered preview showed both new names and Cancel preserved the files. More > Properties displayed native sheets for a file, a folder, and a mixed selection.
+
+Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)
+
+## Batch rename undo and redo — 0.6.3-dev.2
+
+In a disposable folder, batch-rename a file and a folder. Use More > Undo batch rename (or Ctrl+Z in the file pane) to restore both names. Use More > Redo batch rename or Ctrl+Y to reapply both. Confirm file contents survive each step and the command availability follows the current folder.
+
+Before undo, occupy one original name with a different file. Before redo, occupy one renamed destination with a different file. Each replay should report the occupied name, leave every entry in place, and remain available after the collision is cleared. The core suite also covers a replaced source, a case-only rename, history invalidation after a new batch, and undo of the completed portion of a partial batch.
+
+History lives in memory for the window session. Sector compares Windows file IDs and replays through a verified handle with replacement disabled. If a filesystem cannot supply a stable identity for every successfully renamed item in a batch, undo is unavailable for that batch. [Windows file identity](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_id_info) [Windows rename options](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info)
+
+The clean local Windows x64 build passed all 245 core checks and native startup. The automated desktop suite later hit the existing intermittent right-pane focus assertion. A separate interactive session on the same executable used F2 to rename a disposable file and folder, Ctrl+Z to restore both original names, and Ctrl+Y to reapply both. An occupied original name blocked Ctrl+Z, and an occupied hidden destination blocked More > Redo batch rename. Both batches remained retryable. The two source payloads and both collision payloads were verified byte-for-byte after the session.
+
+Clean application commit 0895754 passed all 245 core checks and the full Windows desktop smoke in CI. The portable ZIP launched from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459198) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459074)
+
+## Pass 4 consolidated development build — 0.6.3-dev.3
+
+- In disposable working folders, copy and move using paste, the other-pane command and drag and drop. Open More in the folder that owns the operation. Paste and drop are recorded at their destination. Other-pane commands and deletes are recorded at their initiating folder. Check both replay directions and verify file contents. Test an occupied original and an occupied redo target. The whole batch should stay in place if preflight finds a collision. In a separate round, recycle a file or folder, restore it with Undo, and recycle it again with Redo.
+- In Settings > Command bar, hide some primary buttons, Apply, and resize or split the window. The surviving commands should still align and overflow. Restore defaults and check the original buttons. In Settings > Keyboard shortcuts, remap Refresh to F6, leave a binding blank to disable it, and try a duplicate to confirm Apply refuses it. Verify the actual shortcuts from the active pane and the updated tooltips. Reopen the application to check persistence.
+- Use View > Preview pane and View > Details pane separately and together. Select a short text file, a photo, a folder, and several items in turn. Switch rapidly between files, change view and tab, and select a search result. Confirm the current selection owns the displayed content and resizing leaves the file list usable. The inspector stays optional in both panes.
+
+Transfer history lives in memory per folder and window. Undo for deletions and copy redo use exact Windows Recycle Bin entries. Items that Windows permanently deletes or cannot verify have no recoverable history. Windows may keep both if another process creates the target after preflight. The resulting path is reported. Test network and removable-drive behavior separately from local files. [Windows file operation flags](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperation-setoperationflags)
+
+The second-computer and physical 150% DPI and 32:9 checks remain deferred.
+
+The local Windows x64 development build of 0.6.3-dev.3 from the 21a4cc8 working tree passed all 260 core checks and native startup. A separate Shell fixture moved a folder across C: and D:, undid the move, then redid it with its child contents intact. The rendered suite passed hidden-item, search-view, and Pass4Inspector checks. Pass4Inspector exercised command visibility, shortcut remapping and duplicate rejection, text and photo preview, metadata, and independent pane toggles at 330 logical pixels. The later UI polish check stopped at the existing intermittent right-pane focus assertion.
+
+The intermediate clean commit ce21170 reached an older This PC test that expected exactly two View entries. The corrected check keeps the two drive layout and spacing submenus and checks the two new inspector switches separately. The final clean application commit b580c2523067b622d5508ced3c829c276a2d250e passed scripts/Verify.ps1 -Launch -CloseAfterSmokeTest, all 260 core checks, the complete rendered suite including Pass4Inspector, and window persistence. [Windows foundation run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48715606928)
+
+On the same clean commit, scripts/Pack-WindowsRelease.ps1 -Smoke verified the 522-file x64 ZIP and opened and closed the automatically extracted application at both a normal path and a 240-character executable path. The local ZIP SHA-256 is 98e77af069685500482c732eaeed7897375f69dae685b06bf649c5d402261751. Explorer Extract All and independent hardware acceptance stay in the release test queue.
