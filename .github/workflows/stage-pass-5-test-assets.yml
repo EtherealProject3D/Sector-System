@@ -1,0 +1,84 @@
+name: Stage Pass 5 portable test assets
+on:
+  push:
+    branches: [feature/pass-5-test-release-assets]
+permissions:
+  contents: write
+jobs:
+  package-drafts:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Package ZIPs from the verified MSI assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repository = $env:GITHUB_REPOSITORY
+          $repoApi = "repos/$repository"
+          $releases = gh api "$repoApi/releases?per_page=50" | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'Could not open the repository release list.' }
+          $root = Join-Path $env:RUNNER_TEMP 'SectorDraftPayload'
+          $null = New-Item -ItemType Directory -Path $root
+          foreach ($tag in @('v0.6.4-dev.3', 'v0.6.4-dev.4')) {
+              $release = $releases | Where-Object tag_name -ceq $tag
+              if (!$release.draft -or !$release.prerelease) { throw "Expected the authorized prerelease draft $tag." }
+              $stem = "SectorSystem-$tag-win-x64"
+              $msiAsset = $release.assets | Where-Object name -ceq "$stem.msi"
+              $hashAsset = $release.assets | Where-Object name -ceq "$stem.msi.sha256"
+              if ($msiAsset.state -ne 'uploaded' -or $hashAsset.state -ne 'uploaded') { throw "Missing the verified MSI and its checksum for $tag." }
+              $versionRoot = Join-Path $root $tag
+              $null = New-Item -ItemType Directory -Path $versionRoot
+              $msi = Join-Path $versionRoot "$stem.msi"
+              $msiSidecar = "$msi.sha256"
+              gh api "$repoApi/releases/assets/$($msiAsset.id)" -H 'Accept: application/octet-stream' > $msi
+              if ($LASTEXITCODE) { throw "Could not download $($msiAsset.name)." }
+              gh api "$repoApi/releases/assets/$($hashAsset.id)" -H 'Accept: application/octet-stream' > $msiSidecar
+              if ($LASTEXITCODE) { throw "Could not download $($hashAsset.name)." }
+              $digest = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($msiAsset.digest -cne "sha256:$digest" -or
+                  (Get-Content -LiteralPath $msiSidecar -Raw).Trim() -cne "$digest  $stem.msi") {
+                  throw "The MSI changed in transit for $tag."
+              }
+
+              $extract = Join-Path $versionRoot 'MsiImage'
+              $process = Start-Process msiexec.exe -ArgumentList ('/a "'+$msi+'" /qn /norestart TARGETDIR="'+$extract+'"') -Wait -PassThru
+              if ($process.ExitCode -ne 0) { throw "MSI extraction failed for $tag." }
+              $exe = @(Get-ChildItem -LiteralPath $extract -File -Filter 'SectorSystem.exe' -Recurse)
+              if ($exe.Count -ne 1 -or $exe[0].VersionInfo.ProductVersion -cnotlike "$($tag.Substring(1))+*") {
+                  throw "The extracted application identity does not match $tag."
+              }
+
+              $assets = gh api "$repoApi/releases/$($release.id)/assets" | ConvertFrom-Json
+              if ($LASTEXITCODE) { throw "Could not refresh the assets for $tag." }
+              $zip = Join-Path $versionRoot "$stem.zip"
+              $zipAsset = $assets | Where-Object name -ceq "$stem.zip"
+              if ($zipAsset.state -eq 'uploaded') {
+                  gh api "$repoApi/releases/assets/$($zipAsset.id)" -H 'Accept: application/octet-stream' > $zip
+                  if ($LASTEXITCODE) { throw "Could not download the existing verified ZIP for $tag." }
+                  python scripts/release_zip.py $zip --extracted $exe[0].DirectoryName
+                  if ($LASTEXITCODE) { throw 'The existing ZIP did not match the MSI.' }
+                  $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+                  if ($zipAsset.digest -cne "sha256:$hash") { throw 'The existing ZIP checksum changed.' }
+                  [IO.File]::WriteAllText("$zip.sha256", "$hash  $stem.zip" + [Environment]::NewLine)
+              } else {
+                  if ($zipAsset) {
+                      if ($zipAsset.state -ne 'starter') { throw 'Expected an interrupted GitHub upload.' }
+                      gh api "$repoApi/releases/assets/$($zipAsset.id)" --method DELETE
+                      if ($LASTEXITCODE) { throw 'Could not clear the interrupted upload.' }
+                  }
+                  python scripts/release_zip.py $zip --create-from $exe[0].DirectoryName
+                  if ($LASTEXITCODE) { throw "Could not create the verified ZIP for $tag." }
+                  gh release upload $tag $zip --repo $repository
+                  if ($LASTEXITCODE) { throw "Could not stage the ZIP for $tag." }
+              }
+              if (!($assets | Where-Object name -ceq "$stem.zip.sha256")) {
+                  gh release upload $tag "$zip.sha256" --repo $repository
+                  if ($LASTEXITCODE) { throw "Could not stage the ZIP checksum for $tag." }
+              }
+              Write-Host "Staged matching MSI and ZIP for $tag."
+          }
