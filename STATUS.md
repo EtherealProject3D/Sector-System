@@ -2,8 +2,12 @@
 
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
-Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 4 implementation is consolidated in 0.6.3-dev.3 on the feature branch. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
+Scope: Phase 4 Pass 5 starts from the integration baseline at 27ed837 with Distribution and Updates scoped for 0.6.4. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Distribution and Updates — Pass 5 kickoff
+
+PR #6 merged the v0.6.3-dev.3 checkpoint and its verification notes into dev after the Windows check passed. Pass 5 starts with the Windows installer and the shared verified x64 payload. The scope includes the About page Update Manager, code signing, and clean Windows installation testing. [Integration PR](https://github.com/EtherealProject3D/Sector-System/pull/6) [Pass 5 roadmap](ROADMAP.md#phase-4-pass-5--distribution-and-updates)
 
 ## Pass 4 consolidated development build — 0.6.3-dev.3
 

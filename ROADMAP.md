@@ -136,6 +136,19 @@ The first development slice, 0.6.2-dev.1, adds scope, file and folder type, and 
 
 0.6.3-dev.2 adds SD-006 undo and redo for batch renames. 0.6.3-dev.3 adds history for native copies, moves and recycled deletes, finishes SD-013 and SD-014 with command visibility and shortcut assignment in Settings, and adds the optional inspector panes for SD-015 and SD-016. See [Pass 4 verification](TESTING.md#pass-4-consolidated-development-build--063-dev3).
 
+## Phase 4 Pass 5 — Distribution and Updates
+
+The 0.6.4 milestone covers four related tasks.
+
+| ID | Task |
+| --- | --- |
+| SD-017 | Native Windows installer |
+| SD-018 | Update Manager in About Sector |
+| SD-019 | Executable and installer code signing |
+| SD-022 | Clean Windows installation compatibility |
+
+Start from the x64 payload and version metadata used by the verified portable ZIP. Build the installer and updater around the same application payload, with settings preservation and rollback for both installer and portable users. Cover install, upgrade, removal, restore, and fresh-download launch using the Windows release acceptance procedures. Track signing provider access and publisher verification alongside the packaging work. [Windows release acceptance](RELEASE_PACKAGING.md)
+
 ## Windows release signing
 
 - **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.
