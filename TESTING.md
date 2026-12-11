@@ -912,3 +912,9 @@ The unsigned baseline v0.6.4-dev.3 points to 850dfd2 and the update target v0.6.
 The exact dev.3 build passed 269 core checks. The local packages both launched from normal and 240-character paths. Fresh installation, dev.3 to dev.4 update, rollback to dev.3, seeded settings preservation, and uninstall passed with isolated MSI and portable fixtures. The actual public GitHub API returned dev.4's verified MSI and ZIP with the matching dev.3 recovery assets and exact tag commits. The default stable-channel check ignored both test prereleases. [Windows foundation run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48722057104) [Windows packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48722057082)
 
 On the other Windows 11 x64 computer, install the dev.3 MSI or use Explorer Extract All on the dev.3 ZIP. Set a recognizable preference. In Settings > About Sector, enable Include test prereleases and check for updates. Apply dev.4 and check the version and preference. Choose Roll back and restart and confirm dev.3 and the same preference. Repeat with the other package format.
+
+## Update download progress — 0.6.4-dev.5
+
+The clean x64 build at 9f5a261 passed scripts/Verify.ps1 and all 270 core checks, including the download byte count and transition to verification. The preceding progress commit 0d7bf28 also passed the rendered Windows smoke, including Settings and About Sector. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48725995318)
+
+In About Sector, a portable update shows bytes and percentage for its ZIP. An installed update shows a separate transfer for the recovery MSI when needed, followed by the update MSI. The bar switches to an indeterminate verification state when a transfer finishes. Dev.3 and dev.4 remain the published pair for second-machine acceptance.
