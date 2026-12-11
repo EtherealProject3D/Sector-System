@@ -75,7 +75,7 @@ internal sealed partial class UpdateFeed
                 continue;
             }
             response.EnsureSuccessStatusCode();
-            if (response.Headers.ContentLength is { } length && length != asset.Size)
+            if (response.Content.Headers.ContentLength is { } length && length != asset.Size)
                 throw new IOException("The download size does not match the GitHub release.");
             string partial = destination + ".partial";
             try
@@ -199,6 +199,6 @@ internal sealed partial class UpdateFeed
     private static partial Regex HashPattern();
     [GeneratedRegex(@"\A[0-9a-f]{40}\z")]
     private static partial Regex CommitPattern();
-    [GeneratedRegex(@"\A(CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³])\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[0-9¹²³]|LPT[0-9¹²³])\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DevicePattern();
 }

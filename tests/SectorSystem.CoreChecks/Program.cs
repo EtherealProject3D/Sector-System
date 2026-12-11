@@ -3,6 +3,12 @@ using System.Diagnostics;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+if (args is ["--check-github-update", var installedVersion])
+{
+    var result = await new UpdateFeed().CheckAsync(installedVersion, false, default);
+    Console.WriteLine(result.Message);
+    return;
+}
 if (args.Length > 0 && args[0] == "--update-transaction")
 {
     UpdateManagerChecks.RunInstalled(args[1..]);
