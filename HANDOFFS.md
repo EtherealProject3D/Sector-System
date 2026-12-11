@@ -489,3 +489,9 @@ The next reliability acceptance should cover ordinary launch and installation pa
 Resume from 0.6.1-dev.7 on feature/fm-000-foundation. Sector uses the 2.7.2 runtime and retries a local path-too-long error through an existing short name or a temporary junction when startup reaches managed code. The retry preserves arguments and the original working directory, and removes the junction on normal exit. TESTING.md records the 0.6.1-dev.6 CI, deep-path reproduction, rendered regression, and limits of the restricted-token test.
 
 Use Pack-WindowsRelease.ps1 with Smoke to exercise both the ordinary extracted launch and the 240-character startup. Explorer Extract All and wider native desktop acceptance remain release steps. The public baseline stays v0.5.8, and physical 150% DPI and 32:9 coverage remain deferred.
+
+## 2026-12-10 — 0.6.1-dev.7 desktop acceptance handoff
+
+Resume on `feature/fm-000-foundation` with the tested application at clean commit `202a4a8a8331fe1cf72b026a2bff00c923963ff4`. Windows foundation CI passed the clean x64 build, all 209 core checks, launch and the full rendered suite. The exact local ZIP passed validation and normal and 240-character extraction launch tests. The verified ZIP and checksum are saved in the shared workspace under `Sector test builds/0.6.1-dev.7-202a4a8`. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48676361271)
+
+Development is paused pending desktop acceptance. When the second PC is available, test Explorer Extract All, standard-user launch from normal and deep paths, and the large-folder List tab switch. When the ultrawide is available, test 150% scaling at 32:9 with both panes, narrow-pane controls, and window placement. The public baseline is v0.5.8. [Desktop acceptance queue](TESTING.md#061-dev7-desktop-acceptance-queue)

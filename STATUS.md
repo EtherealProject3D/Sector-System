@@ -3,7 +3,7 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 2 continues on the feature branch as 0.6.1-dev.7. The stable baseline is v0.5.8. The List buffer candidate passed the targeted hang repro. Wider reliability acceptance is open. Physical 150% DPI and 32:9 checks are deferred until the ultrawide display is available.
+Scope: Phase 4 Pass 2 is paused after 0.6.1-dev.7 application commit `202a4a8`. Windows foundation CI and the exact local ZIP passed, including the 240-character startup test. Remaining acceptance is split between a standard-user session on a second Windows 11 x64 PC and a 150% session on the 32:9 ultrawide. Resume either when its hardware is available. The public baseline is v0.5.8. [Desktop acceptance queue](TESTING.md#061-dev7-desktop-acceptance-queue)
 
 ## Long executable path startup — 0.6.1-dev.7
 
@@ -11,7 +11,7 @@ Both Windows CI jobs passed for 0.6.1-dev.6. Sector now retries a local path-too
 
 ## Startup heap-corruption investigation — 0.6.1-dev.6
 
-The Windows build and portable ZIP CI for 0.6.1-dev.5 passed. Sector now uses Windows App SDK 2.7.2 to address the reproduced 0xC0000374 startup exit. The SDK candidate rendered and closed on all 20 local trials at the tested 115–215-character paths, and the real large-folder List accessibility repro passed three times after the upgrade. A separate 240-character runtime loader limit remains. [Testing](TESTING.md#startup-heap-corruption-investigation--061-dev6)
+The Windows build and portable ZIP CI for 0.6.1-dev.5 passed. Sector now uses Windows App SDK 2.7.2 to address the reproduced 0xC0000374 startup exit. The SDK candidate rendered and closed on all 20 local trials at the tested 115–215-character paths, and the real large-folder List accessibility repro passed three times after the upgrade. The 240-character loader case was addressed in the 0.6.1-dev.7 candidate above. [Testing](TESTING.md#startup-heap-corruption-investigation--061-dev6)
 
 ## Viewport-only horizontal List — 0.6.1-dev.5
 

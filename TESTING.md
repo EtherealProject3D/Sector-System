@@ -771,3 +771,27 @@ Sector now handles the path-too-long error before WinUI starts. It retries with 
 The local 0.6.1-dev.7 Windows x64 build from the b23b2bc working tree passed all 209 core checks and the full rendered suite. The first local runs encountered the known right-pane focus assertion, and the final run passed. The startup comparison passed 3 of 3 runs at each of 110, 190, 240 and 248 characters, with spaces and Unicode in the paths. The full rendered smoke also passed from the 240-character path through the junction after the generic blue-folder check was pointed at the ordinary Assets subdirectory. The 5,000-file List and Medium Icons benchmark passed at the long path, and the junction was removed after normal exit. A restricted-token probe confirmed junction creation and removal without administrator membership. On the same token the app reached a rendered window when started through its existing NTFS short name, while a direct junction launch hit a .NET host error. This is why Sector prefers the NTFS name. The final self-contained build passed three launches from the original 240-character path on the development desktop.
 
 The ZIP smoke checks the usual extracted launch and first render plus clean exit from an exact 240-character executable path. [Windows path limits](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
+
+### 0.6.1-dev.7 desktop acceptance queue
+
+**Candidate.** Sector System 0.6.1-dev.7, Windows x64, clean application source `202a4a8a8331fe1cf72b026a2bff00c923963ff4` on `feature/fm-000-foundation`. Use `SectorSystem-v0.6.1-dev.7-win-x64.zip` with SHA-256 `92e1d9b8d125b7853b7b8a80960b37ffeab9ee23b82a11f5bf3ef33572134168`. A verified copy and its checksum are saved in the shared workspace under `Sector test builds/0.6.1-dev.7-202a4a8`. To recreate it, run `scripts/Pack-WindowsRelease.ps1 -OutputDirectory <folder> -Smoke` from a clean checkout of that application commit.
+
+**Passed.**
+
+- Windows foundation CI verified the exact candidate commit, all 209 core checks, native launch and the rendered suite, including 40 navigation and recycling cycles. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48676361271)
+- The clean local Release ZIP at `202a4a8` passed archive and payload validation, scripted extraction, normal launch and close, and first render and clean exit at an exact 240-character executable path. The earlier ZIP CI passed its 240-character smoke at `6bcbbe3` before the short-name preference. [Earlier ZIP CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48675364040)
+- The development desktop passed rendered startup at 110, 190, 240 and 248 characters, the full rendered smoke through the fallback at 240 characters, and the 5,000-file List and Medium Icons benchmark. The restricted-token experiments verified direct launch through an existing NTFS short name. Automatic startup recovery from the exact ZIP as a regular user is still a desktop acceptance item.
+
+#### Second Windows 11 x64 computer
+
+- [ ] Use the verified ZIP and File Explorer **Extract All**. Open Sector as a regular user from a normal local folder. In **Settings → About Sector**, confirm `0.6.1-dev.7`, x64, and commit `202a4a8`. Close and reopen to confirm it starts cleanly and retains preferences.
+- [ ] Extract a second copy so the full local path to `SectorSystem.exe` is 240 characters, including the filename. Launch and close it as the same regular user. Record whether it opens and exits normally. This covers automatic startup recovery on another machine.
+- [ ] With disposable folders of roughly 20,000 and 5,000 entries, use **Medium Icons** for the larger folder and **List** for the smaller one. Switch back and forth several times. Verify List stays responsive, scrolls horizontally, and keeps a multi-selection when moving focus with the keyboard.
+
+#### 32:9 ultrawide at 150% scaling
+
+- [ ] Open Sector at 150% Windows display scaling. Check the title bar, tab strip, command bars, file labels, and focus and selection in both windowed and maximized mode for clipping or misalignment.
+- [ ] Use both panes, move the divider to make each pane narrow in turn, and confirm command overflow remains reachable and List still scrolls horizontally. Switch between the populated tabs and verify focus and selection follow the active pane.
+- [ ] Move Sector between monitors with different scaling if both are available. Reopen it and confirm its saved bounds and pane layout are usable. Drag near a List edge to check pointer alignment and edge scrolling at 150%.
+
+These two sessions can run independently when the hardware is available. Record the Windows build, scale and display resolution where relevant, the exact candidate commit, and any failure or dialog text.
