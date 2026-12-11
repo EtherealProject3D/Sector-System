@@ -522,4 +522,4 @@ Application commit 8e1ff34 passed all 225 core checks and the full Windows deskt
 
 ## 2026-12-10 — Pass 3 checkpoint acceptance
 
-The clean 0.6.2-dev.4 build at 8e1ff34 passed hands-on Search 2.0 acceptance and 225 core checks. The candidate is ready for checkpoint approval. The test covered combined filters, F5 with an unapplied edit, background result location and selection, returning to search, invalid bounds and current-folder scope. The second-computer and ultrawide checks remain deferred. [Pass 3 acceptance](TESTING.md#pass-3-checkpoint-acceptance--062-dev4)
+The clean 0.6.2-dev.4 build at 8e1ff34 passed hands-on Search 2.0 acceptance and 225 core checks. The user approved the checkpoint and the v0.6.2-dev.4 tag points to the tested application commit. The test covered combined filters, F5 with an unapplied edit, background result location and selection, returning to search, invalid bounds and current-folder scope. The second-computer and ultrawide checks remain deferred. [Pass 3 acceptance](TESTING.md#pass-3-checkpoint-acceptance--062-dev4)
