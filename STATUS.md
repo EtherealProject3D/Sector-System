@@ -3,7 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 5 continues with the 0.6.4-dev.2 About Sector Update Manager on the feature branch. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 5 has published the 0.6.4-dev.3 and 0.6.4-dev.4 Windows test prereleases for clean-machine acceptance. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Windows clean-machine test pair — 0.6.4-dev.3 and 0.6.4-dev.4
+
+Start with the dev.3 MSI or portable ZIP. In Settings > About Sector, select Include test prereleases and check for updates. dev.4 is the target and dev.3 is the recovery release. Both are unsigned prereleases. Signing remains deferred and v0.5.8 remains the latest stable release. [Install baseline](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.4-dev.3) [Update target](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.4-dev.4)
 
 ## Update Manager — 0.6.4-dev.2
 
