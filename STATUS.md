@@ -9,6 +9,8 @@ Scope: Phase 4 Pass 4 continues on the feature branch as 0.6.3-dev.2 with undo a
 
 Multi-item Rename previews each proposed name and blocks invalid, duplicate or occupied destinations. Properties opens the Windows Shell sheet from More. Batch rename history is scoped to the folder and window session, and replay checks names and item identity before applying.
 
+Hands-on Windows acceptance confirmed both replay directions and verified that occupied destinations abort the batch. Clean application commit 0895754 passed all 245 core checks and the full Windows desktop smoke in CI. The portable ZIP launched from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459198) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459074)
+
 Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)
 
 ## Search 2.0 — 0.6.2-dev.4

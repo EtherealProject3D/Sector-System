@@ -533,3 +533,5 @@ Clean application commit 1ed20c7 passed all 235 core checks and the complete Win
 ## Batch rename undo and redo — 0.6.3-dev.2
 
 Continue Phase 4 Pass 4 on the feature branch. Undo and redo cover batch rename in the current folder and window session. Windows file identity protects against a same-name replacement, and preflight blocks occupied destinations before replay. The initial batch keeps its existing stop-on-error behavior and records the completed portion for undo.
+
+The clean candidate passed the interactive undo, redo and collision checks. Clean application commit 0895754 passed all 245 core checks and the full Windows desktop smoke in CI. The portable ZIP launched from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459198) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48712459074)
