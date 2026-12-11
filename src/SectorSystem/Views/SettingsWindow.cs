@@ -307,6 +307,7 @@ internal sealed class SettingsWindow : Window
         panel.Children.Add(status);
         var progressBar = new ProgressBar
         {
+            Maximum = 100,
             Visibility = Visibility.Collapsed,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
@@ -416,7 +417,7 @@ internal sealed class SettingsWindow : Window
             body.Children.OfType<TextBlock>().Select(text => text.Text).SequenceEqual([build.Tagline, .. build.Details]) &&
             body.Children.OfType<Button>().Any(button => Equals(button.Content, "Copy build information")) &&
             body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<ProgressBar>())
-                .Any(bar => bar.Visibility == Visibility.Collapsed &&
+                .Any(bar => bar.Visibility == Visibility.Collapsed && bar.Maximum == 100 &&
                     Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(bar) == "Update download progress") &&
             body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<StackPanel>())
                 .SelectMany(actions => actions.Children.OfType<Button>())
