@@ -66,11 +66,12 @@ function New-Package($Payload, $UpgradeCode, $Name, $Folder, $RegistryKey, $Msi)
     & python (Join-Path $PSScriptRoot 'installer_payload.py') $Payload.Path $generated $UpgradeCode $RegistryKey
     if ($LASTEXITCODE) { throw 'Could not author the installer payload.' }
     try {
-        & $wix build -arch x64 -d "ProductName=$Name" -d "InstallName=$Folder" -d "RegistryKey=$RegistryKey" -d "UpgradeCode=$UpgradeCode" -d "ProductCode=$productCode" -d "ShortcutGuid=$shortcutGuid" -d "MsiVersion=$($Payload.MsiVersion)" -d "ApplicationVersion=$($Payload.Version)" -d "Payload=$($Payload.Path)" -out $Msi (Join-Path $repository 'installer\SectorSystem.wxs') $generated
+        & $wix build -arch x64 -d "ProductName=$Name" -d "InstallName=$Folder" -d "RegistryKey=$RegistryKey" -d "UpgradeCode=$UpgradeCode" -d "ProductCode=$productCode" -d "ShortcutGuid=$shortcutGuid" -d "MsiVersion=$($Payload.MsiVersion)" -d "ApplicationVersion=$($Payload.Version)" -d "Payload=$($Payload.Path)" -out $Msi (Join-Path $repository 'installer\SectorSystem.wxs') $generated | Out-Host
         if ($LASTEXITCODE) { throw "WiX could not build $Msi." }
     } finally {
         [IO.File]::Delete($generated)
     }
+    ([guid]$productCode).ToString('B').ToUpperInvariant()
 }
 
 function Invoke-Msi($Arguments, $Label, [int[]]$Expected = @(0)) {
@@ -112,6 +113,18 @@ function Test-InstalledLaunch($Exe, $SettingsFile) {
 }
 
 function Test-UpgradeLifecycle($Before, $After) {
+    if (-not ('SectorInstallerTest.WindowsInstaller' -as [type])) {
+        Add-Type -TypeDefinition @"
+using System.Runtime.InteropServices;
+namespace SectorInstallerTest {
+    public static class WindowsInstaller {
+        [DllImport("msi.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        public static extern int MsiQueryProductStateW(string productCode);
+    }
+}
+"@
+    }
+    $installed = 5 # INSTALLSTATE_DEFAULT
     if ([version]$Before.MsiVersion -ge [version]$After.MsiVersion) { throw 'The upgrade needs an older portable ZIP.' }
     $testFamily = [guid]::NewGuid().ToString()
     $id = $testFamily.Substring(0, 8)
@@ -126,10 +139,9 @@ function Test-UpgradeLifecycle($Before, $After) {
     $settings = Join-Path $preferences.FullName 'settings.json'
     [IO.File]::WriteAllText($settings, '{"Density":2,"RememberWindow":false}')
     [IO.File]::WriteAllText((Join-Path $preferences.FullName 'startup-only'), '')
-    $regPath = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
     try {
-        New-Package $Before $testFamily $name $folder $key $oldMsi
-        New-Package $After $testFamily $name $folder $key $newMsi
+        $oldProduct = New-Package $Before $testFamily $name $folder $key $oldMsi
+        $newProduct = New-Package $After $testFamily $name $folder $key $newMsi
         $original = (Get-FileHash -LiteralPath $settings).Hash
         Invoke-Msi "/i `"$oldMsi`"" 'InstallPrevious'
         Test-ArchivePayload $Before.Zip $install
@@ -141,10 +153,8 @@ function Test-UpgradeLifecycle($Before, $After) {
         Invoke-Msi "/i `"$newMsi`"" 'Upgrade'
         Test-ArchivePayload $After.Zip $install
         if ((Get-FileHash -LiteralPath $settings).Hash -ne $saved) { throw 'The upgrade modified settings.' }
-        $registered = @(Get-ChildItem -LiteralPath $regPath | ForEach-Object {
-            Get-ItemProperty -LiteralPath $_.PSPath
-        } | Where-Object DisplayName -eq $name)
-        if ($registered.Count -ne 1 -or $registered[0].DisplayVersion -ne $After.MsiVersion) {
+        if ([SectorInstallerTest.WindowsInstaller]::MsiQueryProductStateW($oldProduct) -eq $installed -or
+            [SectorInstallerTest.WindowsInstaller]::MsiQueryProductStateW($newProduct) -ne $installed) {
             throw 'Upgrade did not replace the existing Windows Installer registration.'
         }
         Invoke-Msi "/i `"$oldMsi`"" 'RejectDowngrade' @(1603)
@@ -157,11 +167,25 @@ function Test-UpgradeLifecycle($Before, $After) {
 
         Invoke-Msi "/x `"$newMsi`"" 'Uninstall'
         if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $link) -or
-            (Test-Path -LiteralPath $registered[0].PSPath) -or
+            [SectorInstallerTest.WindowsInstaller]::MsiQueryProductStateW($newProduct) -eq $installed -or
             (Get-FileHash -LiteralPath $settings).Hash -ne $saved) {
             throw 'Uninstall left installed files, shortcut, or registration, or modified settings.'
         }
-        Write-Host "Install, upgrade, downgrade guard, uninstall, settings preservation and installed startup passed ($($Before.Version) -> $($After.Version))."
+        Invoke-Msi "/i `"$newMsi`"" 'FreshInstallCandidate'
+        Test-ArchivePayload $After.Zip $install
+        if ((Get-FileHash -LiteralPath $settings).Hash -ne $saved -or
+            !(Test-Path -LiteralPath $link -PathType Leaf)) {
+            throw 'Fresh installation did not preserve settings or create the Start menu shortcut.'
+        }
+        Test-InstalledLaunch (Join-Path $install 'SectorSystem.exe') $settings
+        $saved = (Get-FileHash -LiteralPath $settings).Hash
+        Invoke-Msi "/x `"$newMsi`"" 'UninstallCandidate'
+        if ((Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $link) -or
+            [SectorInstallerTest.WindowsInstaller]::MsiQueryProductStateW($newProduct) -eq $installed -or
+            (Get-FileHash -LiteralPath $settings).Hash -ne $saved) {
+            throw 'Uninstall of the freshly installed candidate did not preserve the expected state.'
+        }
+        Write-Host "Fresh install, upgrade, downgrade guard, uninstall, settings preservation and installed startup passed ($($Before.Version) -> $($After.Version))."
     } finally {
         foreach ($msi in @($newMsi, $oldMsi)) {
             if (Test-Path -LiteralPath $msi) {
@@ -193,7 +217,7 @@ try {
     if ($LASTEXITCODE) { throw 'Could not restore the pinned WiX tool.' }
 
     $package = Join-Path $scratch.FullName "SectorSystem-v$version-win-x64.msi"
-    New-Package $candidate $family $productionName $productionFolder 'Software\EtherealProject3D\SectorSystem\Installer' $package
+    $null = New-Package $candidate $family $productionName $productionFolder 'Software\EtherealProject3D\SectorSystem\Installer' $package
     $admin = Join-Path $scratch.FullName 'AdministrativeImage'
     Invoke-Msi "/a `"$package`" TARGETDIR=`"$admin`"" 'ExtractMsi'
     $exe = @(Get-ChildItem -LiteralPath $admin -Filter 'SectorSystem.exe' -File -Recurse)
