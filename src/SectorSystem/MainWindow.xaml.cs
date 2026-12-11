@@ -34,7 +34,7 @@ public sealed partial class MainWindow : Window
             {
                 appearancePreview = appearance;
                 ApplyAppearance();
-            }, SaveSettingsPlacement, SetStatus);
+            }, SaveSettingsPlacement, SetStatus, Close);
             settingsWindow = window;
             window.Closed += (_, _) =>
             {

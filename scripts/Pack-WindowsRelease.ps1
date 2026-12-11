@@ -21,6 +21,17 @@ try {
     $target = & $msbuild $project @settings /getProperty:TargetPath /nologo
     if ($LASTEXITCODE -ne 0) { throw 'Could not find the Release build output.' }
     $build = Split-Path -Parent $target
+    $updater = [IO.Directory]::CreateTempSubdirectory('SectorSystem-UpdaterPublish-')
+    try {
+        dotnet publish 'src/SectorSystem.Updater/SectorSystem.Updater.csproj' -c Release -o $updater.FullName --configfile NuGet.Config --nologo
+        if ($LASTEXITCODE) { throw 'Windows updater publish failed.' }
+        $helper = Join-Path $updater.FullName 'SectorSystem.Updater.exe'
+        Copy-Item -LiteralPath $helper -Destination (Join-Path $build 'SectorSystem.Updater.exe')
+    } finally {
+        [IO.File]::Delete((Join-Path $updater.FullName 'SectorSystem.Updater.exe'))
+        [IO.File]::Delete((Join-Path $updater.FullName 'SectorSystem.Updater.pdb'))
+        $updater.Delete()
+    }
     $exe = Get-Item -LiteralPath (Join-Path $build 'SectorSystem.exe')
     if ($exe.VersionInfo.ProductVersion -cne "$version+$commit") {
         throw "Unexpected x64 release build identity: $($exe.VersionInfo.ProductVersion)"

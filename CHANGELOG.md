@@ -4,6 +4,30 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.4-dev.5 — Update download progress
+
+- About Sector shows download bytes and percentage for the update and any recovery MSI it needs to fetch. A separate verification state follows the transfer.
+
+## 0.6.4-dev.4 — Windows update test target
+
+- Build a second Windows x64 MSI and ZIP from the same test-channel implementation to validate GitHub update and rollback.
+
+## 0.6.4-dev.3 — Test prerelease updates
+
+- About Sector can opt in to verified GitHub test prereleases for an end-to-end update and rollback check. The default check still uses the stable release feed.
+
+## 0.6.4-dev.2 — About Sector Update Manager
+
+- Check GitHub Releases for a newer stable Sector System build. Select the MSI for installed copies or the ZIP for portable copies and verify the published SHA-256 digest before applying.
+- Restart into the new build after an explicit selection in About Sector. Store a recovery point for the previous executable or MSI. Use Roll back and restart to return to it.
+- Preserve the existing settings location throughout both update paths. The portable path keeps the original copy and its files in place.
+
+## 0.6.4-dev.1 — Windows installer
+
+- Build a per-user Windows x64 MSI from the same verified application files as the portable ZIP.
+- Install Sector System into the current user's Programs folder and add a Start menu shortcut. Use Windows Installed apps to remove it.
+- Preserve settings across installation, upgrade and uninstall. Windows Installer replaces the previous registered version during upgrade and rejects downgrades.
+
 ## 0.6.3-dev.3 — Pass 4 file management and customization
 
 - Undo and redo Sector copies, moves, and recycled deletes from the folder command bar's More menu. History tracks the exact result, including keep-both names, for the current window session.

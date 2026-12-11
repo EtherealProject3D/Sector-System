@@ -545,3 +545,25 @@ Settings > Command bar controls primary command visibility. Settings > Keyboard 
 Use the current application commit and the tests below for the eventual Pass 4 checkpoint review. The approved rollback tag is v0.6.2-dev.4. [Pass 4 verification](TESTING.md#pass-4-consolidated-development-build--063-dev3)
 
 Clean application commit b580c25 passed all 260 core checks and the full rendered Windows suite locally, including title bar, Settings and clean window-state persistence. The local portable ZIP opened from normal and 240-character extracted paths. [Windows foundation run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48715606928)
+
+## Pass 4 integration and Pass 5 kickoff
+
+PR #6 merged the approved v0.6.3-dev.3 checkpoint at b580c25 into dev at 27ed837. The PR Windows check passed. The new feature branch, feature/pass-5-distribution-updates, starts at that dev merge. The public main branch points to 76eae92 and reports 0.5.8. [Integration PR](https://github.com/EtherealProject3D/Sector-System/pull/6) [Windows PR check](https://github.com/EtherealProject3D/Sector-System/actions/runs/48716781850)
+
+The first Pass 5 work is to reuse the verified x64 payload for the Windows installer, with About page updates, signing, and clean Windows testing in the same milestone. Start application changes at 0.6.4-dev.1. The branch kickoff retains 0.6.3-dev.3 as its application baseline. [Pass 5 scope](ROADMAP.md#phase-4-pass-5--distribution-and-updates)
+
+## 0.6.4-dev.1 — Per-user Windows installer
+
+The MSI installs the x64 portable payload into the current user's Programs folder, adds a Start menu shortcut and registers with Windows Installed apps. The installer and ZIP use identical app files. The installer leaves the shared profile settings folder in place. The trusted test baseline was the earlier 0.6.3-dev.3 portable payload packaged under a disposable MSI upgrade family.
+
+Clean application commit c34f85d passed local payload comparison, fresh install, upgrade, downgrade rejection, installed startup and uninstall checks. The native lifecycle preserved the existing settings checksum. The Windows packaging workflow builds and uploads both formats separately. [Installer verification](TESTING.md#windows-installer--064-dev1)
+
+## 0.6.4-dev.2 — About Sector Update Manager
+
+Use Settings > About Sector to check GitHub and explicitly apply a verified stable update. Package the Windows helper into the portable ZIP and build the MSI from that ZIP. Keep the verified previous MSI for installed rollback. The portable update launches a new sibling copy and preserves the old folder. Both use the existing profile settings.
+
+Commit 1dbb64d passed the native Windows installed and portable update and rollback tests and all 267 core checks. The live feed still reports v0.5.8 as stable. The tested upgrade pair was 0.6.4-dev.1 to 0.6.4-dev.2 with the same settings checksum across the test. [Update Manager verification](TESTING.md#update-manager--064-dev2)
+
+## Pass 5 published Windows acceptance pair
+
+GitHub prereleases v0.6.4-dev.3 and v0.6.4-dev.4 contain verified MSI and ZIP pairs and checksum sidecars. Use dev.3 as the starting build and opt in to test prereleases in About Sector. The live feed returns dev.4, with dev.3 available for rollback. Local tests passed both formats and preserved fixture preferences. SD-022 clean second-machine acceptance and SD-019 signing remain open. [Published acceptance steps](TESTING.md#published-windows-test-prereleases--064-dev3-and-064-dev4)

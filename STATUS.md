@@ -1,9 +1,29 @@
 # Current status
 
-Updated: 2026-12-10 (America/Los_Angeles).
+Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
-Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 4 implementation is consolidated in 0.6.3-dev.3 on the feature branch. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
+Scope: Phase 4 Pass 5 has published the 0.6.4-dev.3 and 0.6.4-dev.4 Windows test prereleases for clean-machine acceptance. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Update download progress — 0.6.4-dev.5
+
+About Sector shows a bar, transferred size, and percent for downloads, with separate verification status. The clean development build passed 270 checks and the full Windows UI rerun. A focused Windows run also verified the bar states. The user confirmed update, rollback, and settings preservation for the published MSI and ZIP on a second computer. [Verification](TESTING.md#update-download-progress--064-dev5)
+
+## Windows clean-machine test pair — 0.6.4-dev.3 and 0.6.4-dev.4
+
+Start with the dev.3 MSI or portable ZIP. In Settings > About Sector, select Include test prereleases and check for updates. dev.4 is the target and dev.3 is the recovery release. Both are unsigned prereleases. Signing remains deferred and v0.5.8 remains the latest stable release. [Install baseline](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.4-dev.3) [Update target](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.4-dev.4)
+
+## Update Manager — 0.6.4-dev.2
+
+About Sector checks GitHub for newer stable releases and verifies the x64 asset type and published digest. Installed updates stage a matching recovery MSI before changing the registered product. Portable updates open a new sibling copy and keep the old copy available. Clean Windows testing at 1dbb64d passed all 267 core checks and both local update and rollback paths. The profile settings checksum stayed the same. [Update Manager verification](TESTING.md#update-manager--064-dev2)
+
+## Windows installer — 0.6.4-dev.1
+
+The per-user x64 MSI is built from the verified portable ZIP. Clean application commit c34f85d passed installed startup, upgrade from the Pass 4 payload, fresh candidate installation, downgrade rejection and uninstall. The existing profile settings checksum stayed the same. [Installer verification](TESTING.md#windows-installer--064-dev1) [Windows packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48718559178)
+
+## Distribution and Updates — Pass 5 kickoff
+
+PR #6 merged the v0.6.3-dev.3 checkpoint and its verification notes into dev after the Windows check passed. Pass 5 starts with the Windows installer and the shared verified x64 payload. The scope includes the About page Update Manager, code signing, and clean Windows installation testing. [Integration PR](https://github.com/EtherealProject3D/Sector-System/pull/6) [Pass 5 roadmap](ROADMAP.md#phase-4-pass-5--distribution-and-updates)
 
 ## Pass 4 consolidated development build — 0.6.3-dev.3
 

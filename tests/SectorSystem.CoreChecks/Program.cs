@@ -3,6 +3,33 @@ using System.Diagnostics;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+if (args.Length >= 2 && args[0] == "--check-github-update")
+{
+    var feed = new UpdateFeed();
+    bool installed = args.Contains("--msi");
+    var result = await feed.CheckAsync(args[1], installed, default, args.Contains("--prereleases"));
+    Console.WriteLine(result.Message);
+    if (args.Contains("--verify-pair"))
+    {
+        var next = result.Asset ?? throw new IOException("The newer test release is missing.");
+        var before = await feed.FindVersionAsync(args[1], installed, default)
+            ?? throw new IOException("The rollback release is missing.");
+        Console.WriteLine($"{before.Tag}: {await feed.ResolveCommitAsync(before, default)}");
+        Console.WriteLine($"{next.Tag}: {await feed.ResolveCommitAsync(next, default)}");
+        Console.WriteLine(next.Url);
+    }
+    return;
+}
+if (args.Length > 0 && args[0] == "--update-transaction")
+{
+    UpdateManagerChecks.RunInstalled(args[1..]);
+    return;
+}
+if (args.Length > 0 && args[0] == "--portable-update")
+{
+    UpdateManagerChecks.RunPortable(args[1..]);
+    return;
+}
 if (args is ["--measure-search"])
 {
     await MeasureSearchAsync();
@@ -1203,6 +1230,7 @@ try
     afterApply.ResetSidebar();
     Check(liveSettings.Appearance.Accent == "#225588" && liveSettings.Folders[0].Name == "Draft shortcut",
         "cancel after Apply preserves the last committed appearance and sidebar");
+    await UpdateManagerChecks.VerifyFeedAsync(root, Check);
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally
