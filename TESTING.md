@@ -825,3 +825,5 @@ Run the local performance fixture with the following command.
 On the Windows x64 workstation, a temporary fixture with 12,000 files in 120 folders built its index in 22.10 ms after one warmup filesystem scan. Nine queries each returned the same 120 matches. Median query time was 6.84 ms for the direct scan and 0.72 ms when reusing the index. These timings cover discovery and result metadata with a warmed Windows disk cache.
 
 Local Windows x64 verification used scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on version 0.6.2-dev.3 from the c665f35 working tree. The build passed 218 core checks, native startup, the full rendered suite including SearchViews, and normal close with window persistence.
+
+Clean application commit 096a3a0 passed Windows foundation with all 218 checks and the full rendered suite. The portable ZIP passed startup from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793510) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793442)

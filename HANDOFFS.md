@@ -511,3 +511,5 @@ The user confirmed issue #3 in 0.6.1-dev.7, and the fix is queued for the next m
 ## 2026-12-10 — Indexed filename search
 
 0.6.2-dev.3 completes the first indexed-search pass on the feature branch. Repeated searches in the same local scope can reuse a temporary in-memory index. F5 forces a scan using the current criteria and layout. See TESTING.md for the 12,000-file benchmark and Windows validation. Broader filters remain on the roadmap.
+
+Clean application commit 096a3a0 passed Windows foundation with all 218 checks and the full rendered suite. The portable ZIP passed startup from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793510) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793442)

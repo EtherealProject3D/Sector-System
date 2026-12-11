@@ -9,6 +9,8 @@ Scope: Phase 4 Pass 3 continues on the feature branch as 0.6.2-dev.3 with indexe
 
 Search supports file type, extension, and folder scope. The result location action opens the containing folder in a background tab and selects the result. Search offers all eight layouts independently of the folder view, with a Location column in Details. Repeat queries within one local folder and scope can reuse a temporary index. F5 rescans with the same query and filters. Broader filters remain planned. The local Windows x64 pass cleared all 218 core checks and the full rendered suite.
 
+Clean application commit 096a3a0 passed Windows foundation with all 218 checks and the full rendered suite. The portable ZIP passed startup from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793510) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793442)
+
 Both Windows CI workflows passed for the 0.6.2-dev.2 application commit 240c032, including the full rendered suite and portable ZIP startup. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
 
 The user confirmed the hidden-item appearance fix in 0.6.1-dev.7. The fix is queued in CHANGELOG.md for the next main release. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
