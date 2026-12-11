@@ -2,8 +2,12 @@
 
 Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
-Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 5 has published the 0.6.4-dev.3 and 0.6.4-dev.4 Windows test prereleases for clean-machine acceptance. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
+Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline remains v0.5.8 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Windows integration — Pass 6 kickoff
+
+PR #7 integrated v0.6.4-dev.5 into dev. Pass 6 starts with research into supported Windows Shell behavior for optional file-manager integration, restoration of Explorer, and native context menus. The branch starts with the 0.6.4-dev.5 application baseline. [Pass 5 integration](https://github.com/EtherealProject3D/Sector-System/pull/7) [Pass 6 roadmap](ROADMAP.md#phase-4-pass-6--windows-integration)
 
 ## Update download progress — 0.6.4-dev.5
 

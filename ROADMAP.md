@@ -153,6 +153,18 @@ The 0.6.4 milestone covers four related tasks.
 
 Start from the x64 payload and version metadata used by the verified portable ZIP. Build the installer and updater around the same application payload, with settings preservation and rollback for both installer and portable users. Cover install, upgrade, removal, restore, and fresh-download launch using the Windows release acceptance procedures. Track signing provider access and publisher verification alongside the packaging work. [Windows release acceptance](RELEASE_PACKAGING.md)
 
+## Phase 4 Pass 6 — Windows integration
+
+The 0.6.5 milestone covers the Windows Shell integration work.
+
+| ID | Task |
+| --- | --- |
+| SD-010 | Evaluate optional Windows file-manager integration |
+| SD-011 | Verify a supported way to restore File Explorer for any supported opt-in integration |
+| SD-012 | Verify native modern and full context menu compatibility |
+
+Start by identifying supported Windows Shell APIs and the limits of the existing IContextMenu integration. Document the behavior on Windows 11 and the restoration path before enabling any optional system integration.
+
 ## Windows release signing
 
-- **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.
+- **Deferred.** Evaluate Azure Artifact Signing when signing resumes for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

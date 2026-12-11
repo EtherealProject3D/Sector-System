@@ -567,3 +567,9 @@ Commit 1dbb64d passed the native Windows installed and portable update and rollb
 ## Pass 5 published Windows acceptance pair
 
 GitHub prereleases v0.6.4-dev.3 and v0.6.4-dev.4 contain verified MSI and ZIP pairs and checksum sidecars. Use dev.3 as the starting build and opt in to test prereleases in About Sector. The live feed returns dev.4, with dev.3 available for rollback. Local tests passed both formats and preserved fixture preferences. SD-022 clean second-machine acceptance and SD-019 signing remain open. [Published acceptance steps](TESTING.md#published-windows-test-prereleases--064-dev3-and-064-dev4)
+
+## Pass 5 integration and Pass 6 kickoff
+
+PR #7 merged v0.6.4-dev.5 at 79fea09 into dev at 27d2d0a. The merge tree matched the Windows-tested feature branch and includes second-computer acceptance notes. The new active branch is feature/pass-6-windows-integration. Main remains at v0.5.8 and signing remains deferred. [Integration PR](https://github.com/EtherealProject3D/Sector-System/pull/7)
+
+Pass 6 is scoped for 0.6.5. Investigate supported Windows file-manager integration, reversal to File Explorer, and modern and full context menu compatibility. The kickoff retains 0.6.4-dev.5 as its application baseline. [Pass 6 scope](ROADMAP.md#phase-4-pass-6--windows-integration)
