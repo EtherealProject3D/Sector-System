@@ -822,6 +822,79 @@ try
 
     if (OperatingSystem.IsWindows())
     {
+        var renameHistory = new BatchRenameHistory();
+        Check(renameHistory.Record(batchFolder, appliedBatch) && renameHistory.CanReplay(batchFolder, undo: true) &&
+            !renameHistory.CanReplay(batchFolder, undo: false) && !renameHistory.CanReplay(root, undo: true),
+            "a verified batch is available for undo only in its folder");
+
+        var undoBlocker = BatchEntry("DRAFT-TWO");
+        File.SetAttributes(undoBlocker.FullPath, FileAttributes.Hidden);
+        var blockedUndo = await renameHistory.ReplayAsync(batchFolder, undo: true);
+        Check(blockedUndo is { Completed: 0, Error: not null } &&
+            blockedUndo.Rows[1].Problem == "Name already exists" &&
+            File.ReadAllText(undoBlocker.FullPath) == undoBlocker.Name &&
+            File.Exists(Path.Combine(batchFolder, "Release 01.txt")) && !File.Exists(draftFile.FullPath) &&
+            Directory.Exists(Path.Combine(batchFolder, "Release 02")) &&
+            renameHistory.CanReplay(batchFolder, undo: true) && !renameHistory.CanReplay(batchFolder, undo: false),
+            "an occupied undo destination blocks the whole batch and keeps undo available");
+        File.Delete(undoBlocker.FullPath);
+
+        var undone = await renameHistory.ReplayAsync(batchFolder, undo: true);
+        Check(undone is { Completed: 2, Error: null } &&
+            File.ReadAllText(draftFile.FullPath) == draftFile.Name &&
+            File.ReadAllText(Path.Combine(draftFolder.FullPath, "contents.txt")) == "preserved" &&
+            !File.Exists(Path.Combine(batchFolder, "Release 01.txt")) &&
+            !Directory.Exists(Path.Combine(batchFolder, "Release 02")) &&
+            !renameHistory.CanReplay(batchFolder, undo: true) && renameHistory.CanReplay(batchFolder, undo: false),
+            "undo restores both original names and contents and enables redo");
+
+        var redoBlocker = BatchEntry("RELEASE 02");
+        var blockedRedo = await renameHistory.ReplayAsync(batchFolder, undo: false);
+        Check(blockedRedo is { Completed: 0, Error: not null } &&
+            blockedRedo.Rows[1].Problem == "Name already exists" &&
+            File.ReadAllText(redoBlocker.FullPath) == redoBlocker.Name &&
+            File.Exists(draftFile.FullPath) && Directory.Exists(draftFolder.FullPath) &&
+            !File.Exists(Path.Combine(batchFolder, "Release 01.txt")) && renameHistory.CanReplay(batchFolder, undo: false),
+            "an occupied redo destination blocks the whole batch and keeps redo available");
+        File.Delete(redoBlocker.FullPath);
+
+        var redone = await renameHistory.ReplayAsync(batchFolder, undo: false);
+        Check(redone is { Completed: 2, Error: null } &&
+            File.ReadAllText(Path.Combine(batchFolder, "Release 01.txt")) == draftFile.Name &&
+            File.ReadAllText(Path.Combine(batchFolder, "Release 02", "contents.txt")) == "preserved" &&
+            !File.Exists(draftFile.FullPath) && !Directory.Exists(draftFolder.FullPath) &&
+            renameHistory.CanReplay(batchFolder, undo: true) && !renameHistory.CanReplay(batchFolder, undo: false),
+            "redo reapplies both names without changing file or folder contents");
+
+        var appliedFile = Path.Combine(batchFolder, "Release 01.txt");
+        var relocatedFile = Path.Combine(batchFolder, "externally moved.txt");
+        File.Move(appliedFile, relocatedFile);
+        File.WriteAllText(appliedFile, "unrelated replacement");
+        var blockedIdentity = await renameHistory.ReplayAsync(batchFolder, undo: true);
+        Check(blockedIdentity is { Completed: 0, Error: not null } &&
+            blockedIdentity.Rows[0].Problem == "Original item has changed or is unavailable" &&
+            File.ReadAllText(appliedFile) == "unrelated replacement" && File.ReadAllText(relocatedFile) == draftFile.Name &&
+            Directory.Exists(Path.Combine(batchFolder, "Release 02")),
+            "undo refuses to rename a different file that reused the recorded name");
+        File.Delete(appliedFile);
+        File.Move(relocatedFile, appliedFile);
+        Check((await renameHistory.ReplayAsync(batchFolder, undo: true))?.Completed == 2,
+            "undo can be retried after the original item returns");
+
+        var renamedAgain = BatchRename.Apply(batchFolder,
+            BatchRename.Preview(batchFolder, mixed, BatchRename.ReadNames(batchFolder), true, "New phase", ""));
+        Check(renameHistory.Record(batchFolder, renamedAgain) && !renameHistory.CanReplay(batchFolder, undo: false),
+            "a new successful batch clears the redo stack in its folder");
+
+        var caseHistory = new BatchRenameHistory();
+        bool recordedCase = caseHistory.Record(batchFolder, caseResult);
+        var undoCase = await caseHistory.ReplayAsync(batchFolder, undo: true);
+        bool lowerCaseRestored = BatchRename.ReadNames(batchFolder)["lowcase-folder"].Contains("lowcase-folder", StringComparer.Ordinal);
+        var redoCase = await caseHistory.ReplayAsync(batchFolder, undo: false);
+        bool upperCaseRestored = BatchRename.ReadNames(batchFolder)["LOWCASE.txt"].Contains("LOWCASE.txt", StringComparer.Ordinal);
+        Check(recordedCase && undoCase is { Completed: 2, Error: null } && lowerCaseRestored &&
+            redoCase is { Completed: 2, Error: null } && upperCaseRestored, "case-only file and folder renames undo and redo");
+
         FileEntry[] busySources = [BatchEntry("queued-a.txt"), BatchEntry("queued-b.txt"), BatchEntry("queued-c.txt")];
         var busyPreview = BatchRename.Preview(batchFolder, busySources, BatchRename.ReadNames(batchFolder), false, "queued", "done");
         using var held = new FileStream(busySources[1].FullPath, FileMode.Open, FileAccess.Read, FileShare.None);
@@ -830,6 +903,11 @@ try
             File.Exists(Path.Combine(batchFolder, "done-a.txt")) && File.Exists(busySources[2].FullPath) &&
             !File.Exists(Path.Combine(batchFolder, "done-c.txt")),
             "a locked item stops the batch and reports how many operations completed");
+        var partialHistory = new BatchRenameHistory();
+        Check(partialHistory.Record(batchFolder, partial) &&
+            (await partialHistory.ReplayAsync(batchFolder, undo: true))?.Completed == 1 &&
+            File.Exists(busySources[0].FullPath) && File.Exists(busySources[2].FullPath),
+            "undo restores only the completed rows of a partially applied batch");
     }
     Check(ImageErrors.IsRecoverable(new ObjectDisposedException("recycled image")), "recycled image disposal is a recoverable render failure");
     Check(ImageErrors.IsRecoverable(new OperationCanceledException()), "canceled image work is recoverable");

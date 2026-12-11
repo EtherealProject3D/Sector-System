@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window
     private readonly KnownFolderService knownFolders = new();
     private readonly AppSettings settings;
     private readonly Dictionary<TabViewModel, (Grid Layout, BrowserPane Left, BrowserPane Right, Grid RightLayout, PaneDivider Divider)> paneViews = [];
+    private readonly BatchRenameHistory batchRenameHistory = new();
     private bool dialogOpen;
     private SettingsWindow? settingsWindow;
     private AppearanceSettings? appearancePreview;
@@ -192,6 +193,14 @@ public sealed partial class MainWindow : Window
             _ = RefreshDriveLabelsAsync();
             return SelectedTab?.ActivePane.RefreshAsync() ?? Task.CompletedTask;
         });
+        batchRenameHistory.Changed += () =>
+        {
+            foreach (var pair in paneViews.Values)
+            {
+                pair.Left.UpdateBatchRenameCommands();
+                pair.Right.UpdateBatchRenameCommands();
+            }
+        };
         AddShortcut(VirtualKey.L, VirtualKeyModifiers.Control, FocusActivePaneAddress);
         AddShortcut(VirtualKey.F, VirtualKeyModifiers.Control, () =>
         {
@@ -815,9 +824,15 @@ public sealed partial class MainWindow : Window
             catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){pane.View=settings.ViewFor(pane.Location);Status.Text="Folder view could not be saved: "+ex.Message;}
         }
         var owner = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        var left = new BrowserPane(model.Left, owner, view=>RememberView(model.Left,view), active => dialogOpen = active);
+        var left = new BrowserPane(model.Left, owner, view=>RememberView(model.Left,view), active => dialogOpen = active)
+        {
+            RenameHistory = batchRenameHistory
+        };
         startupStage?.Invoke("LeftPaneXaml");
-        var right = new BrowserPane(model.Right, owner, view=>RememberView(model.Right,view), active => dialogOpen = active);
+        var right = new BrowserPane(model.Right, owner, view=>RememberView(model.Right,view), active => dialogOpen = active)
+        {
+            RenameHistory = batchRenameHistory
+        };
         startupStage?.Invoke("RightPaneXaml");
         foreach (var browser in new[] {left, right})
         {

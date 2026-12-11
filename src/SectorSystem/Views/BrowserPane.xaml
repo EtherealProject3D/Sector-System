@@ -152,6 +152,10 @@
           </AppBarButton.Flyout>
         </AppBarButton>
         <local:FolderCommandBar.SecondaryCommands>
+          <AppBarButton x:Name="UndoBatchRenameButton" Icon="Undo" Label="Undo batch rename"
+                        Click="UndoBatchRename_Click" ToolTipService.ToolTip="Undo batch rename (Ctrl+Z)"/>
+          <AppBarButton x:Name="RedoBatchRenameButton" Icon="Redo" Label="Redo batch rename"
+                        Click="RedoBatchRename_Click" ToolTipService.ToolTip="Redo batch rename (Ctrl+Y)"/>
           <AppBarButton x:Name="PropertiesButton" Icon="Document" Label="Properties"
                         Click="Properties_Click"/>
         </local:FolderCommandBar.SecondaryCommands>

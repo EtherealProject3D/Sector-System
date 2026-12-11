@@ -3,11 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 4 begins on the feature branch as 0.6.3-dev.1 with batch rename and native Properties. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 4 continues on the feature branch as 0.6.3-dev.2 with undo and redo for batch renames. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
-## Advanced file management — 0.6.3-dev.1
+## Advanced file management — 0.6.3-dev.2
 
-Multi-item Rename previews each proposed name and blocks invalid, duplicate or occupied destinations. Properties opens the Windows Shell sheet from More.
+Multi-item Rename previews each proposed name and blocks invalid, duplicate or occupied destinations. Properties opens the Windows Shell sheet from More. Batch rename history is scoped to the folder and window session, and replay checks names and item identity before applying.
 
 Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)
 

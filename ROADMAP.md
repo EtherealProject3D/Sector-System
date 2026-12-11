@@ -134,7 +134,7 @@ The first development slice, 0.6.2-dev.1, adds scope, file and folder type, and 
 
 0.6.3-dev.1 starts SD-004 batch rename and SD-005 native file and folder Properties. Batch rename previews literal text replacements or numbered names before applying. It preserves file extensions and checks collisions against the whole folder.
 
-Remaining work includes file operation undo and redo (SD-006), command bar and keyboard shortcut customization (SD-013 and SD-014), and optional preview and metadata panes (SD-015 and SD-016).
+0.6.3-dev.2 starts SD-006 with undo and redo for batch renames. Remaining work includes undo and redo for other file operations, command bar and keyboard shortcut customization (SD-013 and SD-014), and optional preview and metadata panes (SD-015 and SD-016).
 
 ## Windows release signing
 

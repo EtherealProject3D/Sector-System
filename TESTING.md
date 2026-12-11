@@ -860,3 +860,11 @@ Select a file and then a folder. Use More > Properties and check that Windows di
 Local Windows x64 verification of 0.6.3-dev.1 from the ced1b09 working tree passed all 235 core checks and application startup. The full local preview later hit the existing intermittent right-pane focus assertion. In the desktop test, F2 previewed a mixed selection, flagged an existing case-insensitive hidden target and disabled Apply. Changing the rule allowed both items to be renamed and preserved their contents. The numbered preview showed both new names and Cancel preserved the files. More > Properties displayed native sheets for a file, a folder, and a mixed selection.
 
 Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)
+
+## Batch rename undo and redo — 0.6.3-dev.2
+
+In a disposable folder, batch-rename a file and a folder. Use More > Undo batch rename (or Ctrl+Z in the file pane) to restore both names. Use More > Redo batch rename or Ctrl+Y to reapply both. Confirm file contents survive each step and the command availability follows the current folder.
+
+Before undo, occupy one original name with a different file. Before redo, occupy one renamed destination with a different file. Each replay should report the occupied name, leave every entry in place, and remain available after the collision is cleared. The core suite also covers a replaced source, a case-only rename, history invalidation after a new batch, and undo of the completed portion of a partial batch.
+
+History lives in memory for the window session. Sector compares Windows file IDs and replays through a verified handle with replacement disabled. If a filesystem cannot supply a stable identity for every successfully renamed item in a batch, undo is unavailable for that batch. [Windows file identity](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_id_info) [Windows rename options](https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_rename_info)

@@ -14,6 +14,7 @@ public sealed partial class BrowserPane
     private List<string> breadcrumbPaths = [];
     private static string? cutFormat;
     private bool creatingOrTransferring;
+    internal BatchRenameHistory RenameHistory { get; init; } = new();
     private HashSet<string>? refreshSelection;
     private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultsView : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
@@ -135,8 +136,18 @@ public sealed partial class BrowserPane
         int count = ActiveList.SelectedItems.Count;
         CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
         RenameButton.IsEnabled = PropertiesButton.IsEnabled = ready && count > 0;
+        UpdateBatchRenameCommands();
         UpdateOtherPaneCommands();
     }
+
+    internal void UpdateBatchRenameCommands()
+    {
+        UndoBatchRenameButton.IsEnabled = CanReplayBatchRename(undo: true);
+        RedoBatchRenameButton.IsEnabled = CanReplayBatchRename(undo: false);
+    }
+
+    private bool CanReplayBatchRename(bool undo) => CanChooseFolderView && ViewModel.CanRefresh &&
+        !creatingOrTransferring && RenameHistory.CanReplay(ViewModel.Location, undo);
 
     internal async Task VerifyCommandBarAsync()
     {
@@ -485,6 +496,7 @@ public sealed partial class BrowserPane
 
     private async Task ShowBatchRenameAsync(FileEntry[] ordered)
     {
+        if (!RenameHistory.TryBeginBatch()) return;
         string folder = ViewModel.Location;
         creatingOrTransferring = true;
         UpdateFileControls();
@@ -501,10 +513,13 @@ public sealed partial class BrowserPane
             await dialog.ShowAsync();
             if (dialog.Outcome is { Completed: > 0 } outcome)
             {
+                bool canUndo = RenameHistory.Record(folder, outcome);
                 if (FilesTransferred is not null) FilesTransferred.Invoke();
                 else await ViewModel.RefreshAsync();
                 var message = $"Renamed {outcome.Completed} {(outcome.Completed == 1 ? "item" : "items")}";
-                FileCommandStatus(outcome.Error is null ? message : $"{message} before stopping. {outcome.Error}");
+                if (outcome.Error is not null) message += $" before stopping. {outcome.Error}";
+                if (!canUndo) message += " Undo is unavailable because Windows could not verify every renamed item.";
+                FileCommandStatus(message);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
@@ -515,9 +530,32 @@ public sealed partial class BrowserPane
         {
             modal?.Invoke(false);
             creatingOrTransferring = false;
+            RenameHistory.EndBatch();
             UpdateFileControls();
             otherPane?.UpdateOtherPaneCommands();
         }
+    }
+
+    private async void UndoBatchRename_Click(object sender, RoutedEventArgs e) => await ReplayBatchRenameAsync(undo: true);
+
+    private async void RedoBatchRename_Click(object sender, RoutedEventArgs e) => await ReplayBatchRenameAsync(undo: false);
+
+    private Task ReplayBatchRenameAsync(bool undo)
+    {
+        if (!CanReplayBatchRename(undo)) return Task.CompletedTask;
+        string folder = ViewModel.Location;
+        return RunFileCommand(async () =>
+        {
+            var result = await RenameHistory.ReplayAsync(folder, undo);
+            string action = undo ? "Undo" : "Redo";
+            if (result is null) return $"{action} is unavailable in this folder.";
+            if (result.Error is not null)
+            {
+                string partial = result.Completed == 0 ? "" : $" after {result.Completed} {(result.Completed == 1 ? "item" : "items")}";
+                return $"{action} stopped{partial}. {result.Error}";
+            }
+            return $"{(undo ? "Undid" : "Redid")} batch rename for {result.Completed} {(result.Completed == 1 ? "item" : "items")}.";
+        });
     }
 
     private async Task ShowPropertiesAsync(IReadOnlyList<FileEntry> selection)

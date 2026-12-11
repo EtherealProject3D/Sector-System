@@ -3,7 +3,7 @@ using SectorSystem.Models;
 
 namespace SectorSystem.Services;
 
-internal sealed record BatchRenameRow(FileEntry Item, string NewName, string? Problem = null)
+internal sealed record BatchRenameRow(FileEntry Item, string NewName, string? Problem = null, RenameFileIdentity? Identity = null)
 {
     public string CurrentName => Item.Name;
     public bool Changes => !string.Equals(CurrentName, NewName, StringComparison.Ordinal);
@@ -11,7 +11,11 @@ internal sealed record BatchRenameRow(FileEntry Item, string NewName, string? Pr
     public string Description => $"{CurrentName} to {NewName}. {Status}.";
 }
 
-internal sealed record BatchRenameResult(BatchRenameRow[] Rows, ILookup<string, string> FolderNames, int Completed, string? Error);
+internal sealed record BatchRenameResult(BatchRenameRow[] Rows, ILookup<string, string> FolderNames,
+    IReadOnlyList<BatchRenameRow> Applied, string? Error)
+{
+    public int Completed => Applied.Count;
+}
 
 internal static class BatchRename
 {
@@ -43,19 +47,29 @@ internal static class BatchRename
     {
         var names = ReadNames(folder);
         var rows = Validate(folder, approved, names);
-        if (rows.Any(row => row.Problem is not null))
-            return new(rows, names, 0, "The folder changed. Review the flagged names before applying.");
+        if (rows.FirstOrDefault(row => row.Problem is not null) is { } blocked)
+            return new(rows, names, [], $"\"{blocked.CurrentName}\" to \"{blocked.NewName}\": {blocked.Problem}.");
 
-        int completed = 0;
+        var completed = new List<BatchRenameRow>();
         foreach (var row in rows.Where(row => row.Changes))
         {
             try
             {
-                var attributes = File.GetAttributes(row.Item.FullPath);
+                string source = row.Item.FullPath;
+                string target = Path.Combine(folder, row.NewName);
+                if (row.Identity is { } expected)
+                {
+                    RenameFileIdentity.MoveVerified(source, target, expected);
+                    completed.Add(row);
+                    continue;
+                }
+
+                var attributes = File.GetAttributes(source);
                 if (((attributes & FileAttributes.Directory) != 0) != row.Item.IsDirectory)
                     throw new IOException("The item type changed.");
-                ItemOperations.MoveWithoutOverwrite(row.Item.FullPath, Path.Combine(folder, row.NewName), row.Item.IsDirectory);
-                completed++;
+                var identity = RenameFileIdentity.Read(source);
+                ItemOperations.MoveWithoutOverwrite(source, target, row.Item.IsDirectory);
+                completed.Add(row with { Identity = identity == RenameFileIdentity.Read(target) ? identity : null });
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
@@ -87,6 +101,8 @@ internal static class BatchRename
                     problem = "Duplicate proposed name";
                 else if (names[row.NewName].Any(name => !string.Equals(name, row.CurrentName, StringComparison.Ordinal)))
                     problem = "Name already exists";
+                else if (row.Identity is { } identity && RenameFileIdentity.Read(row.Item.FullPath) != identity)
+                    problem = "Original item has changed or is unavailable";
             }
             return row with { Problem = problem };
         }).ToArray();

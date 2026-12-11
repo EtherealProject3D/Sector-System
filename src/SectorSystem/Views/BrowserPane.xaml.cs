@@ -264,7 +264,18 @@ public sealed partial class BrowserPane : UserControl
     private async void Items_DoubleTapped(object sender,DoubleTappedRoutedEventArgs e){if(Entry(e.OriginalSource) is {} entry){e.Handled=true;await Open(entry);}}
     private async void Items_KeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (sender is not ListViewBase { SelectedItem: FileEntry entry } list) return;
+        if (sender is not ListViewBase list) return;
+        if (args.Key is VirtualKey.Z or VirtualKey.Y &&
+            (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control) &
+                Windows.UI.Core.CoreVirtualKeyStates.Down) != 0 &&
+            CanReplayBatchRename(undo: args.Key == VirtualKey.Z))
+        {
+            args.Handled = true;
+            await ReplayBatchRenameAsync(undo: args.Key == VirtualKey.Z);
+            return;
+        }
+
+        if (list.SelectedItem is not FileEntry entry) return;
         if (args.Key == VirtualKey.F2 && CanChooseFolderView)
         {
             args.Handled = true;

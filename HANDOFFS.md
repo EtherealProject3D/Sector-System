@@ -529,3 +529,7 @@ The clean 0.6.2-dev.4 build at 8e1ff34 passed hands-on Search 2.0 acceptance and
 The first slice adds batch rename with a preview and collision checks, and native Windows Properties. Batch rename blocks names occupied by another entry, including another selected item. Sequential numbering uses the current listing order. The tested checkpoint from Pass 3 remains v0.6.2-dev.4.
 
 Clean application commit 1ed20c7 passed all 235 core checks and the complete Windows desktop smoke in CI. The portable ZIP passed startup from normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877519) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48710877440)
+
+## Batch rename undo and redo — 0.6.3-dev.2
+
+Continue Phase 4 Pass 4 on the feature branch. Undo and redo cover batch rename in the current folder and window session. Windows file identity protects against a same-name replacement, and preflight blocks occupied destinations before replay. The initial batch keeps its existing stop-on-error behavior and records the completed portion for undo.

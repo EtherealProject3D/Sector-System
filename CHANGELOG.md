@@ -4,6 +4,11 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.3-dev.2 — Batch rename undo and redo
+
+- Undo or redo a batch rename in the current folder from More, or use Ctrl+Z and Ctrl+Y with the file pane focused.
+- Check all recorded names and items before replay. An occupied destination blocks the batch and preserves both names. History stays in the current window session.
+
 ## 0.6.3-dev.1 — Batch rename and native Properties
 
 - Select multiple files or folders and choose Rename or F2. Use literal Find and replace or sequential numbering, with an original-name, proposed-name and status preview.
