@@ -130,6 +130,12 @@ The v0.6.1 milestone covers SD-001 large-folder loading and virtualization, SD-0
 
 The first development slice, 0.6.2-dev.1, adds scope, file and folder type, and extension filters to recursive name search (SD-007 and SD-008). The Open file location action opens a background tab and highlights the result while keeping the source search open (SD-025). 0.6.2-dev.2 adds the Search View menu with all eight layouts and a Location column in Details. 0.6.2-dev.3 adds a temporary local filename index and a repeat-query benchmark (SD-009). 0.6.2-dev.4 adds inclusive Date modified and File size filters to direct and indexed search.
 
+## Phase 4 Pass 4 — Advanced file management
+
+0.6.3-dev.1 starts SD-004 batch rename and SD-005 native file and folder Properties. Batch rename previews literal text replacements or numbered names before applying. It preserves file extensions and checks collisions against the whole folder.
+
+Remaining work includes file operation undo and redo (SD-006), command bar and keyboard shortcut customization (SD-013 and SD-014), and optional preview and metadata panes (SD-015 and SD-016).
+
 ## Windows release signing
 
 - **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

@@ -262,7 +262,20 @@ public sealed partial class BrowserPane : UserControl
         args.GetCurrentPoint(target).Properties.PointerUpdateKind == Microsoft.UI.Input.PointerUpdateKind.MiddleButtonPressed;
 
     private async void Items_DoubleTapped(object sender,DoubleTappedRoutedEventArgs e){if(Entry(e.OriginalSource) is {} entry){e.Handled=true;await Open(entry);}}
-    private async void Items_KeyDown(object sender,KeyRoutedEventArgs e){if(e.Key==Windows.System.VirtualKey.Enter && sender is ListViewBase {SelectedItem:FileEntry entry}){e.Handled=true;await Open(entry);}}
+    private async void Items_KeyDown(object sender, KeyRoutedEventArgs args)
+    {
+        if (sender is not ListViewBase { SelectedItem: FileEntry entry } list) return;
+        if (args.Key == VirtualKey.F2 && CanChooseFolderView)
+        {
+            args.Handled = true;
+            await RenameSelectionAsync(list.SelectedItems.OfType<FileEntry>().ToArray());
+        }
+        else if (args.Key == VirtualKey.Enter)
+        {
+            args.Handled = true;
+            await Open(entry);
+        }
+    }
     private async void Items_ContextRequested(UIElement sender,ContextRequestedEventArgs e)
     {
         if (sender is not ListViewBase list) return;
@@ -284,13 +297,14 @@ public sealed partial class BrowserPane : UserControl
             return;
         }
 
-        var paths = ContextItems(list, entry).Select(item => item.FullPath).ToArray();
+        var selection = ContextItems(list, entry);
+        var paths = selection.Select(item => item.FullPath).ToArray();
         var anchor = ContextMenuPoint(list, entry, pointerRequest ? position : null);
         modal?.Invoke(true);
         try
         {
-            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y);
-            if (result == ShellMenuResult.Rename) await RenameEntryAsync(entry);
+            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, CanChooseFolderView);
+            if (result == ShellMenuResult.Rename) await RenameSelectionAsync(selection);
             if (result == ShellMenuResult.Invoked)
             {
                 PreviewService.Clear();

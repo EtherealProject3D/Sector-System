@@ -3,7 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 3 continues on the feature branch as 0.6.2-dev.4 with indexed filename search, date and size filters, background result location, and a Search View menu. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 4 begins on the feature branch as 0.6.3-dev.1 with batch rename and native Properties. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Advanced file management — 0.6.3-dev.1
+
+Multi-item Rename previews each proposed name and blocks invalid, duplicate or occupied destinations. Properties opens the Windows Shell sheet from More.
 
 ## Search 2.0 — 0.6.2-dev.4
 

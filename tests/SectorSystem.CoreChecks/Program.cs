@@ -759,6 +759,78 @@ try
     Check(conflictBlocked && File.ReadAllText(renameSource)=="existing version" && File.ReadAllText(renameTarget)=="uncommitted content", "rename never overwrites a conflicting file");
     var escapeBlocked=false;try{ItemOperations.Rename(renameSource,"../outside.txt");}catch(ArgumentException){escapeBlocked=true;}
     Check(escapeBlocked && File.Exists(renameSource), "rename cannot move an item outside its parent folder");
+    var batchFolder = Directory.CreateDirectory(Path.Combine(root, "batch-rename")).FullName;
+    FileEntry BatchEntry(string name, bool directory = false)
+    {
+        var path = Path.Combine(batchFolder, name);
+        if (directory) Directory.CreateDirectory(path);
+        else File.WriteAllText(path, name);
+        return new(name, path, directory, directory ? "File folder" : "TXT File");
+    }
+
+    var draftFile = BatchEntry("draft-one.txt");
+    var draftFolder = BatchEntry("draft-two", directory: true);
+    File.WriteAllText(Path.Combine(draftFolder.FullPath, "contents.txt"), "preserved");
+    var occupied = BatchEntry("FINAL-one.txt");
+    if (OperatingSystem.IsWindows()) File.SetAttributes(occupied.FullPath, FileAttributes.Hidden);
+    FileEntry[] mixed = [draftFile, draftFolder];
+    var firstNames = BatchRename.ReadNames(batchFolder);
+
+    var conflict = BatchRename.Preview(batchFolder, mixed, firstNames, false, "draft", "final");
+    Check(conflict[0].NewName == "final-one.txt" && conflict[0].Problem == "Name already exists" &&
+        conflict[1].NewName == "final-two" && conflict[1].Problem is null &&
+        File.Exists(draftFile.FullPath) && Directory.Exists(draftFolder.FullPath),
+        "batch preview is read-only and reports case-insensitive collisions with hidden files");
+    var rejected = BatchRename.Apply(batchFolder, conflict);
+    Check(rejected.Completed == 0 && File.Exists(draftFile.FullPath) &&
+        Directory.Exists(draftFolder.FullPath) && File.ReadAllText(occupied.FullPath) == occupied.Name,
+        "one occupied target blocks the entire batch before any rename");
+
+    FileEntry[] duplicateSources = [BatchEntry("prea.txt"), BatchEntry("apre.txt")];
+    var duplicated = BatchRename.Preview(batchFolder, duplicateSources, BatchRename.ReadNames(batchFolder), false, "pre", "");
+    Check(duplicated.All(row => row.NewName == "a.txt" && row.Problem == "Duplicate proposed name"),
+        "the preview flags all proposed duplicates");
+    var invalidRenamePreview = BatchRename.Preview(batchFolder, mixed, firstNames, false, "draft", "../escape");
+    Check(invalidRenamePreview.All(row => row.Problem == "Invalid Windows name"), "the preview rejects path fragments and invalid names");
+    Check(new[] { "NUL.txt", "AUX", "file.", "file ", "a:b", "COM1.log", new string('a', 256) }
+        .All(name => !ItemOperations.IsValidWindowsName(name)), "Windows device names, trailing dots and spaces, streams and long leaves are rejected");
+
+    var numbered = BatchRename.Preview(batchFolder, mixed, firstNames, true, "Release", "");
+    Check(numbered.All(row => row.Problem is null) &&
+        numbered.Select(row => row.NewName).SequenceEqual(["Release 01.txt", "Release 02"]),
+        "numbered batch preview follows the selection order and preserves file extensions");
+    var newlyOccupied = BatchEntry("Release 02");
+    var lateConflict = BatchRename.Apply(batchFolder, numbered);
+    Check(lateConflict.Completed == 0 && lateConflict.Rows[1].Problem == "Name already exists" &&
+        File.Exists(draftFile.FullPath) && Directory.Exists(draftFolder.FullPath),
+        "apply rechecks destinations that appeared after preview");
+    File.Delete(newlyOccupied.FullPath);
+    var appliedBatch = BatchRename.Apply(batchFolder, numbered);
+    Check(appliedBatch.Completed == 2 && appliedBatch.Error is null &&
+        File.ReadAllText(Path.Combine(batchFolder, "Release 01.txt")) == draftFile.Name &&
+        File.ReadAllText(Path.Combine(batchFolder, "Release 02", "contents.txt")) == "preserved" &&
+        !File.Exists(draftFile.FullPath) && !Directory.Exists(draftFolder.FullPath),
+        "applying a valid batch renames both files and folders without changing their contents");
+
+    FileEntry[] caseSources = [BatchEntry("lowcase.txt"), BatchEntry("lowcase-folder", directory: true)];
+    var casePreview = BatchRename.Preview(batchFolder, caseSources, BatchRename.ReadNames(batchFolder), false, "lowcase", "LOWCASE");
+    var caseResult = BatchRename.Apply(batchFolder, casePreview);
+    var storedNames = BatchRename.ReadNames(batchFolder);
+    Check(caseResult.Completed == 2 && storedNames["LOWCASE.txt"].Contains("LOWCASE.txt", StringComparer.Ordinal) &&
+        storedNames["LOWCASE-folder"].Contains("LOWCASE-folder", StringComparer.Ordinal),
+        "case-only file and folder renames are allowed when no other entry owns the name");
+
+    if (OperatingSystem.IsWindows())
+    {
+        FileEntry[] busySources = [BatchEntry("queued-a.txt"), BatchEntry("queued-b.txt"), BatchEntry("queued-c.txt")];
+        var busyPreview = BatchRename.Preview(batchFolder, busySources, BatchRename.ReadNames(batchFolder), false, "queued", "done");
+        using var held = new FileStream(busySources[1].FullPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        var partial = BatchRename.Apply(batchFolder, busyPreview);
+        Check(partial.Completed == 1 && partial.Error?.Contains("queued-b.txt", StringComparison.Ordinal) == true &&
+            File.Exists(Path.Combine(batchFolder, "done-a.txt")) && File.Exists(busySources[2].FullPath) &&
+            !File.Exists(Path.Combine(batchFolder, "done-c.txt")),
+            "a locked item stops the batch and reports how many operations completed");
+    }
     Check(ImageErrors.IsRecoverable(new ObjectDisposedException("recycled image")), "recycled image disposal is a recoverable render failure");
     Check(ImageErrors.IsRecoverable(new OperationCanceledException()), "canceled image work is recoverable");
     Check(ImageErrors.IsRecoverable(new System.Runtime.InteropServices.COMException("closed",unchecked((int)0x80000013))), "WinRT RO_E_CLOSED is contained by the image pipeline");

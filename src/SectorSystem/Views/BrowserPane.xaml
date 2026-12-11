@@ -17,6 +17,18 @@
               <TextBlock Grid.Column="3" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding SizeText}" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
             </local:DetailsGrid>
     </DataTemplate>
+    <DataTemplate x:Key="BatchRenameRowTemplate">
+      <Grid ColumnSpacing="8" Padding="0,4" AutomationProperties.Name="{Binding Description}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="130"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding CurrentName}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding CurrentName}"/>
+        <TextBlock Grid.Column="1" Text="{Binding NewName}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding NewName}"/>
+        <TextBlock Grid.Column="2" Text="{Binding Status}" TextWrapping="Wrap"/>
+      </Grid>
+    </DataTemplate>
     <DataTemplate x:Key="SearchDetailsHeader">
       <Grid ColumnSpacing="8" Padding="8,4" HorizontalAlignment="Left">
           <Grid.ColumnDefinitions>
@@ -139,6 +151,10 @@
             </MenuFlyout>
           </AppBarButton.Flyout>
         </AppBarButton>
+        <local:FolderCommandBar.SecondaryCommands>
+          <AppBarButton x:Name="PropertiesButton" Icon="Document" Label="Properties"
+                        Click="Properties_Click"/>
+        </local:FolderCommandBar.SecondaryCommands>
       </local:FolderCommandBar>
       <CommandBar x:Name="DriveCommands" HorizontalAlignment="Left" Background="Transparent"
                   IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed" DefaultLabelPosition="Right"

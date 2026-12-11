@@ -848,3 +848,13 @@ On December 10, 2026, the clean Windows x64 checkout at 8e1ff3478b0a0fbd2fd0f643
 - An inverted size range displayed validation without clearing the two matches. Correcting it and disabling Include subfolders returned zero matches. The acceptance window closed normally and Windows logged no crash or hang for the test process.
 
 The approved Pass 3 checkpoint v0.6.2-dev.4 is tagged at application commit 8e1ff34. Both Windows CI workflows passed for that commit. The second-computer and physical 150% DPI and 32:9 checks remain in the earlier desktop acceptance queue. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193215) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48699193174)
+
+## Batch rename and native Properties — 0.6.3-dev.1
+
+In a disposable folder, select a file and a folder, then use Rename or F2. Enter Find and replace text or select Sequential numbering and enter a base name. Confirm the preview preserves file extensions, shows the current and proposed names, and uses listing order for numbering. Try a duplicate or an existing hidden target. Apply stays disabled until the preview is clear. If the folder changes after preview, Apply rechecks the destinations. Refresh preview reads the folder again without renaming anything.
+
+Apply a valid batch and confirm both source contents survive. If Windows blocks a rename after earlier moves have completed, Sector stops and reports the number completed. The core suite tests this with a locked file.
+
+Select a file and then a folder. Use More > Properties and check that Windows displays a native Properties sheet with the corresponding name. Existing Shell context menus retain their native presentation. [Win32 MoveFileExW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw)
+
+Local Windows x64 verification of 0.6.3-dev.1 from the ced1b09 working tree passed all 235 core checks and application startup. The full local preview later hit the existing intermittent right-pane focus assertion. In the desktop test, F2 previewed a mixed selection, flagged an existing case-insensitive hidden target and disabled Apply. Changing the rule allowed both items to be renamed and preserved their contents. The numbered preview showed both new names and Cancel preserved the files. More > Properties displayed native sheets for a file, a folder, and a mixed selection.

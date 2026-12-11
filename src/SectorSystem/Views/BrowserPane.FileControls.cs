@@ -134,7 +134,7 @@ public sealed partial class BrowserPane
         bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
         int count = ActiveList.SelectedItems.Count;
         CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
-        RenameButton.IsEnabled = ready && count == 1;
+        RenameButton.IsEnabled = PropertiesButton.IsEnabled = ready && count > 0;
         UpdateOtherPaneCommands();
     }
 
@@ -468,10 +468,67 @@ public sealed partial class BrowserPane
             await RunFileCommand(() => Task.FromResult(TransferService.Delete(paths, owner) ? "Delete complete" : "Delete stopped"));
     }
 
-    private async void Rename_Click(object sender, RoutedEventArgs e)
+    private async void Rename_Click(object sender, RoutedEventArgs e) => await RenameSelectionAsync(Selection);
+
+    private async void Properties_Click(object sender, RoutedEventArgs e) => await ShowPropertiesAsync(Selection);
+
+    private Task RenameSelectionAsync(IReadOnlyList<FileEntry> selection)
     {
-        if (Selection is [var entry] && !ViewModel.IsThisPc && ViewModel.CanRefresh)
-            await RenameEntryAsync(entry);
+        if (!CanChooseFolderView || !ViewModel.CanRefresh || creatingOrTransferring || selection.Count == 0)
+            return Task.CompletedTask;
+        if (selection.Count == 1) return RenameEntryAsync(selection[0]);
+
+        var selectedPaths = selection.Select(entry => entry.FullPath).ToHashSet(StringComparer.Ordinal);
+        var ordered = ActiveList.Items.OfType<FileEntry>().Where(entry => selectedPaths.Contains(entry.FullPath)).ToArray();
+        return ShowBatchRenameAsync(ordered);
+    }
+
+    private async Task ShowBatchRenameAsync(FileEntry[] ordered)
+    {
+        string folder = ViewModel.Location;
+        creatingOrTransferring = true;
+        UpdateFileControls();
+        otherPane?.UpdateOtherPaneCommands();
+        modal?.Invoke(true);
+        try
+        {
+            var names = await Task.Run(() => BatchRename.ReadNames(folder));
+            var dialog = new BatchRenameDialog(folder, ordered, names, (DataTemplate)Resources["BatchRenameRowTemplate"],
+                XamlRoot.Size.Width)
+            {
+                XamlRoot = XamlRoot
+            };
+            await dialog.ShowAsync();
+            if (dialog.Outcome is { Completed: > 0 } outcome)
+            {
+                if (FilesTransferred is not null) FilesTransferred.Invoke();
+                else await ViewModel.RefreshAsync();
+                var message = $"Renamed {outcome.Completed} {(outcome.Completed == 1 ? "item" : "items")}";
+                FileCommandStatus(outcome.Error is null ? message : $"{message} before stopping. {outcome.Error}");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            FileCommandStatus(ex.Message);
+        }
+        finally
+        {
+            modal?.Invoke(false);
+            creatingOrTransferring = false;
+            UpdateFileControls();
+            otherPane?.UpdateOtherPaneCommands();
+        }
+    }
+
+    private async Task ShowPropertiesAsync(IReadOnlyList<FileEntry> selection)
+    {
+        if (selection.Count == 0 || selection.Any(item => item.IsDrive) || creatingOrTransferring) return;
+        try { ShellContextMenu.ShowProperties(owner, selection.Select(item => item.FullPath).ToArray()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+            System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            await Error(ex.Message);
+        }
     }
 
     private async Task RenameEntryAsync(FileEntry entry)
