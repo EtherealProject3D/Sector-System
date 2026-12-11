@@ -827,3 +827,11 @@ On the Windows x64 workstation, a temporary fixture with 12,000 files in 120 fol
 Local Windows x64 verification used scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on version 0.6.2-dev.3 from the c665f35 working tree. The build passed 218 core checks, native startup, the full rendered suite including SearchViews, and normal close with window persistence.
 
 Clean application commit 096a3a0 passed Windows foundation with all 218 checks and the full rendered suite. The portable ZIP passed startup from both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793510) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48696793442)
+
+## Date and size search filters — 0.6.2-dev.4
+
+Open Search > Filters. Choose a From date, a Through date, or both. Each bound includes the whole local calendar day. Enter an optional minimum or maximum file size and choose Bytes, KB, MB, or GB. KB, MB and GB use powers of 1,024. A size filter returns files. Choose Folders for date-only folder matches. Apply the filters with a name and extension, then repeat with a blank name and a date or size filter alone.
+
+Run the same search twice within one local scope to exercise the scan and index. Add a matching file, edit a filter without applying it, then press F5. The new file should appear, and the search should use the last applied filters. Inverted bounds or invalid sizes show an error and preserve the results. Clear dates resets both date bounds. See the [Windows calendar date picker documentation](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/calendar-date-picker).
+
+Local Windows x64 verification ran scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on 0.6.2-dev.4 from the 2ddef81 working tree. The build, all 225 core checks, startup, and independent SearchViews smoke passed. The known intermittent right-pane focus assertion interrupted the later UI polish check.

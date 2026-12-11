@@ -128,7 +128,7 @@ The v0.6.1 milestone covers SD-001 large-folder loading and virtualization, SD-0
 
 ## Phase 4 Pass 3 — Search 2.0
 
-The first development slice, 0.6.2-dev.1, adds scope, file and folder type, and extension filters to recursive name search (SD-007 and SD-008). The Open file location action opens a background tab and highlights the result while keeping the source search open (SD-025). 0.6.2-dev.2 adds the Search View menu with all eight layouts and a Location column in Details. 0.6.2-dev.3 adds a temporary local filename index and a repeat-query benchmark (SD-009). Broader filter options remain planned.
+The first development slice, 0.6.2-dev.1, adds scope, file and folder type, and extension filters to recursive name search (SD-007 and SD-008). The Open file location action opens a background tab and highlights the result while keeping the source search open (SD-025). 0.6.2-dev.2 adds the Search View menu with all eight layouts and a Location column in Details. 0.6.2-dev.3 adds a temporary local filename index and a repeat-query benchmark (SD-009). 0.6.2-dev.4 adds inclusive Date modified and File size filters to direct and indexed search.
 
 ## Windows release signing
 

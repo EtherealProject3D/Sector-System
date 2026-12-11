@@ -9,11 +9,23 @@ internal readonly struct SearchFilter(string query, FolderSearchOptions options)
 {
     private readonly string? suffix = options.NormalizedExtension is { Length: > 0 } extension ? "." + extension : null;
 
-    public bool Matches(string name, bool directory) =>
+    public bool MatchesName(string name, bool directory) =>
+        (!directory || !options.HasSizeFilter) &&
         (options.Kind != SearchItemKind.Files || !directory) &&
         (options.Kind != SearchItemKind.Folders || directory) &&
         (suffix is null || (!directory && name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))) &&
         (query.Length == 0 || name.Contains(query, StringComparison.OrdinalIgnoreCase));
+
+    public bool MatchesMetadata(SearchEntry entry)
+    {
+        if (options.HasSizeFilter &&
+            (entry.Size is not long size || size < options.MinimumBytes || size > options.MaximumBytes))
+            return false;
+        if (!options.HasModifiedFilter) return true;
+        if (entry.Modified is not DateTime modified) return false;
+        var date = DateOnly.FromDateTime(modified);
+        return !(date < options.ModifiedFrom || date > options.ModifiedThrough);
+    }
 }
 
 internal readonly record struct SearchEntry(string Name, string Path, FileAttributes Attributes, long? Size, DateTime? Modified)
@@ -164,7 +176,8 @@ internal sealed class FolderSearchIndex
             foreach (var entry in Entries)
             {
                 token.ThrowIfCancellationRequested();
-                if (filter.Matches(entry.Name, entry.IsDirectory)) matches.Add(entry.ToFileEntry());
+                if (filter.MatchesName(entry.Name, entry.IsDirectory) && filter.MatchesMetadata(entry))
+                    matches.Add(entry.ToFileEntry());
             }
             token.ThrowIfCancellationRequested();
             return new FolderSearchResult(matches, SkippedFolders) { FromIndex = true };

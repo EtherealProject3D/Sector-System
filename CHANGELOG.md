@@ -4,6 +4,11 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.2-dev.4 — Date and size search filters
+
+- Filter by an inclusive Date modified range and a minimum or maximum file size. Date bounds can apply to files and folders. Size bounds use exact bytes and return files.
+- Combine the new filters with name, extension, and subfolder scope. F5 rescans with the applied filters.
+
 ## 0.6.2-dev.3 — Indexed filename search
 
 - Reuse a temporary in-memory filename index for repeated searches of the same local folder and scope.

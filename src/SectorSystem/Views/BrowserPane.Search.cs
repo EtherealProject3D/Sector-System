@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -87,6 +88,10 @@ public sealed partial class BrowserPane
             SearchKind.SelectedIndex = 0;
             SearchExtension.Text = "";
             SearchSubfolders.IsChecked = true;
+            SearchModifiedFrom.Date = SearchModifiedThrough.Date = null;
+            SearchMinimumSize.Text = SearchMaximumSize.Text = "";
+            SearchSizeUnit.SelectedIndex = 1;
+            SearchFilterError.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -95,7 +100,7 @@ public sealed partial class BrowserPane
     private async void StartSearch_Click(object sender, RoutedEventArgs args) =>
         await RunSearchAsync();
 
-    private Task RunSearchAsync()
+    private Task RunSearchAsync(bool fromFilters = false)
     {
         var kind = SearchKind.SelectedIndex switch
         {
@@ -103,21 +108,78 @@ public sealed partial class BrowserPane
             2 => SearchItemKind.Folders,
             _ => SearchItemKind.Any
         };
-        return ViewModel.SearchAsync(SearchBox.Text,
-            new FolderSearchOptions(kind, SearchExtension.Text, SearchSubfolders.IsChecked == true));
+        var from = SearchModifiedFrom.Date is { } start ? DateOnly.FromDateTime(start.Date) : (DateOnly?)null;
+        var through = SearchModifiedThrough.Date is { } end ? DateOnly.FromDateTime(end.Date) : (DateOnly?)null;
+        if (from > through)
+            return ShowSearchFilterError("The From date must be on or before the Through date.", fromFilters);
+
+        long? minimum = null;
+        long? maximum = null;
+        if (kind != SearchItemKind.Folders)
+        {
+            long unit = SearchSizeUnit.SelectedIndex switch
+            {
+                0 => 1,
+                2 => 1L << 20,
+                3 => 1L << 30,
+                _ => 1L << 10
+            };
+            if (!TryReadSize(SearchMinimumSize.Text, unit, minimum: true, out minimum) ||
+                !TryReadSize(SearchMaximumSize.Text, unit, minimum: false, out maximum))
+                return ShowSearchFilterError("Enter a file size from zero to the supported maximum, or leave it blank.", fromFilters);
+            if (minimum > maximum)
+                return ShowSearchFilterError("The minimum size must be at or below the maximum size.", fromFilters);
+        }
+
+        SearchFilterError.Visibility = Visibility.Collapsed;
+        if (fromFilters) SearchFiltersFlyout.Hide();
+        var options = new FolderSearchOptions(kind, SearchExtension.Text, SearchSubfolders.IsChecked == true,
+            from, through, minimum, maximum);
+        if (!options.HasItemFilter && string.IsNullOrWhiteSpace(SearchBox.Text) && ViewModel.IsSearchOpen)
+        {
+            ViewModel.ExitSearch();
+            FocusSearch();
+            return Task.CompletedTask;
+        }
+        return ViewModel.SearchAsync(SearchBox.Text, options);
     }
 
-    private async void ApplySearchFilters_Click(object sender, RoutedEventArgs args)
+    private Task ShowSearchFilterError(string message, bool fromFilters)
     {
-        SearchFiltersFlyout.Hide();
-        await RunSearchAsync();
+        SearchFilterError.Text = message;
+        SearchFilterError.Visibility = Visibility.Visible;
+        if (!fromFilters) SearchFiltersFlyout.ShowAt(SearchFiltersButton);
+        return Task.CompletedTask;
     }
+
+    private static bool TryReadSize(string text, long unit, bool minimum, out long? size)
+    {
+        size = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (!decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var amount) ||
+            amount < 0 || amount > long.MaxValue) return false;
+
+        decimal bytes = amount * unit;
+        if (bytes > long.MaxValue) return false;
+        size = (long)(minimum ? decimal.Ceiling(bytes) : decimal.Floor(bytes));
+        return true;
+    }
+
+    private async void ApplySearchFilters_Click(object sender, RoutedEventArgs args) =>
+        await RunSearchAsync(fromFilters: true);
+
+    private void ClearSearchDates_Click(object sender, RoutedEventArgs args) =>
+        SearchModifiedFrom.Date = SearchModifiedThrough.Date = null;
 
     private void SearchKind_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (SearchExtension is null || sender is not ComboBox kind) return;
-        SearchExtension.IsEnabled = kind.SelectedIndex != 2;
-        if (!SearchExtension.IsEnabled) SearchExtension.Text = "";
+        if (SearchSizeFields is null || sender is not ComboBox kind) return;
+        bool filesAllowed = kind.SelectedIndex != 2;
+        SearchExtension.IsEnabled = filesAllowed;
+        SearchMinimumSize.IsEnabled = SearchMaximumSize.IsEnabled = SearchSizeUnit.IsEnabled = filesAllowed;
+        if (filesAllowed) return;
+        SearchExtension.Text = "";
+        SearchMinimumSize.Text = SearchMaximumSize.Text = "";
     }
 
     private void SearchResults_SelectionChanged(object sender, SelectionChangedEventArgs args)
@@ -262,6 +324,46 @@ public sealed partial class BrowserPane
             if (searchView != ItemView.Content || ViewModel.SearchQuery != "NeStEd" ||
                 !ViewModel.SearchResults.Select(item => item.FullPath).ToHashSet().SetEquals([expected, added]))
                 throw new InvalidOperationException("Refresh did not rescan the folder using the current search and layout.");
+
+            var day = new DateTime(2024, 6, 3, 12, 0, 0, DateTimeKind.Local);
+            File.WriteAllBytes(expected, new byte[2048]);
+            File.SetLastWriteTime(expected, day);
+            File.SetLastWriteTime(added, day.AddDays(-1));
+            SearchFiltersFlyout.ShowAt(SearchFiltersButton);
+            await Task.Delay(100);
+            SearchModifiedFrom.Date = day;
+            SearchModifiedThrough.Date = day;
+            SearchMinimumSize.Text = "2";
+            SearchMaximumSize.Text = "2";
+            await RunSearchAsync(fromFilters: true);
+            if (SearchFilterError.Visibility == Visibility.Visible || ViewModel.SearchResults.Single().FullPath != expected)
+                throw new InvalidOperationException("Search did not apply the modified date and file size from the filter menu.");
+
+            var applied = ViewModel.SearchResults;
+            SearchMinimumSize.Text = "3";
+            await RunSearchAsync(fromFilters: true);
+            if (SearchFilterError.Visibility != Visibility.Visible || !ReferenceEquals(ViewModel.SearchResults, applied))
+                throw new InvalidOperationException("Invalid size bounds changed the applied search.");
+            SearchMinimumSize.Text = "2";
+            SearchModifiedFrom.Date = day.AddDays(1);
+            await RunSearchAsync(fromFilters: true);
+            if (SearchFilterError.Visibility != Visibility.Visible || !ReferenceEquals(ViewModel.SearchResults, applied))
+                throw new InvalidOperationException("Invalid date bounds changed the applied search.");
+
+            var secondMatch = Path.Combine(nested.FullName, "nested-same-day.txt");
+            File.WriteAllBytes(secondMatch, new byte[2048]);
+            File.SetLastWriteTime(secondMatch, day.Date.AddHours(23));
+            await ViewModel.RefreshAsync();
+            if (!ViewModel.SearchResults.Select(item => item.FullPath).ToHashSet().SetEquals([expected, secondMatch]))
+                throw new InvalidOperationException("Refresh used draft filters instead of the applied date and size bounds.");
+
+            SearchKind.SelectedIndex = 2;
+            if (SearchMinimumSize.IsEnabled || SearchMaximumSize.IsEnabled || SearchSizeUnit.IsEnabled ||
+                SearchMinimumSize.Text.Length != 0 || SearchMaximumSize.Text.Length != 0)
+                throw new InvalidOperationException("The Folders filter must disable and clear the file-size inputs.");
+            ClearSearchDates_Click(this, new RoutedEventArgs());
+            if (SearchModifiedFrom.Date.HasValue || SearchModifiedThrough.Date.HasValue)
+                throw new InvalidOperationException("Clear dates did not clear both calendar bounds.");
 
             var pending = ViewModel.SearchAsync("nested");
             if (ViewModel.IsSearchRunning)

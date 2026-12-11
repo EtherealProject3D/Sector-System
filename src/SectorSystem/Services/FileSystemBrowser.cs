@@ -85,12 +85,12 @@ public static class FileSystemBrowser
                         else skipped++;
                     }
 
-                    bool matchesFilter = filter.Matches(entry.Name, directory);
+                    bool matchesName = filter.MatchesName(entry.Name, directory);
                     bool capture = indexEntries is not null && indexEntries.Count <= FolderSearchIndex.EntryLimit;
-                    if (!matchesFilter && !capture) continue;
+                    if (!matchesName && !capture) continue;
                     var metadata = ReadSearchEntry(entry, attributes);
                     if (capture) indexEntries!.Add(metadata);
-                    if (matchesFilter) matches.Add(metadata.ToFileEntry());
+                    if (matchesName && filter.MatchesMetadata(metadata)) matches.Add(metadata.ToFileEntry());
                 }
             }
             catch (Exception ex) when (folder != scope.Folder && ex is (IOException or UnauthorizedAccessException))

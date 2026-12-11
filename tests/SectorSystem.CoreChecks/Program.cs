@@ -242,6 +242,79 @@ try
         finally { index.Clear(); }
     }
 
+    var metadataFolder = searchRoot.CreateSubdirectory("metadata");
+    var metadataNested = metadataFolder.CreateSubdirectory("nested");
+    var reportFolder = metadataFolder.CreateSubdirectory("report-folder");
+    var firstDate = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Local);
+    var lastDate = new DateTime(2024, 6, 3, 23, 59, 58, DateTimeKind.Local);
+    string CreateReport(DirectoryInfo parent, string name, int size, DateTime modified)
+    {
+        var path = Path.Combine(parent.FullName, name);
+        File.WriteAllBytes(path, new byte[size]);
+        File.SetLastWriteTime(path, modified);
+        return path;
+    }
+
+    var firstReport = CreateReport(metadataFolder, "report-first.txt", 1024, firstDate);
+    var lastReport = CreateReport(metadataNested, "report-last.txt", 2048, lastDate);
+    var tooSmall = CreateReport(metadataNested, "report-small.txt", 1023, firstDate);
+    var tooLarge = CreateReport(metadataNested, "report-large.txt", 2049, lastDate);
+    CreateReport(metadataFolder, "report-other.bin", 1024, firstDate);
+    CreateReport(metadataFolder, "report-old.txt", 1024, firstDate.AddSeconds(-2));
+    CreateReport(metadataFolder, "report-future.txt", 1024, lastDate.AddSeconds(2));
+    Directory.SetLastWriteTime(reportFolder.FullName, firstDate);
+
+    var metadataOptions = new FolderSearchOptions(Extension: "txt",
+        ModifiedFrom: DateOnly.FromDateTime(firstDate), ModifiedThrough: DateOnly.FromDateTime(lastDate),
+        MinimumBytes: 1024, MaximumBytes: 2048);
+    var directReports = await FileSystemBrowser.SearchAsync(metadataFolder.FullName, "report", false, false,
+        CancellationToken.None, metadataOptions);
+    Check(directReports.Entries.Select(entry => entry.FullPath).ToHashSet().SetEquals([firstReport, lastReport]),
+        "direct search combines inclusive modified dates and byte bounds with name, extension and subfolders");
+
+    var metadataIndex = new FolderSearchIndex();
+    try
+    {
+        var scope = new SearchScope(metadataFolder.FullName, false, false, true);
+        await metadataIndex.SearchAsync(scope, "report", new(), false, CancellationToken.None);
+        var indexedReports = await metadataIndex.SearchAsync(scope, "report", metadataOptions, false, CancellationToken.None);
+        bool fixedWindowsDrive = OperatingSystem.IsWindows() && new DriveInfo(Path.GetPathRoot(metadataFolder.FullName)!).DriveType == DriveType.Fixed;
+        Check((!fixedWindowsDrive || indexedReports.FromIndex) && indexedReports.Entries.SequenceEqual(directReports.Entries),
+            "a warm index and direct scan agree when metadata filters are applied");
+
+        var bounded = await metadataIndex.SearchAsync(scope, "", new FolderSearchOptions(MinimumBytes: 1024),
+            false, CancellationToken.None);
+        Check(bounded.Entries.All(entry => !entry.IsDirectory && entry.Bytes >= 1024) &&
+            bounded.Entries.Any(entry => entry.FullPath == tooLarge) &&
+            bounded.Entries.All(entry => entry.FullPath != tooSmall), "an open-ended minimum size filters files using exact bytes");
+
+        var recentFolders = await metadataIndex.SearchAsync(scope, "report",
+            new FolderSearchOptions(SearchItemKind.Folders, ModifiedFrom: DateOnly.FromDateTime(firstDate),
+                ModifiedThrough: DateOnly.FromDateTime(firstDate)), false, CancellationToken.None);
+        Check(recentFolders.Entries.Single().FullPath == reportFolder.FullName,
+            "date-only filtering includes folders and accepts an entire single calendar day");
+    }
+    finally { metadataIndex.Clear(); }
+
+    using (var metadataPane = new PaneViewModel())
+    {
+        await metadataPane.NavigateAsync(metadataFolder.FullName);
+        await metadataPane.SearchAsync("", new FolderSearchOptions(ModifiedThrough: DateOnly.FromDateTime(firstDate)));
+        Check(metadataPane.IsSearchOpen && metadataPane.SearchResults.Any(entry => entry.FullPath == reportFolder.FullName),
+            "a modified-date bound alone can start a search");
+        await metadataPane.SearchAsync("", new FolderSearchOptions(MaximumBytes: 1023));
+        Check(metadataPane.SearchResults.Select(entry => entry.FullPath).SequenceEqual([tooSmall]),
+            "a maximum file size alone can start a search");
+        await metadataPane.SearchAsync("report", metadataOptions);
+        await metadataPane.SearchAsync("report", metadataOptions);
+        var addedReport = CreateReport(metadataNested, "report-added.txt", 1500, lastDate);
+        var ignoredReport = CreateReport(metadataNested, "report-ignored.txt", 1500, firstDate.AddDays(-1));
+        await metadataPane.RefreshAsync();
+        Check(metadataPane.SearchResults.Select(entry => entry.FullPath).ToHashSet().SetEquals([firstReport, lastReport, addedReport]) &&
+            metadataPane.SearchResults.All(entry => entry.FullPath != ignoredReport),
+            "refresh rescans changed files with the current metadata bounds intact");
+    }
+
     var dashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None);
     Check(dashboard.All(e => e.IsDrive && e.Kind == "Drive"),
         "This PC shows drives only, without duplicate Known Folders or shortcuts");

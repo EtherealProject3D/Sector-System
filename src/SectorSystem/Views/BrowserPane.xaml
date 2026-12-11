@@ -166,16 +166,54 @@
       <Button x:Name="SearchFiltersButton" Grid.Column="2" Content="Filters" AutomationProperties.Name="Search filters">
         <Button.Flyout>
           <Flyout x:Name="SearchFiltersFlyout">
-            <StackPanel Spacing="8" MinWidth="208">
-              <ComboBox x:Name="SearchKind" Header="Item type" SelectedIndex="0" HorizontalAlignment="Stretch"
-                        SelectionChanged="SearchKind_SelectionChanged">
-                <ComboBoxItem Content="Files and folders"/>
-                <ComboBoxItem Content="Files"/>
-                <ComboBoxItem Content="Folders"/>
-              </ComboBox>
-              <TextBox x:Name="SearchExtension" Header="File extension" PlaceholderText="For example, txt or tar.gz"
-                       IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"/>
-              <CheckBox x:Name="SearchSubfolders" Content="Include subfolders" IsChecked="True"/>
+            <StackPanel Spacing="10" Width="340">
+              <ScrollViewer MaxHeight="370" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="8" Padding="0,0,12,0">
+                  <ComboBox x:Name="SearchKind" Header="Item type" SelectedIndex="0" HorizontalAlignment="Stretch"
+                            SelectionChanged="SearchKind_SelectionChanged">
+                    <ComboBoxItem Content="Files and folders"/>
+                    <ComboBoxItem Content="Files"/>
+                    <ComboBoxItem Content="Folders"/>
+                  </ComboBox>
+                  <TextBox x:Name="SearchExtension" Header="File extension" PlaceholderText="For example, txt or tar.gz"
+                           IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"/>
+                  <CheckBox x:Name="SearchSubfolders" Content="Include subfolders" IsChecked="True"/>
+                  <TextBlock Text="Date modified" FontWeight="SemiBold"/>
+                  <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <CalendarDatePicker x:Name="SearchModifiedFrom" Header="From" PlaceholderText="Any date"
+                                        HorizontalAlignment="Stretch" AutomationProperties.Name="Date modified from"/>
+                    <CalendarDatePicker x:Name="SearchModifiedThrough" Grid.Column="1" Header="Through" PlaceholderText="Any date"
+                                        HorizontalAlignment="Stretch" AutomationProperties.Name="Date modified through"/>
+                  </Grid>
+                  <Button Content="Clear dates" Click="ClearSearchDates_Click"/>
+                  <TextBlock Text="File size" FontWeight="SemiBold"/>
+                  <Grid x:Name="SearchSizeFields" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SearchMinimumSize" Header="Minimum" PlaceholderText="Any" MinWidth="0"
+                             InputScope="Number" AutomationProperties.Name="Minimum file size"/>
+                    <TextBox x:Name="SearchMaximumSize" Grid.Column="1" Header="Maximum" PlaceholderText="Any" MinWidth="0"
+                             InputScope="Number" AutomationProperties.Name="Maximum file size"/>
+                    <ComboBox x:Name="SearchSizeUnit" Grid.Column="2" Header="Unit" SelectedIndex="1"
+                              AutomationProperties.Name="File size unit">
+                      <ComboBoxItem Content="Bytes"/>
+                      <ComboBoxItem Content="KB"/>
+                      <ComboBoxItem Content="MB"/>
+                      <ComboBoxItem Content="GB"/>
+                    </ComboBox>
+                  </Grid>
+                </StackPanel>
+              </ScrollViewer>
+              <TextBlock x:Name="SearchFilterError" TextWrapping="Wrap" Visibility="Collapsed"
+                         Foreground="{ThemeResource SystemFillColorCriticalBrush}" AutomationProperties.LiveSetting="Polite"/>
               <Button Content="Apply filters" Click="ApplySearchFilters_Click"/>
             </StackPanel>
           </Flyout>
