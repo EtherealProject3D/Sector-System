@@ -9,7 +9,7 @@ Scope: Phase 4 Pass 4 implementation is consolidated in 0.6.3-dev.3 on the featu
 
 More offers session undo and redo for Sector copies, moves and recycled deletes. Settings provides command visibility and configurable browser shortcuts. View toggles optional Preview and Details panes for selected folder items and search results. The existing batch rename history remains available under its own commands. [Verification and acceptance](TESTING.md#pass-4-consolidated-development-build--063-dev3)
 
-Local Windows x64 build, startup, all 260 core checks, and the new rendered Pass 4 checks passed. The later UI polish smoke hit the existing intermittent right-pane focus assertion.
+The clean Windows x64 application commit b580c25 passed all 260 core checks, the full rendered desktop suite, and window persistence locally. The portable ZIP passed payload integrity and extracted startup at normal and 240-character paths. [Windows foundation run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48715606928) [Local verification](TESTING.md#pass-4-consolidated-development-build--063-dev3)
 
 ## Batch rename baseline — 0.6.3-dev.2
 

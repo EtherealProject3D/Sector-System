@@ -543,3 +543,5 @@ The feature branch consolidates the rest of Pass 4. TransferService records the 
 Settings > Command bar controls primary command visibility. Settings > Keyboard shortcuts controls browser bindings, including optional transfer history bindings. View toggles the side inspector's Preview and Details sections. Photos use the existing preview pipeline. Text uses a bounded read and the option skips unavailable items.
 
 Use the current application commit and the tests below for the eventual Pass 4 checkpoint review. The approved rollback tag is v0.6.2-dev.4. [Pass 4 verification](TESTING.md#pass-4-consolidated-development-build--063-dev3)
+
+Clean application commit b580c25 passed all 260 core checks and the full rendered Windows suite locally, including title bar, Settings and clean window-state persistence. The local portable ZIP opened from normal and 240-character extracted paths. [Windows foundation run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48715606928)
