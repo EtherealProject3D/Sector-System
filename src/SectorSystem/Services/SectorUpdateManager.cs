@@ -30,7 +30,8 @@ internal sealed class SectorUpdateManager
 
     public UpdateHistory? History => UpdateTransaction.LoadHistory(store, Installed, executable, build.Identity);
 
-    public Task<UpdateCheck> CheckAsync(CancellationToken token) => feed.CheckAsync(build.Version, Installed, token);
+    public Task<UpdateCheck> CheckAsync(CancellationToken token, bool includePrereleases = false) =>
+        feed.CheckAsync(build.Version, Installed, token, includePrereleases);
 
     public async Task<UpdatePlan> PrepareAsync(ReleaseAsset asset, CancellationToken cancellationToken)
     {

@@ -307,6 +307,8 @@ internal sealed class SettingsWindow : Window
             IsEnabled = false
         };
         var rollback = new Button { Content = "Roll back and restart", IsEnabled = manager.CanApply && manager.History is not null };
+        var testBuilds = new CheckBox { Content = "Include test prereleases" };
+        actions.Children.Add(testBuilds);
         actions.Children.Add(check);
         actions.Children.Add(install);
         actions.Children.Add(rollback);
@@ -315,9 +317,19 @@ internal sealed class SettingsWindow : Window
         ReleaseAsset? candidate = null;
         var token = updaterLifetime.Token;
         bool handedOff = false;
+        void ResetUpdateSelection()
+        {
+            candidate = null;
+            install.IsEnabled = false;
+            status.Text = testBuilds.IsChecked == true
+                ? $"{manager.Mode} · Stable and test releases from GitHub"
+                : $"{manager.Mode} · Stable releases from GitHub";
+        }
+        testBuilds.Checked += (_, _) => ResetUpdateSelection();
+        testBuilds.Unchecked += (_, _) => ResetUpdateSelection();
         async Task RunUpdateActionAsync(string pending, Func<Task> action)
         {
-            check.IsEnabled = install.IsEnabled = rollback.IsEnabled = false;
+            testBuilds.IsEnabled = check.IsEnabled = install.IsEnabled = rollback.IsEnabled = false;
             status.Text = pending;
             try { await action(); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or HttpRequestException or
@@ -330,7 +342,7 @@ internal sealed class SettingsWindow : Window
             {
                 if (!token.IsCancellationRequested && !handedOff)
                 {
-                    check.IsEnabled = true;
+                    testBuilds.IsEnabled = check.IsEnabled = true;
                     install.IsEnabled = manager.CanApply && candidate is not null;
                     rollback.IsEnabled = manager.CanApply && manager.History is not null;
                 }
@@ -340,7 +352,7 @@ internal sealed class SettingsWindow : Window
         check.Click += async (_, _) => await RunUpdateActionAsync("Checking GitHub for updates…", async () =>
         {
             candidate = null;
-            var result = await manager.CheckAsync(token);
+            var result = await manager.CheckAsync(token, testBuilds.IsChecked == true);
             candidate = result.Asset;
             if (!token.IsCancellationRequested)
                 status.Text = candidate is not null && !manager.CanApply

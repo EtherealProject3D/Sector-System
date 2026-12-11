@@ -24,8 +24,13 @@ internal sealed partial class UpdateFeed
 
     public UpdateFeed(HttpClient? client = null) => http = client ?? DefaultClient;
 
-    public async Task<UpdateCheck> CheckAsync(string current, bool installed, CancellationToken token)
+    public async Task<UpdateCheck> CheckAsync(string current, bool installed, CancellationToken token,
+        bool includePrereleases = false)
     {
+        if (!TryVersion(current, out var running))
+            throw new IOException("The running application version could not be compared.");
+        if (includePrereleases)
+            return await CheckPrereleasesAsync(running, installed, token);
         using var release = await ReadApiAsync(ReleaseApi + "/releases/latest", token);
         if (release is null) return new("GitHub has no published stable release.");
         var value = release.RootElement;
@@ -35,12 +40,38 @@ internal sealed partial class UpdateFeed
             value.TryGetProperty("draft", out var draft) && draft.GetBoolean() ||
             value.TryGetProperty("prerelease", out var prerelease) && prerelease.GetBoolean())
             return new("GitHub did not return a stable Sector System release.");
-        if (!TryVersion(current, out var running)) throw new IOException("The running application version could not be compared.");
         if (available.CompareTo(running) <= 0) return new($"No newer stable release. GitHub has {version}.");
         var asset = ReadAsset(value, version, tag, installed);
         return asset is null
             ? new($"Sector System {version} is published without a verified {(installed ? "installer" : "portable ZIP")}.")
             : new($"Sector System {version} is ready to download.", asset);
+    }
+
+    private async Task<UpdateCheck> CheckPrereleasesAsync((Version Number, int Channel, int Build) running,
+        bool installed, CancellationToken token)
+    {
+        using var releases = await ReadApiAsync(ReleaseApi + "/releases?per_page=30", token);
+        if (releases is null || releases.RootElement.ValueKind != JsonValueKind.Array)
+            return new("GitHub has no published test releases.");
+
+        ReleaseAsset? best = null;
+        var highest = running;
+        foreach (var release in releases.RootElement.EnumerateArray())
+        {
+            string tag = ReadString(release, "tag_name");
+            if (!tag.StartsWith('v') || !TryVersion(tag[1..], out var version) ||
+                version.CompareTo(highest) <= 0 ||
+                !release.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False ||
+                !release.TryGetProperty("prerelease", out var prerelease) ||
+                prerelease.ValueKind != (version.Channel == 3 ? JsonValueKind.False : JsonValueKind.True))
+                continue;
+            var asset = ReadAsset(release, tag[1..], tag, installed);
+            if (asset is null) continue;
+            best = asset;
+            highest = version;
+        }
+        return best is null ? new("No newer verified release for this package type.") :
+            new($"Sector System {best.Version} is ready to download.", best);
     }
 
     public async Task<ReleaseAsset?> FindVersionAsync(string version, bool installed, CancellationToken token)

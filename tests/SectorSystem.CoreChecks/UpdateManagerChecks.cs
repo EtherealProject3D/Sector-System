@@ -23,6 +23,11 @@ internal static class UpdateManagerChecks
         check(portable.Asset?.Url.AbsolutePath.EndsWith(".zip", StringComparison.Ordinal) == true &&
             installed.Asset?.Url.AbsolutePath.EndsWith(".msi", StringComparison.Ordinal) == true,
             "GitHub update check selects the correct verified format");
+        var tester = await feed.CheckAsync("0.6.5-dev.3", true, default, includePrereleases: true);
+        check(tester.Asset?.Version == "0.6.5-dev.10" && tester.Asset.Url.AbsolutePath.EndsWith(".msi", StringComparison.Ordinal),
+            "opt-in test channel selects the newest eligible verified prerelease");
+        check((await feed.CheckAsync("0.6.5-dev.3", true, default)).Asset is null,
+            "normal checks ignore test prereleases");
         check((await feed.CheckAsync("0.6.5-dev.1", false, default)).Asset is null,
             "GitHub update check does not downgrade a newer build");
         check(await feed.ResolveCommitAsync(portable.Asset!, default) == new string('9', 40),
@@ -129,6 +134,32 @@ internal static class UpdateManagerChecks
             var uri = request.RequestUri!;
             if (uri.Host == "api.github.com")
             {
+                if (uri.AbsolutePath.EndsWith("/releases", StringComparison.Ordinal))
+                {
+                    object TestRelease(string version, bool draft, bool verified)
+                    {
+                        string tag = "v" + version;
+                        string name = $"SectorSystem-{tag}-win-x64.msi";
+                        return new
+                        {
+                            tag_name = tag, draft, prerelease = true,
+                            assets = new[] { new
+                            {
+                                name, state = "uploaded", size = Payload.Length,
+                                digest = verified ? "sha256:" + Digest : "",
+                                browser_download_url = $"https://github.com/EtherealProject3D/Sector-System/releases/download/{tag}/{name}"
+                            } }
+                        };
+                    }
+                    string list = JsonSerializer.Serialize(new[]
+                    {
+                        TestRelease("0.6.5-dev.11", true, true),
+                        TestRelease("0.6.5-dev.9", false, true),
+                        TestRelease("0.6.5-dev.12", false, false),
+                        TestRelease("0.6.5-dev.10", false, true)
+                    });
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(list) });
+                }
                 string body = uri.AbsolutePath.Contains("/commits/", StringComparison.Ordinal) ?
                     JsonSerializer.Serialize(new { sha = new string('9', 40) }) :
                     JsonSerializer.Serialize(new
