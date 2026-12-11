@@ -573,3 +573,7 @@ GitHub prereleases v0.6.4-dev.3 and v0.6.4-dev.4 contain verified MSI and ZIP pa
 PR #7 merged v0.6.4-dev.5 at 79fea09 into dev at 27d2d0a. The merge tree matched the Windows-tested feature branch and includes second-computer acceptance notes. The new active branch is feature/pass-6-windows-integration. Main remains at v0.5.8 and signing remains deferred. [Integration PR](https://github.com/EtherealProject3D/Sector-System/pull/7)
 
 Pass 6 is scoped for 0.6.5. Investigate supported Windows file-manager integration, reversal to File Explorer, and modern and full context menu compatibility. The kickoff retains 0.6.4-dev.5 as its application baseline. [Pass 6 scope](ROADMAP.md#phase-4-pass-6--windows-integration)
+
+## 0.6.5-dev.1 — File-manager default feasibility
+
+The documented Windows defaults platform offers file and link associations. A system-wide file-manager selection and restore interface was outside the documented API surface reviewed for SD-010 and SD-011. The investigation used read-only Windows Shell metadata. Keep any future integration explicitly opt-in and scoped to Sector-owned entry points. An explicit Explorer handoff is supported by the Shell. [Decision and sources](DECISIONS.md#2026-12-11--windows-file-manager-defaults)

@@ -163,7 +163,7 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 | SD-011 | Verify a supported way to restore File Explorer for any supported opt-in integration |
 | SD-012 | Verify native modern and full context menu compatibility |
 
-Start by identifying supported Windows Shell APIs and the limits of the existing IContextMenu integration. Document the behavior on Windows 11 and the restoration path before enabling any optional system integration.
+0.6.5-dev.1 records the SD-010 and SD-011 feasibility result. The documented Windows default-app platform covers file and link types. Its supported interfaces offer no system-wide file-manager selection or restore operation. A future explicit Open in Sector action would be opt-in. Windows provides an explicit way to open File Explorer for a folder or selection. SD-012 remains a separate investigation of the existing IContextMenu integration. [Decision and sources](DECISIONS.md#2026-12-11--windows-file-manager-defaults)
 
 ## Windows release signing
 

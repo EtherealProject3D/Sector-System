@@ -4,6 +4,10 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.5-dev.1 — Windows file-manager integration research
+
+- Document the current Windows default-app support boundary for SD-010 and SD-011 and the opt-in Shell entry points available for future work.
+
 ## 0.6.4-dev.5 — Update download progress
 
 - About Sector shows download bytes and percentage for the update and any recovery MSI it needs to fetch. A separate verification state follows the transfer.

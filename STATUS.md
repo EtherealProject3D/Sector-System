@@ -7,7 +7,7 @@ Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. 
 
 ## Windows integration — Pass 6 kickoff
 
-PR #7 integrated v0.6.4-dev.5 into dev. Pass 6 starts with research into supported Windows Shell behavior for optional file-manager integration, restoration of Explorer, and native context menus. The branch starts with the 0.6.4-dev.5 application baseline. [Pass 5 integration](https://github.com/EtherealProject3D/Sector-System/pull/7) [Pass 6 roadmap](ROADMAP.md#phase-4-pass-6--windows-integration)
+PR #7 integrated v0.6.4-dev.5 into dev. Pass 6 starts with research into supported Windows Shell behavior for optional file-manager integration, restoration of Explorer, and native context menus. The 0.6.5-dev.1 baseline records the default-manager feasibility result. Windows offers explicit folder actions, and the documented defaults platform covers file and link types. Sector and installer behavior are unchanged apart from version metadata. [Pass 5 integration](https://github.com/EtherealProject3D/Sector-System/pull/7) [Pass 6 roadmap](ROADMAP.md#phase-4-pass-6--windows-integration)
 
 ## Update download progress — 0.6.4-dev.5
 
