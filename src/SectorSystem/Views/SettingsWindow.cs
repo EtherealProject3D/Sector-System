@@ -391,16 +391,7 @@ internal sealed class SettingsWindow : Window
             Restart(await manager.PrepareAsync(asset, token, progress =>
             {
                 if (token.IsCancellationRequested) return;
-                string package = progress.Version == asset.Version
-                    ? $"update {progress.Version}"
-                    : $"recovery installer {progress.Version}";
-                string phase = progress.Verifying ? $"Verifying {package}…" : $"Downloading {package}…";
-                if (status.Text != phase) status.Text = phase;
-                progressBar.Value = 100d * progress.Received / progress.Total;
-                progressBar.IsIndeterminate = progress.Verifying;
-                downloadSize.Visibility = progress.Verifying ? Visibility.Collapsed : Visibility.Visible;
-                const double bytesPerMiB = 1024 * 1024;
-                downloadSize.Text = $"{progress.Received / bytesPerMiB:N1} of {progress.Total / bytesPerMiB:N1} MiB ({progressBar.Value:F0}%)";
+                RenderUpdateDownloadProgress(asset.Version, progress, status, progressBar, downloadSize);
             }));
         });
         rollback.Click += async (_, _) => await RunUpdateActionAsync("Verifying the previous build…", async () =>
@@ -410,20 +401,72 @@ internal sealed class SettingsWindow : Window
         return panel;
     }
 
+    private static void RenderUpdateDownloadProgress(string targetVersion, UpdateDownloadProgress progress,
+        TextBlock status, ProgressBar bar, TextBlock size)
+    {
+        string package = progress.Version == targetVersion
+            ? $"update {progress.Version}"
+            : $"recovery installer {progress.Version}";
+        string phase = progress.Verifying ? $"Verifying {package}…" : $"Downloading {package}…";
+        if (status.Text != phase) status.Text = phase;
+        bar.Value = 100d * progress.Received / progress.Total;
+        bar.IsIndeterminate = progress.Verifying;
+        size.Visibility = progress.Verifying ? Visibility.Collapsed : Visibility.Visible;
+        const double bytesPerMiB = 1024 * 1024;
+        size.Text = $"{progress.Received / bytesPerMiB:N1} of {progress.Total / bytesPerMiB:N1} MiB ({bar.Value:F0}%)";
+    }
+
     internal bool VerifyAboutVersion()
     {
         var build = BuildInformation.Current;
         return page.Content is ScrollViewer { Content: StackPanel body } &&
             body.Children.OfType<TextBlock>().Select(text => text.Text).SequenceEqual([build.Tagline, .. build.Details]) &&
             body.Children.OfType<Button>().Any(button => Equals(button.Content, "Copy build information")) &&
-            body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<ProgressBar>())
-                .Any(bar => bar.Visibility == Visibility.Collapsed && bar.Maximum == 100 &&
-                    Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(bar) == "Update download progress") &&
+            body.Children.OfType<StackPanel>().Any(VerifyUpdateProgress) &&
             body.Children.OfType<StackPanel>().SelectMany(panel => panel.Children.OfType<StackPanel>())
                 .SelectMany(actions => actions.Children.OfType<Button>())
                 .Any(button => Equals(button.Content, "Check for updates")) &&
             build.Architecture.Equals(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
                 StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool VerifyUpdateProgress(StackPanel panel)
+    {
+        if (panel.Children is not [TextBlock, TextBlock status, ProgressBar bar, TextBlock size, StackPanel] ||
+            bar.Visibility != Visibility.Collapsed || bar.Maximum != 100 ||
+            Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(bar) != "Update download progress")
+            return false;
+
+        string previousStatus = status.Text;
+        string previousSize = size.Text;
+        const long mebibyte = 1024 * 1024;
+        try
+        {
+            bar.Visibility = Visibility.Visible;
+            RenderUpdateDownloadProgress("target", new("previous", 42 * mebibyte, 100 * mebibyte), status, bar, size);
+            if (bar.IsIndeterminate || bar.Value != 42 || size.Visibility != Visibility.Visible ||
+                !size.Text.EndsWith("(42%)", StringComparison.Ordinal) || !status.Text.StartsWith("Downloading recovery installer", StringComparison.Ordinal))
+                throw new InvalidOperationException("The Update Manager did not show determinate recovery download progress.");
+
+            RenderUpdateDownloadProgress("target", new("target", 0, 100 * mebibyte), status, bar, size);
+            if (bar.IsIndeterminate || bar.Value != 0 || size.Visibility != Visibility.Visible ||
+                !status.Text.StartsWith("Downloading update", StringComparison.Ordinal))
+                throw new InvalidOperationException("The Update Manager did not reset progress for the update package.");
+
+            RenderUpdateDownloadProgress("target", new("target", 100 * mebibyte, 100 * mebibyte, Verifying: true), status, bar, size);
+            if (!bar.IsIndeterminate || size.Visibility != Visibility.Collapsed ||
+                !status.Text.StartsWith("Verifying update", StringComparison.Ordinal))
+                throw new InvalidOperationException("The Update Manager did not show the verification state.");
+            return true;
+        }
+        finally
+        {
+            bar.Visibility = size.Visibility = Visibility.Collapsed;
+            bar.IsIndeterminate = false;
+            bar.Value = 0;
+            status.Text = previousStatus;
+            size.Text = previousSize;
+        }
     }
 
     private UIElement GeneralPage()
