@@ -1,7 +1,14 @@
 using System.Collections.Specialized;
+using System.Diagnostics;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+if (args is ["--measure-search"])
+{
+    await MeasureSearchAsync();
+    return;
+}
+
 var root = Path.Combine(Path.GetTempPath(), "SectorSystem-check-" + Guid.NewGuid());
 Directory.CreateDirectory(Path.Combine(root, "one"));
 Directory.CreateDirectory(Path.Combine(root, "two"));
@@ -144,9 +151,12 @@ try
         await searchPane.SearchAsync("needle", new(SearchItemKind.Files, " .TXT "));
         Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([nestedMatch]),
             "search filters by file type and case-insensitive extension");
+        var newMatch = Path.Combine(matchingFolder.FullName, "New-needle.txt");
+        File.WriteAllText(newMatch, "new");
         await searchPane.RefreshAsync();
-        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([nestedMatch]),
-            "refresh reapplies the active search filters rather than resetting them");
+        Check(searchPane.SearchResults.Select(item => item.FullPath).ToHashSet().SetEquals([nestedMatch, newMatch]),
+            "refresh rescans the folder and reapplies active search filters");
+        File.Delete(newMatch);
         await searchPane.SearchAsync("needle", new(SearchItemKind.Folders));
         Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([matchingFolder.FullName]),
             "folders-only search can still find descendant folders");
@@ -190,6 +200,46 @@ try
         try { await FileSystemBrowser.SearchAsync(searchRoot.FullName, "needle", false, false, stopped.Token); }
         catch (OperationCanceledException) { canceled = true; }
         Check(canceled, "recursive search honors cancellation");
+    }
+
+    if (OperatingSystem.IsWindows() && new DriveInfo(Path.GetPathRoot(searchRoot.FullName)!).DriveType == DriveType.Fixed)
+    {
+        var index = new FolderSearchIndex();
+        var options = new FolderSearchOptions(SearchItemKind.Files, "txt");
+        var scope = new SearchScope(searchRoot.FullName, false, false, true);
+        try
+        {
+            var cold = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+            var warm = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+            Check(!cold.FromIndex && warm.FromIndex && warm.Entries.SequenceEqual(cold.Entries),
+                "repeat queries reuse a complete index and return the same metadata");
+            var filter = await index.SearchAsync(scope, "unrelated", options with { Extension = "TXT" }, false, CancellationToken.None);
+            Check(filter.FromIndex && filter.Entries.Single().Name == "unrelated.txt",
+                "changing the substring or extension can reuse the index");
+
+            var renamed = Path.Combine(matchingFolder.FullName, "Renamed-needle.txt");
+            File.Move(nestedMatch, renamed);
+            FolderSearchResult changed = warm;
+            var deadline = Stopwatch.StartNew();
+            while (deadline.Elapsed < TimeSpan.FromSeconds(3))
+            {
+                changed = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+                if (changed.Entries.Any(item => item.FullPath == renamed)) break;
+                await Task.Delay(30);
+            }
+            Check(changed.Entries.Select(item => item.FullPath).SequenceEqual([renamed]),
+                "a nested rename invalidates the index and replaces the old result");
+
+            var currentFolder = await index.SearchAsync(scope with { IncludeSubfolders = false }, "needle.txt", options, false, CancellationToken.None);
+            Check(!currentFolder.FromIndex && currentFolder.Entries.Count == 0,
+                "an index cannot leak results across search scope changes");
+
+            index.Clear();
+            var rebuiltSearch = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+            Check(!rebuiltSearch.FromIndex && rebuiltSearch.Entries.Single().FullPath == renamed,
+                "a cleared search index is rebuilt on the next search");
+        }
+        finally { index.Clear(); }
     }
 
     var dashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None);
@@ -877,4 +927,51 @@ void Check(bool condition, string name)
     if (!condition) throw new InvalidOperationException("FAIL: " + name);
     checks++;
     Console.WriteLine("PASS: " + name);
+}
+
+static async Task MeasureSearchAsync()
+{
+    const int folders = 120;
+    const int filesPerFolder = 100;
+    var fixture = Directory.CreateTempSubdirectory("SectorSystem-SearchMeasure-");
+    var index = new FolderSearchIndex();
+    try
+    {
+        for (int folder = 0; folder < folders; folder++)
+        {
+            var directory = fixture.CreateSubdirectory($"folder-{folder:D3}");
+            for (int file = 0; file < filesPerFolder; file++)
+                File.WriteAllText(Path.Combine(directory.FullName, $"sector-document-{file:D3}.txt"), "");
+        }
+
+        var options = new FolderSearchOptions(SearchItemKind.Files, "txt");
+        var scope = new SearchScope(fixture.FullName, false, false, true);
+        await FileSystemBrowser.SearchAsync(scope.Folder, "document-000", false, false, CancellationToken.None, options);
+
+        var time = Stopwatch.StartNew();
+        await index.SearchAsync(scope, "document-000", options, false, CancellationToken.None);
+        Console.WriteLine($"Cold index build ({folders * filesPerFolder:N0} files): {time.Elapsed.TotalMilliseconds:F2} ms");
+
+        var scans = new List<double>();
+        var indexed = new List<double>();
+        for (int file = 1; file <= 9; file++)
+        {
+            var query = $"document-{file:D3}";
+            time.Restart();
+            var direct = await FileSystemBrowser.SearchAsync(scope.Folder, query, false, false, CancellationToken.None, options);
+            scans.Add(time.Elapsed.TotalMilliseconds);
+
+            time.Restart();
+            var reused = await index.SearchAsync(scope, query, options, false, CancellationToken.None);
+            indexed.Add(time.Elapsed.TotalMilliseconds);
+            if (!reused.FromIndex || direct.Entries.Count != folders || !direct.Entries.SequenceEqual(reused.Entries))
+                throw new InvalidOperationException("The indexed query did not reproduce the direct scan results.");
+        }
+        Console.WriteLine($"Median of nine queries: direct scan {scans.Order().ElementAt(4):F2} ms, index {indexed.Order().ElementAt(4):F2} ms");
+    }
+    finally
+    {
+        index.Clear();
+        fixture.Delete(recursive: true);
+    }
 }

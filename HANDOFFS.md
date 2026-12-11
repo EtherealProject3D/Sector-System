@@ -507,3 +507,7 @@ Continue on `feature/fm-000-foundation` at 0.6.2-dev.1. This slice adds type, ex
 The clean application commit 240c032 passed both Windows CI workflows. The full desktop smoke and exact 240-character ZIP startup passed. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
 
 The user confirmed issue #3 in 0.6.1-dev.7, and the fix is queued for the next main release. The earlier candidate's second-computer and ultrawide acceptance remains deferred in TESTING.md. The public baseline is v0.5.8.
+
+## 2026-12-10 — Indexed filename search
+
+0.6.2-dev.3 completes the first indexed-search pass on the feature branch. Repeated searches in the same local scope can reuse a temporary in-memory index. F5 forces a scan using the current criteria and layout. See TESTING.md for the 12,000-file benchmark and Windows validation. Broader filters remain on the roadmap.

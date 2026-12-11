@@ -813,3 +813,15 @@ The rendered smoke switches between all eight layouts, checks that the result an
 Local Windows x64 verification ran scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on 0.6.2-dev.2 from the 07c9472 working tree. All 213 core checks, native startup, hidden-item appearance, and the independent SearchViews check passed. The full preview suite passed in an earlier run of the same application changes. The existing intermittent right-pane focus assertion interrupted the later run after the search checks passed.
 
 GitHub CI passed the clean x64 build at commit 240c032, all 213 core checks, normal startup, the full rendered smoke including SearchViews and pane focus, and window persistence. The portable ZIP job validated the package and launched the extracted build at both normal and 240-character paths. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
+
+## Indexed filename search — 0.6.2-dev.3
+
+Search a local folder with subfolders twice using different name queries and the same visibility and scope. Rename a nested match and run the search again. F5 should rediscover filesystem changes immediately while retaining the query, filters, and view. The core checks compare indexed results with scan results, check a nested rename and a scope change, and verify that exiting the search resets the index. The rendered test adds a file and confirms refresh finds it in the current layout.
+
+Run the local performance fixture with the following command.
+
+    dotnet run --project tests/SectorSystem.CoreChecks -- --measure-search
+
+On the Windows x64 workstation, a temporary fixture with 12,000 files in 120 folders built its index in 22.10 ms after one warmup filesystem scan. Nine queries each returned the same 120 matches. Median query time was 6.84 ms for the direct scan and 0.72 ms when reusing the index. These timings cover discovery and result metadata with a warmed Windows disk cache.
+
+Local Windows x64 verification used scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on version 0.6.2-dev.3 from the c665f35 working tree. The build passed 218 core checks, native startup, the full rendered suite including SearchViews, and normal close with window persistence.

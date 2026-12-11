@@ -1,11 +1,18 @@
 using SectorSystem.Models;
 namespace SectorSystem.Services;
 
-public sealed record FolderSearchResult(IReadOnlyList<FileEntry> Entries, int SkippedFolders);
+public sealed record FolderSearchResult(IReadOnlyList<FileEntry> Entries, int SkippedFolders)
+{
+    internal bool FromIndex { get; init; }
+    internal bool TraversalComplete { get; init; } = true;
+}
 
 public static class FileSystemBrowser
 {
     public const string ThisPc = "This PC";
+
+    internal const FileAttributes SkipSearchTraversal = FileAttributes.ReparsePoint | FileAttributes.Offline
+        | (FileAttributes)0x40000 | (FileAttributes)0x400000; // Recall on open or data access.
 
     public static bool IsVisible(FileAttributes attributes, bool showHidden, bool showProtected) =>
         (attributes & FileAttributes.System) != 0 ? showProtected :
@@ -45,18 +52,22 @@ public static class FileSystemBrowser
 
     public static Task<FolderSearchResult> SearchAsync(
         string location, string query, bool showHidden, bool showProtected, CancellationToken token,
-        FolderSearchOptions? options = null) => Task.Run(() =>
+        FolderSearchOptions? options = null)
     {
-        const FileAttributes skipTraversal = FileAttributes.ReparsePoint | FileAttributes.Offline
-            | (FileAttributes)0x40000 | (FileAttributes)0x400000; // Recall on open or data access.
-        var enumeration = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false };
         options ??= new();
-        string extension = options.NormalizedExtension;
-        string suffix = extension.Length == 0 ? "" : "." + extension;
+        var scope = new SearchScope(location, showHidden, showProtected, options.IncludeSubfolders);
+        return Task.Run(() => ScanSearch(scope, new SearchFilter(query, options), token), token);
+    }
+
+    internal static FolderSearchResult ScanSearch(SearchScope scope, SearchFilter filter, CancellationToken token,
+        List<SearchEntry>? indexEntries = null)
+    {
+        var enumeration = new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = false };
         var matches = new List<FileEntry>();
         var pending = new Stack<string>();
-        pending.Push(location);
+        pending.Push(scope.Folder);
         int skipped = 0;
+        bool traversalComplete = true;
         while (pending.TryPop(out var folder))
         {
             token.ThrowIfCancellationRequested();
@@ -66,34 +77,37 @@ public static class FileSystemBrowser
                 {
                     token.ThrowIfCancellationRequested();
                     var attributes = entry.Attributes;
-                    if (!IsVisible(attributes, showHidden, showProtected)) continue;
-                    bool directory = entry is DirectoryInfo;
-                    if (directory && options.IncludeSubfolders)
+                    if (!IsVisible(attributes, scope.ShowHidden, scope.ShowProtected)) continue;
+                    bool directory = (attributes & FileAttributes.Directory) != 0;
+                    if (directory && scope.IncludeSubfolders)
                     {
-                        if ((attributes & skipTraversal) == 0) pending.Push(entry.FullName);
+                        if ((attributes & SkipSearchTraversal) == 0) pending.Push(entry.FullName);
                         else skipped++;
                     }
-                    if ((options.Kind == SearchItemKind.Files && directory) ||
-                        (options.Kind == SearchItemKind.Folders && !directory) ||
-                        (suffix.Length > 0 && (directory || !entry.Name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))))
-                        continue;
 
-                    if (query.Length == 0 || entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-                        matches.Add(ReadEntry(entry, attributes));
+                    bool matchesFilter = filter.Matches(entry.Name, directory);
+                    bool capture = indexEntries is not null && indexEntries.Count <= FolderSearchIndex.EntryLimit;
+                    if (!matchesFilter && !capture) continue;
+                    var metadata = ReadSearchEntry(entry, attributes);
+                    if (capture) indexEntries!.Add(metadata);
+                    if (matchesFilter) matches.Add(metadata.ToFileEntry());
                 }
             }
-            catch (Exception ex) when (folder != location && ex is (IOException or UnauthorizedAccessException))
+            catch (Exception ex) when (folder != scope.Folder && ex is (IOException or UnauthorizedAccessException))
             {
                 skipped++;
+                traversalComplete = false;
             }
         }
         token.ThrowIfCancellationRequested();
-        return new FolderSearchResult(matches, skipped);
-    }, token);
+        return new FolderSearchResult(matches, skipped) { TraversalComplete = traversalComplete };
+    }
 
-    private static FileEntry ReadEntry(FileSystemInfo entry, FileAttributes attributes)
+    private static FileEntry ReadEntry(FileSystemInfo entry, FileAttributes attributes) =>
+        ReadSearchEntry(entry, attributes).ToFileEntry();
+
+    private static SearchEntry ReadSearchEntry(FileSystemInfo entry, FileAttributes attributes)
     {
-        bool directory = (attributes & FileAttributes.Directory) != 0;
         long? size = null;
         DateTime? modified = null;
         try
@@ -102,9 +116,7 @@ public static class FileSystemBrowser
             if (entry is FileInfo file) size = file.Length;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        return new(entry.Name, entry.FullName, directory,
-            ShellIconPixels.DescribeType(entry.FullName, directory), Bytes: size, Modified: modified)
-            { Attributes = attributes };
+        return new(entry.Name, entry.FullName, attributes, size, modified);
     }
 
     private static IReadOnlyList<FileEntry> ReadThisPc(CancellationToken token)

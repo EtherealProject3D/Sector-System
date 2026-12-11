@@ -123,7 +123,7 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
     }
     public Task ForwardAsync() => CanGoForward ? NavigateCoreAsync(history[historyIndex + 1], historyIndex + 1, false) : Task.CompletedTask;
     public Task RefreshAsync() => !CanRefresh ? Task.CompletedTask :
-        IsSearchOpen ? SearchAsync(SearchQuery, activeSearchOptions) : NavigateCoreAsync(Location, null, true);
+        IsSearchOpen ? SearchAsync(SearchQuery, activeSearchOptions, refresh: true) : NavigateCoreAsync(Location, null, true);
     public Task UpAsync() => CanGoUp ? NavigateAsync(Directory.GetParent(Location)!.FullName) : Task.CompletedTask;
 
     private async Task NavigateCoreAsync(string path, int? targetIndex, bool refresh)

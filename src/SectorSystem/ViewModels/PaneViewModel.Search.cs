@@ -5,6 +5,7 @@ namespace SectorSystem.ViewModels;
 
 public sealed partial class PaneViewModel
 {
+    private readonly FolderSearchIndex searchIndex = new();
     private CancellationTokenSource? pendingSearch;
     private bool isSearchOpen;
     private bool isSearchRunning;
@@ -33,7 +34,10 @@ public sealed partial class PaneViewModel
     public string SearchStatus { get => searchStatus; private set => Set(ref searchStatus, value); }
     public IReadOnlyList<FileEntry> SearchResults { get => searchResults; private set => Set(ref searchResults, value); }
 
-    public async Task SearchAsync(string query, FolderSearchOptions? options = null)
+    public Task SearchAsync(string query, FolderSearchOptions? options = null) =>
+        SearchAsync(query, options, refresh: false);
+
+    private async Task SearchAsync(string query, FolderSearchOptions? options, bool refresh)
     {
         query = query.Trim();
         options ??= new();
@@ -51,7 +55,8 @@ public sealed partial class PaneViewModel
         IsSearchRunning = true;
         try
         {
-            var found = await FileSystemBrowser.SearchAsync(folder, query, showHiddenItems, showProtectedSystemItems, cancellation.Token, options);
+            var scope = new SearchScope(folder, showHiddenItems, showProtectedSystemItems, options.IncludeSubfolders);
+            var found = await searchIndex.SearchAsync(scope, query, options, refresh, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(pendingSearch, cancellation)) return;
             SearchResults = found.Entries;
@@ -92,6 +97,7 @@ public sealed partial class PaneViewModel
     {
         if (!IsSearchOpen) return;
         CancelSearch();
+        searchIndex.Clear();
         SearchQuery = "";
         activeSearchOptions = new();
         SearchResults = [];

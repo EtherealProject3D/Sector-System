@@ -256,6 +256,13 @@ public sealed partial class BrowserPane
                     throw new InvalidOperationException("Search Details did not display the Location column and the containing folder.");
             }
 
+            var added = Path.Combine(nested.FullName, "nested-added.txt");
+            File.WriteAllText(added, "");
+            await ViewModel.RefreshAsync();
+            if (searchView != ItemView.Content || ViewModel.SearchQuery != "NeStEd" ||
+                !ViewModel.SearchResults.Select(item => item.FullPath).ToHashSet().SetEquals([expected, added]))
+                throw new InvalidOperationException("Refresh did not rescan the folder using the current search and layout.");
+
             var pending = ViewModel.SearchAsync("nested");
             if (ViewModel.IsSearchRunning)
             {

@@ -4,6 +4,11 @@
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
 
+## 0.6.2-dev.3 — Indexed filename search
+
+- Reuse a temporary in-memory filename index for repeated searches of the same local folder and scope.
+- Rebuild after watched file changes or when the user presses F5. Preserve the same filters and search layouts.
+
 ## 0.6.2-dev.2 — Search result views
 
 - Choose from all eight folder layouts using the View menu in search. Changing the layout keeps the search and selected result in place.

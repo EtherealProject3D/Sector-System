@@ -3,11 +3,11 @@
 Updated: 2026-12-10 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/fm-000-foundation. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 3 starts on the feature branch as 0.6.2-dev.2 with search filters, background result location, and a Search View menu. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 3 continues on the feature branch as 0.6.2-dev.3 with indexed filename search, filters, background result location, and a Search View menu. The second-computer and 150% ultrawide checks for 0.6.1-dev.7 remain deferred until the hardware is available. The public baseline is v0.5.8. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
-## Search 2.0 — 0.6.2-dev.2
+## Search 2.0 — 0.6.2-dev.3
 
-Search supports file type, extension, and folder scope. The result location action opens the containing folder in a background tab and selects the result. Search offers all eight layouts independently of the folder view, with a Location column in Details. Indexed search and broader filters remain planned.
+Search supports file type, extension, and folder scope. The result location action opens the containing folder in a background tab and selects the result. Search offers all eight layouts independently of the folder view, with a Location column in Details. Repeat queries within one local folder and scope can reuse a temporary index. F5 rescans with the same query and filters. Broader filters remain planned. The local Windows x64 pass cleared all 218 core checks and the full rendered suite.
 
 Both Windows CI workflows passed for the 0.6.2-dev.2 application commit 240c032, including the full rendered suite and portable ZIP startup. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
 
