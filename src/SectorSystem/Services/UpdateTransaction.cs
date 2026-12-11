@@ -116,11 +116,14 @@ internal static class UpdateTransaction
         if (build.Package is not { } package || build.PackageSha256 is not { } hash || !Matches(package, hash))
             throw new IOException($"The verified installer for {build.Version} is missing or has changed.");
         var info = ReadPackage(package);
-        if (!string.Equals(info.Family, productFamily, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(info.Code, build.ProductCode, StringComparison.OrdinalIgnoreCase) ||
+        if (!SameInstallerCode(info.Family, productFamily) ||
+            !SameInstallerCode(info.Code, build.ProductCode) ||
             info.Comment != $"Sector System {build.Version}")
             throw new IOException("The installer registration does not match this update.");
     }
+
+    private static bool SameInstallerCode(string first, string? second) =>
+        Guid.TryParse(first, out var actual) && Guid.TryParse(second, out var expected) && actual == expected;
 
     public static void Run(UpdatePlan plan, string productFamily = ProductFamily, string? installedExecutable = null)
     {
