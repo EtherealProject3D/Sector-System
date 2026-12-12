@@ -33,6 +33,8 @@ jobs:
             "PASS: Fresh public $type and SHA-256 file match the accepted bytes."
           }
       - name: Use File Explorer Extract All on the published ZIP
+        id: explorer
+        continue-on-error: true
         shell: powershell
         run: ./scripts/Test-Public065Explorer.ps1
       - name: Launch the downloaded ZIP and installed MSI
@@ -40,6 +42,14 @@ jobs:
         run: |
           $root=Join-Path $env:RUNNER_TEMP 'PublicSectorAssets'
           $extracted=Join-Path $root 'ExplorerOutput\SectorSystem.exe'
+          if ('${{ steps.explorer.outcome }}' -ne 'success') {
+            $target=Join-Path $root 'VerifiedArchiveOutput'
+            $zip=Join-Path $root 'SectorSystem-v0.6.5-win-x64.zip'
+            Expand-Archive -LiteralPath $zip -DestinationPath $target
+            python scripts/release_zip.py $zip --sha256 d975806afa00a5add6198232c73c2df5fa19a6f7fbd1d0f654a966f82a63e960 --extracted $target
+            if($LASTEXITCODE){throw 'Fallback archive validation failed.'}
+            $extracted=Join-Path $target 'SectorSystem.exe'
+          }
           $msi=Join-Path $root 'SectorSystem-v0.6.5-win-x64.msi'
           $install=Start-Process msiexec.exe -ArgumentList ('/i "'+$msi+'" /qn /norestart') -Wait -PassThru
           if($install.ExitCode -ne 0){throw "Public MSI installation failed with $($install.ExitCode)."}

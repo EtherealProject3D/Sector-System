@@ -32,11 +32,15 @@ $wizard=Wait-For 'actual Explorer Extract All window' {
 }
 $type=[Windows.Automation.AutomationElement]::ControlTypeProperty
 $name=[Windows.Automation.AutomationElement]::NameProperty
-$edit=$wizard.FindFirst($desc,[Windows.Automation.PropertyCondition]::new($type,[Windows.Automation.ControlType]::Edit))
+$editCondition=[Windows.Automation.PropertyCondition]::new($type,[Windows.Automation.ControlType]::Edit)
+$edit=Wait-For 'the destination box inside Explorer' {
+    $wizard.FindFirst($desc,$editCondition)
+} 12
 $value=$edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
 $value.SetValue($dest)
 if($value.Current.Value -cne $dest){throw 'Could not set the Explorer destination.'}
-$button=$wizard.FindFirst($desc,[Windows.Automation.PropertyCondition]::new($name,'Extract'))
+$buttonCondition=[Windows.Automation.PropertyCondition]::new($name,'Extract')
+$button=Wait-For 'the Explorer Extract button' { $wizard.FindFirst($desc,$buttonCondition) } 12
 $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 $null=Wait-For 'all 523 public ZIP files in the Explorer destination' {
     @(Get-ChildItem -LiteralPath $dest -File -Force -Recurse).Count -ge 523
