@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory=$true)][string]$PortableRoot)
+﻿param([Parameter(Mandatory=$true)][string]$Executable)
 
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
@@ -73,8 +73,8 @@ function Assert-Default([string]$Stage) {
     if ((Default-Snapshot) -cne $before) { throw "Effective shell defaults changed $Stage." }
 }
 
-$build = Get-ChildItem -LiteralPath $PortableRoot -Filter SectorSystem.exe -Recurse -File | Select-Object -First 1
-if (!$build -or $build.VersionInfo.ProductVersion -notlike '0.6.5-dev.2+dfcb04d*') { throw 'Expected the exact previously packaged 0.6.5-dev.2 commit.' }
+$build = Get-Item -LiteralPath $Executable
+if (!$build -or $build.VersionInfo.ProductVersion -notlike '0.6.5-dev.2+dfcb04d*') { throw 'Expected the exact 0.6.5-dev.2 build.' }
 Write-Output "Windows build $([Environment]::OSVersion.Version.Build), app $($build.VersionInfo.ProductVersion)"
 $fixture = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'Sector shell acceptance')
 $target = New-Item -ItemType Directory -Path (Join-Path $fixture.FullName 'Folder with spaces')
