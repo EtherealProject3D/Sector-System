@@ -347,8 +347,13 @@ internal sealed class SettingsWindow : Window
             testBuilds.IsEnabled = check.IsEnabled = install.IsEnabled = rollback.IsEnabled = false;
             status.Text = pending;
             try { await action(); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (OperationCanceledException)
+            {
+                status.Text = "Update Manager: GitHub did not respond in time. Try again.";
+            }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or HttpRequestException or
-                 OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException or
+                 System.Text.Json.JsonException or InvalidOperationException or
                  System.ComponentModel.Win32Exception or ArgumentException)
             {
                 if (!token.IsCancellationRequested) status.Text = "Update Manager: " + error.Message;

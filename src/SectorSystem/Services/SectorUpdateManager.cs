@@ -33,13 +33,10 @@ internal sealed class SectorUpdateManager
     public Task<UpdateCheck> CheckAsync(CancellationToken token, bool includePrereleases = false) =>
         feed.CheckAsync(build.Version, Installed, token, includePrereleases);
 
-    public async Task<UpdatePlan> PrepareAsync(ReleaseAsset asset, CancellationToken cancellationToken,
+    public async Task<UpdatePlan> PrepareAsync(ReleaseAsset asset, CancellationToken token,
         Action<UpdateDownloadProgress>? report = null)
     {
         if (!CanApply) throw new IOException("Install a clean Sector System package to apply updates here.");
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromMinutes(5));
-        var token = timeout.Token;
         var folder = NewStagingDirectory();
         var current = new UpdateBuild(build.Version, build.Identity, executable, UpdateTransaction.Hash(executable));
         string commit = await feed.ResolveCommitAsync(asset, token);
