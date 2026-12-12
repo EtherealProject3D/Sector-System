@@ -9,7 +9,7 @@ if(!$release.draft -or $release.prerelease -or $release.tag_name -cne 'v0.6.5' -
 $upload=($release.upload_url -split '\{')[0]
 if(([Uri]$upload).Host -cne 'uploads.github.com'){throw 'Unexpected asset upload host.'}
 $older=@{zip='03529a8586f4c4ba5614680bcd7ed81dde00040dcb2aac1288eeb0d1c0eb5c64';msi='0d71440171aade5d66f6a8a16740e7c6d0c561b4a2e45a9ba1c1996151176d40'}
-$existing=@(Invoke-RestMethod -Uri $release.assets_url -Headers $headers)
+$existing=Invoke-RestMethod -Uri $release.assets_url -Headers $headers
 foreach($type in 'zip','msi'){
     $name="SectorSystem-v0.6.5-win-x64.$type"
     $path=Join-Path "accepted/$type" $name
