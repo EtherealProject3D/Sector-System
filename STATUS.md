@@ -3,7 +3,11 @@
 Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
 Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline remains v0.5.8 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.5 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## 0.6.5 Windows x64 stable release
+
+The user accepted both packages on a second Windows 11 computer. PR #10 promoted the application to main, and the regular [v0.6.5](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.5) release uses the exact ZIP and MSI from the accepted Actions run. The stable tag identifies their source at cb3f001. The live Update Manager feed resolves both package types to that build. Signing, 150% DPI, and 32:9 ultrawide checks remain deferred. [Published package verification](TESTING.md#065-published-windows-x64-release)
 
 ## 0.6.5 Windows x64 candidate on dev
 

@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.6.5 — Candidate for the next stable release
+## 0.6.5 — Stable release
+
+Released December 11, 2026 (Pacific). [v0.6.5](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.5)
 
 - Improve folder browsing with drag selection, finer icon sizing, and performance and startup fixes for large folders and deep portable paths.
 - Search subfolders with scope, type, extension, date, and size filters. Choose a results view and open a result's location in a background tab.
