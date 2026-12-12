@@ -961,3 +961,14 @@ The local release packages below were built from the same clean source and teste
 - Verified archive headers, CRCs and all 523 payload files. The ZIP launched and closed at normal and exactly 240-character executable paths. Windows File Explorer showed the expected contents and its **Extract All** wizard produced byte-identical files. The Explorer-extracted executable identified itself as 0.6.5 at the expected commit and passed the 5,000- and 20,000-item List and Medium Icons checks, including large-list interactions.
 - The MSI administrative image matched the ZIP payload. With the verified 0.6.4-dev.4 ZIP as the baseline, the isolated tests passed installed startup, fresh install, upgrade, downgrade rejection, uninstall, installed and portable Update Manager upgrade and rollback, and settings preservation.
 - Pending release acceptance includes fresh candidate testing on a second native Windows 11 x64 computer and approval for stable promotion. Repeat the checks with the exact public release assets after publication. Signing and the physical 150% DPI and 32:9 ultrawide checks remain deferred. Main stays at v0.5.8.
+
+## 0.6.5 published Windows x64 release
+
+The user reported that the ZIP and MSI from the linked GitHub Actions candidate both passed on the second computer and approved publication. Main was promoted in PR #10 at 8d5947c. The v0.6.5 tag points to the application commit cb3f001e91f5ba0277ddf8235395e993bbcdbe24, which is in main history. The latest stable GitHub release is public and contains both accepted packages and their checksum files. [Promotion PR](https://github.com/EtherealProject3D/Sector-System/pull/10) · [Stable release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.5) · [Accepted Actions source](https://github.com/EtherealProject3D/Sector-System/actions/runs/48910953306#artifacts)
+
+| Published package | SHA-256 |
+| --- | --- |
+| SectorSystem-v0.6.5-win-x64.zip | d975806afa00a5add6198232c73c2df5fa19a6f7fbd1d0f654a966f82a63e960 |
+| SectorSystem-v0.6.5-win-x64.msi | fc14a32173c145552d03703e1900e91631a764fa20eca9a1af066fb904e4bcf8 |
+
+Fresh public downloads matched these hashes and both published checksum files. [Public download verification](https://github.com/EtherealProject3D/Sector-System/actions/runs/48913713854) The hashes in the preceding candidate section refer to the separately built local verification copies. Live checks using Sector's own UpdateFeed selected v0.6.5 from 0.6.4-dev.4 for both ZIP and MSI and resolved the stable release to the exact application commit. Signing and the physical 150% DPI and 32:9 ultrawide checks remain deferred.
