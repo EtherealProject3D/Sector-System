@@ -5,6 +5,10 @@ Owner: Work development environment.
 Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline remains v0.5.8 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## Explorer folder commands — 0.6.5-dev.2
+
+Settings > File operations can add, remove, or rebind the optional **Open in Sector** folder command for the current Windows user. It appears under **Show more options** in File Explorer. Sector's folder command bar offers **Open in File Explorer** under More. The Windows x64 build at dfcb04d passed 280 core checks and both focused folder handoffs. The desktop smoke launched and hit the previously observed right-pane focus assertion. [Verification and remaining acceptance](TESTING.md#explorer-folder-commands--065-dev2)
+
 ## Windows integration — Pass 6 kickoff
 
 PR #7 integrated v0.6.4-dev.5 into dev. Pass 6 starts with research into supported Windows Shell behavior for optional file-manager integration, restoration of Explorer, and native context menus. The 0.6.5-dev.1 baseline records the default-manager feasibility result. Windows offers explicit folder actions, and the documented defaults platform covers file and link types. Sector and installer behavior are unchanged apart from version metadata. [Pass 5 integration](https://github.com/EtherealProject3D/Sector-System/pull/7) [Pass 6 roadmap](ROADMAP.md#phase-4-pass-6--windows-integration)

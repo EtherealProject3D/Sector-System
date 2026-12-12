@@ -577,3 +577,7 @@ Pass 6 is scoped for 0.6.5. Investigate supported Windows file-manager integrati
 ## 0.6.5-dev.1 — File-manager default feasibility
 
 The documented Windows defaults platform offers file and link associations. A system-wide file-manager selection and restore interface was outside the documented API surface reviewed for SD-010 and SD-011. The investigation used read-only Windows Shell metadata. Keep any future integration explicitly opt-in and scoped to Sector-owned entry points. An explicit Explorer handoff is supported by the Shell. [Decision and sources](DECISIONS.md#2026-12-11--windows-file-manager-defaults)
+
+## 0.6.5-dev.2 — Explorer folder commands
+
+Use Settings > File operations to explicitly add or remove **Open in Sector** from File Explorer's **Show more options** folder menu. Use the More menu in Sector's folder command bar to open the current folder in File Explorer. The Windows x64 build at dfcb04d passed 280 core checks and focused folder handoffs. The live opt-in menu still needs a Windows 11 disposable-profile check. The local rendered smoke hit the known right-pane focus assertion. SD-012 context menu compatibility and deferred signing remain outstanding. [Evidence and acceptance steps](TESTING.md#explorer-folder-commands--065-dev2)
