@@ -65,7 +65,7 @@ function Get-SectorVerb {
     $item = Get-FolderItem
     if (!$item) { throw 'Windows Shell could not resolve the fixture folder.' }
     foreach ($entry in $item.Verbs()) {
-        if ($entry.Name.Replace('&', '').Trim() -eq 'Open in Sector') { return $entry }
+        if (([string]$entry.Name).Replace('&', '').Trim() -eq 'Open in Sector') { return $entry }
     }
 }
 
