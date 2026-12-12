@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.6-dev.1 — Update and native context-menu reliability
+## 0.6.6 — Update and native context-menu reliability
 
 - Allow downloads to continue while data is arriving, even when preparing an update takes more than five minutes. Report an inactive download or timed-out GitHub request separately from cancellation.
 - Open the native item menu after WinUI finishes the context-request event to avoid the nested message loop seen in crash dumps.

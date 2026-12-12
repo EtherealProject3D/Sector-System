@@ -5,6 +5,10 @@ Owner: Work development environment.
 Development: feature/v0.6.6-update-reliability. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.5 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.6 stable candidate
+
+The user confirmed the hotfix works as expected and approved publishing 0.6.6 as a stable release. The installed 0.6.5 copy and its separate portable dev build are preserved for the user's download-progress test.
+
 ## 0.6.6-dev.1 — Update download reliability
 
 The updater allows transfers to continue while data keeps arriving and reports a stalled transfer or timed-out GitHub request separately from cancellation. The existing About Sector progress bar shows bytes and percentage for downloads. Two crash dumps from the reported native-menu failure point to the synchronous menu loop inside WinUI input dispatch. The candidate defers the menu until the event returns. Windows CI and local targeted tests passed. The exact f049c59 ZIP and MSI are available for testing. User confirmation is pending. [Verification](TESTING.md#066-dev1--update-timeout-and-properties-investigation)
