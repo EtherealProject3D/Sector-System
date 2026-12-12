@@ -5,6 +5,10 @@ Owner: Work development environment.
 Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline remains v0.5.8 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.5 Windows x64 candidate on dev
+
+PR #8 integrated Pass 6 into dev. The clean candidate at cb3f001 passed Windows CI, Explorer ZIP extraction and normal and deep launches, large-folder checks, and the MSI and portable update and rollback lifecycle with settings preserved. The packages are available for acceptance. Main remains at v0.5.8 pending release approval. Signing and physical 150% DPI and ultrawide checks are deferred. [Candidate verification](TESTING.md#065-windows-x64-candidate-acceptance) · [Windows artifacts](https://github.com/EtherealProject3D/Sector-System/actions/runs/48910953306#artifacts)
+
 ## Pass 6 checkpoint — 0.6.5-dev.2
 
 The approved [v0.6.5-dev.2](https://github.com/EtherealProject3D/Sector-System/tree/v0.6.5-dev.2) tag points to verified application commit dfcb04d. Main stays at v0.5.8 and signing remains deferred.

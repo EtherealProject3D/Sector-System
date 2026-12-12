@@ -946,3 +946,18 @@ Clean x64 source at 8df47e1210013130144a4fb8acb746440317fea8 reported 0.6.5-dev.
 On December 11, the local Windows 11 x64 desktop (build 26300) passed all four combinations of left or right Details pane and right-click or Shift+F10. For right-click, the full menu opened next to the pointer over one of two selected files. For Shift+F10, the pointer was parked in the opposite pane and the menu opened next to the focused row. In every combination, Escape dismissed the menu and kept both selected files selected. A second invocation used the menu's native Properties action. Windows showed two files and the unique combined sizes of the intended pairs, 12 bytes on the left and 96 bytes on the right. All four Properties checks passed.
 
 The x64 build was based on 12296e2 with a temporary startup-only fixture hook in the isolated checkout to keep its test preferences separate from the user's settings. The native menu implementation was identical to dfcb04d. Local scripts/Verify.ps1 compiled the app and passed 280 core checks. The hosted Windows 11 jobs could not complete native input reliably, so the desktop measurements are the acceptance evidence. [Prior clean Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48902487625)
+
+## 0.6.5 Windows x64 candidate acceptance
+
+PR #8 integrated Pass 6 into dev at cb3f001e91f5ba0277ddf8235395e993bbcdbe24. The clean 0.6.5 build passed 280 core checks, native launch, the rendered suite and window persistence. The packaging job built the matching x64 ZIP and MSI from that exact source. [Integration PR](https://github.com/EtherealProject3D/Sector-System/pull/8) · [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/48910953375) · [Candidate artifacts](https://github.com/EtherealProject3D/Sector-System/actions/runs/48910953306#artifacts)
+
+The local release packages below were built from the same clean source and tested on native Windows 11 x64 26H2 build 26300.10251. Their SHA-256 values refer to the local copies in the shared workspace under Sector test builds/0.6.5-cb3f001.
+
+| Local package | SHA-256 |
+| --- | --- |
+| SectorSystem-v0.6.5-win-x64.zip | 03529a8586f4c4ba5614680bcd7ed81dde00040dcb2aac1288eeb0d1c0eb5c64 |
+| SectorSystem-v0.6.5-win-x64.msi | 0d71440171aade5d66f6a8a16740e7c6d0c561b4a2e45a9ba1c1996151176d40 |
+
+- Verified archive headers, CRCs and all 523 payload files. The ZIP launched and closed at normal and exactly 240-character executable paths. Windows File Explorer showed the expected contents and its **Extract All** wizard produced byte-identical files. The Explorer-extracted executable identified itself as 0.6.5 at the expected commit and passed the 5,000- and 20,000-item List and Medium Icons checks, including large-list interactions.
+- The MSI administrative image matched the ZIP payload. With the verified 0.6.4-dev.4 ZIP as the baseline, the isolated tests passed installed startup, fresh install, upgrade, downgrade rejection, uninstall, installed and portable Update Manager upgrade and rollback, and settings preservation.
+- Pending release acceptance includes fresh candidate testing on a second native Windows 11 x64 computer and approval for stable promotion. Repeat the checks with the exact public release assets after publication. Signing and the physical 150% DPI and 32:9 ultrawide checks remain deferred. Main stays at v0.5.8.

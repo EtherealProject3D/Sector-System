@@ -585,3 +585,7 @@ Use Settings > File operations to explicitly add or remove **Open in Sector** fr
 ## Pass 6 verification complete — 0.6.5-dev.2
 
 SD-012 passed on the Windows 11 x64 desktop for right-click, Shift+F10, two-item targeting and Escape in both Details panes. Sector keeps the native full menu through IContextMenu. The supported Windows 11 extension mechanism adds verbs inside Explorer's modern menu, and the public API review found no way to host that menu inside Sector. The application version remains 0.6.5-dev.2. The approved [v0.6.5-dev.2](https://github.com/EtherealProject3D/Sector-System/tree/v0.6.5-dev.2) checkpoint is at dfcb04d. Main stays at v0.5.8 and signing remains deferred. [Verification](TESTING.md#sd-012-native-context-menu-acceptance--065-dev2) · [Decision](DECISIONS.md#2026-12-11--sd-012-native-context-menu)
+
+## 0.6.5 Windows x64 release candidate
+
+PR #8 merged Pass 6 and the 0.6.5 candidate into dev at cb3f001. The clean ZIP and MSI passed Windows CI, local File Explorer extraction, normal and 240-character launches, large-folder checks, and installed and portable upgrade and rollback against 0.6.4-dev.4. Use the listed hashes for the exact locally tested packages. Obtain second-computer candidate acceptance and explicit stable release approval before promoting main or creating a stable tag. Main remains at v0.5.8. Signing and physical DPI and ultrawide checks remain deferred. [Verification and checksums](TESTING.md#065-windows-x64-candidate-acceptance)
