@@ -5,7 +5,9 @@ Owner: Work development environment.
 Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline remains v0.5.8 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
-## Pass 6 ready for checkpoint review — 0.6.5-dev.2
+## Pass 6 checkpoint — 0.6.5-dev.2
+
+The approved [v0.6.5-dev.2](https://github.com/EtherealProject3D/Sector-System/tree/v0.6.5-dev.2) tag points to verified application commit dfcb04d. Main stays at v0.5.8 and signing remains deferred.
 
 SD-012 passed on Windows 11 x64. Right-click and Shift+F10 opened the native full menu at the pointer or focused row respectively in both Details panes. Escape preserved the selection and native Properties targeted both selected files. Sector keeps the full menu through the documented Windows Shell APIs. [Verification](TESTING.md#sd-012-native-context-menu-acceptance--065-dev2) · [Menu decision](DECISIONS.md#2026-12-11--sd-012-native-context-menu)
 
