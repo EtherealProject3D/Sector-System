@@ -16,9 +16,10 @@ internal sealed partial class UpdateFeed
     private const string ReleaseApi = "https://api.github.com/repos/" + Repository;
     private const long MaxPackage = 512L * 1024 * 1024;
     private const long MaxPayload = 2L * 1024 * 1024 * 1024;
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(25);
     private static readonly HttpClient DefaultClient = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
-        Timeout = TimeSpan.FromSeconds(25),
+        Timeout = RequestTimeout,
         DefaultRequestHeaders = { UserAgent = { System.Net.Http.Headers.ProductInfoHeaderValue.Parse("SectorSystem-UpdateManager/1") } }
     };
     private readonly HttpClient http;
@@ -191,12 +192,15 @@ internal sealed partial class UpdateFeed
 
     private async Task<JsonDocument?> ReadApiAsync(string url, CancellationToken token)
     {
-        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(RequestTimeout);
+        var requestToken = timeout.Token;
+        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, requestToken);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
-        await response.Content.LoadIntoBufferAsync(2 * 1024 * 1024, token);
-        await using var stream = await response.Content.ReadAsStreamAsync(token);
-        return await JsonDocument.ParseAsync(stream, cancellationToken: token);
+        await response.Content.LoadIntoBufferAsync(2 * 1024 * 1024, requestToken);
+        await using var stream = await response.Content.ReadAsStreamAsync(requestToken);
+        return await JsonDocument.ParseAsync(stream, cancellationToken: requestToken);
     }
 
     private static ReleaseAsset? ReadAsset(JsonElement release, string version, string tag, bool installed)
