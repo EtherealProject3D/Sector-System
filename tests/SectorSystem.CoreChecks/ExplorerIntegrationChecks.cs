@@ -6,6 +6,8 @@ internal static class ExplorerIntegrationChecks
 {
     public static void Run(string root, Action<bool, string> check)
     {
+        if (!OperatingSystem.IsWindows()) return;
+
         string folder = Directory.CreateDirectory(Path.Combine(root, "Explorer handoff with spaces")).FullName;
         check(ExplorerFolderIntegration.ReadFolderArgument([]) is null, "ordinary startup uses the configured folder");
         check(ExplorerFolderIntegration.ReadFolderArgument(["--open-folder", folder + Path.DirectorySeparatorChar + "."])?.Location == folder,
@@ -14,7 +16,7 @@ internal static class ExplorerIntegrationChecks
         check(invalid?.Location == FileSystemBrowser.ThisPc && invalid.Warning is not null,
             "invalid Explorer command path falls back to This PC with a warning");
 
-        if (OperatingSystem.IsWindows()) RunRegistryChecks(root, folder, check);
+        RunRegistryChecks(root, folder, check);
     }
 
     [SupportedOSPlatform("windows")]
@@ -29,13 +31,14 @@ internal static class ExplorerIntegrationChecks
         try
         {
             using var test = Registry.CurrentUser.CreateSubKey(fixture);
-            using var shell = test.CreateSubKey(@"Directory\shell");
+            using var classes = test.CreateSubKey(@"Software\Classes");
+            using var shell = classes.CreateSubKey(@"Directory\shell");
             using var openCommand = shell.CreateSubKey(@"open\command");
             shell.SetValue("", "none");
             openCommand.SetValue("", "original command");
 
             check(ExplorerFolderIntegration.ReadRegistration(shell) is null, "Open in Sector starts out absent");
-            ExplorerFolderIntegration.WriteRegistration(shell, shell, executable);
+            ExplorerFolderIntegration.AddRegistration(test, classes, executable);
             using (var verb = shell.OpenSubKey(ExplorerFolderIntegration.Verb)!)
             using (var command = verb.OpenSubKey("command")!)
             {
@@ -44,18 +47,24 @@ internal static class ExplorerIntegrationChecks
                     "Open in Sector registers a quoted single-folder command");
             }
 
-            ExplorerFolderIntegration.WriteRegistration(shell, shell, secondCopy);
+            ExplorerFolderIntegration.AddRegistration(test, classes, secondCopy);
             check(ExplorerFolderIntegration.ReadRegistration(shell) == secondCopy,
                 "another Sector copy can explicitly take over the owned command");
-            ExplorerFolderIntegration.WriteRegistration(shell, null, null);
+            ExplorerFolderIntegration.RemoveRegistration(test);
             check(ExplorerFolderIntegration.ReadRegistration(shell) is null && Equals(shell.GetValue(""), "none") &&
                   Equals(openCommand.GetValue(""), "original command"),
                 "removing the command preserves the default and built-in open action");
 
+            shell.SetValue("", ExplorerFolderIntegration.Verb);
+            check(Refuses(() => ExplorerFolderIntegration.AddRegistration(test, classes, executable)) &&
+                  ExplorerFolderIntegration.ReadRegistration(shell) is null,
+                "registration refuses an explicit default that already points to the Sector verb");
+            shell.SetValue("", "none");
+
             using (var foreign = shell.CreateSubKey(ExplorerFolderIntegration.Verb))
                 foreign.SetValue("", "foreign command");
-            check(Refuses(() => ExplorerFolderIntegration.WriteRegistration(shell, shell, executable)) &&
-                  Refuses(() => ExplorerFolderIntegration.WriteRegistration(shell, null, null)),
+            check(Refuses(() => ExplorerFolderIntegration.AddRegistration(test, classes, executable)) &&
+                  Refuses(() => ExplorerFolderIntegration.RemoveRegistration(test)),
                 "a command belonging to another application cannot be overwritten or removed");
 
             using var ambiguous = test.CreateSubKey("AmbiguousShell");

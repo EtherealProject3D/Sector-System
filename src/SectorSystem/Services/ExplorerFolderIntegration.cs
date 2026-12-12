@@ -1,8 +1,10 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 
 namespace SectorSystem.Services;
 
+[SupportedOSPlatform("windows")]
 internal static class ExplorerFolderIntegration
 {
     internal const string Verb = "EtherealProject3D.SectorSystem.OpenFolder";
@@ -48,7 +50,7 @@ internal static class ExplorerFolderIntegration
         finally { gate.ReleaseMutex(); }
     }
 
-    private static void AddRegistration(RegistryKey user, RegistryKey classes, string executable)
+    internal static void AddRegistration(RegistryKey user, RegistryKey classes, string executable)
     {
         using var effective = classes.OpenSubKey(EffectiveShell);
         using var originalDirectory = classes.OpenSubKey("Directory");
@@ -83,6 +85,8 @@ internal static class ExplorerFolderIntegration
                 !originalDirectoryKeys.SequenceEqual(Subkeys(mergedDirectory), StringComparer.OrdinalIgnoreCase) ||
                 !originalShellKeys.SequenceEqual(Subkeys(merged), StringComparer.OrdinalIgnoreCase))
                 throw new IOException("Adding the command would change an existing Windows folder action.");
+            if (!string.Equals(ReadRegistration(merged), executable, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Windows did not make the Explorer command available.");
 
             using var verb = shell.OpenSubKey(Verb, writable: true)!;
             verb.SetValue(CreatedDirectory, madeDirectory ? 1 : 0);
@@ -104,7 +108,7 @@ internal static class ExplorerFolderIntegration
         .Where(name => !string.Equals(name, Verb, StringComparison.OrdinalIgnoreCase))
         .Order(StringComparer.OrdinalIgnoreCase).ToArray() ?? [];
 
-    private static void RemoveRegistration(RegistryKey user)
+    internal static void RemoveRegistration(RegistryKey user)
     {
         bool madeDirectory, madeShell;
         using (var shell = user.OpenSubKey(UserShell, writable: true))
@@ -177,11 +181,8 @@ internal static class ExplorerFolderIntegration
         string? current = shell.GetValue("") as string;
         if (string.Equals(current, "none", StringComparison.OrdinalIgnoreCase)) return true;
 
-        using var open = shell.OpenSubKey("open");
-        if (open is not null) return true;
-
-        if (string.IsNullOrEmpty(current) || current.Contains('\\') ||
-            string.Equals(current, Verb, StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrEmpty(current)) current = "open";
+        if (current.Contains('\\') || string.Equals(current, Verb, StringComparison.OrdinalIgnoreCase))
             return false;
         using var fallback = shell.OpenSubKey(current);
         return fallback is not null;
