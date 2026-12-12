@@ -581,3 +581,7 @@ The documented Windows defaults platform offers file and link associations. A sy
 ## 0.6.5-dev.2 — Explorer folder commands
 
 Use Settings > File operations to explicitly add or remove **Open in Sector** from File Explorer's **Show more options** folder menu. Use the More menu in Sector's folder command bar to open the current folder in File Explorer. The Windows x64 build at dfcb04d passed 280 core checks, Windows CI rendered smoke and window persistence, and both focused handoffs. Fresh Windows 11 profiles passed add, invoke, and remove for the ZIP and MSI, including exact-folder targeting and unchanged folder defaults. SD-012 context menu compatibility and deferred signing remain outstanding. [Evidence](TESTING.md#explorer-folder-commands--065-dev2)
+
+## Pass 6 verification complete — 0.6.5-dev.2
+
+SD-012 passed on the Windows 11 x64 desktop for right-click, Shift+F10, two-item targeting and Escape in both Details panes. Sector keeps the native full menu through IContextMenu. The supported Windows 11 extension mechanism adds verbs inside Explorer's modern menu, and the public API review found no way to host that menu inside Sector. The application version remains 0.6.5-dev.2. The next step is checkpoint review. [Verification](TESTING.md#sd-012-native-context-menu-acceptance--065-dev2) · [Decision](DECISIONS.md#2026-12-11--sd-012-native-context-menu)

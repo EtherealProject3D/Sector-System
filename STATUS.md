@@ -5,6 +5,10 @@ Owner: Work development environment.
 Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline remains v0.5.8 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## Pass 6 ready for checkpoint review — 0.6.5-dev.2
+
+SD-012 passed on Windows 11 x64. Right-click and Shift+F10 opened the native full menu at the pointer or focused row respectively in both Details panes. Escape preserved the selection and native Properties targeted both selected files. Sector keeps the full menu through the documented Windows Shell APIs. [Verification](TESTING.md#sd-012-native-context-menu-acceptance--065-dev2) · [Menu decision](DECISIONS.md#2026-12-11--sd-012-native-context-menu)
+
 ## Explorer folder commands — 0.6.5-dev.2
 
 Settings > File operations can add, remove, or rebind the optional **Open in Sector** folder command for the current Windows user. It appears under **Show more options** in File Explorer. Sector's folder command bar offers **Open in File Explorer** under More. The Windows x64 build at dfcb04d passed 280 core checks, the full Windows CI desktop smoke, and both focused folder handoffs. Disposable Windows 11 profiles verified add, invoke, and remove for the ZIP and MSI. The operations preserved the original folder defaults. [Verification](TESTING.md#explorer-folder-commands--065-dev2)
