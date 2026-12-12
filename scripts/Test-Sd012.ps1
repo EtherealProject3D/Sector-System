@@ -179,12 +179,10 @@ try {
             $other = Get-Row $list 'fixture-1.txt'
             $aBox = $a.Current.BoundingRectangle
             $bBox = $b.Current.BoundingRectangle
-            Move-Pointer ($aBox.Left+48) ($aBox.Top+$aBox.Height/2)
-            Mouse-Tap $false
-            Start-Sleep -Milliseconds 120
-            Move-Pointer ($bBox.Left+48) ($bBox.Top+$bBox.Height/2)
-            Set-Key 0x11 $false
-            try { Mouse-Tap $false } finally { Set-Key 0x11 $true }
+            $a.GetCurrentPattern($selectionPattern).Select()
+            $b.GetCurrentPattern($selectionPattern).AddToSelection()
+            $b.SetFocus()
+            Write-Output "Prepared $side $($method): selected $((Is-Selected $a)), $((Is-Selected $b))."
             $null = Wait-For "$side multi-selection" { (Is-Selected $a) -and (Is-Selected $b) }
             for ($attempt=0; $attempt -lt 2; $attempt++) {
                 [Windows.Forms.Clipboard]::SetText('SD-012 fixture clipboard marker')
