@@ -50,6 +50,8 @@ internal static class UpdateManagerChecks
         await RejectAsync(() => feed.DownloadAsync(portable.Asset!, target + ".offsite", default));
         check(!File.Exists(target + ".offsite"), "update rejects a redirect outside GitHub");
 
+        await VerifySlowDownloadsAsync(root, portable.Asset!, check);
+
         var poisoned = Path.Combine(root, "update-poisoned.zip");
         using (var zip = ZipFile.Open(poisoned, ZipArchiveMode.Create))
             zip.CreateEntry("../escaped.txt");
@@ -57,6 +59,55 @@ internal static class UpdateManagerChecks
         try { UpdateFeed.ExtractPortable(poisoned, Path.Combine(root, "reject-portable"), "invalid"); }
         catch (IOException) { blocked = true; }
         check(blocked && !File.Exists(Path.Combine(root, "escaped.txt")), "portable updates reject paths outside staging");
+    }
+
+    private static async Task VerifySlowDownloadsAsync(string root, ReleaseAsset asset, Action<bool, string> check)
+    {
+        var handler = new FeedHandler { Stream = new TimedDownloadStream(TimeSpan.FromMilliseconds(125)) };
+        using var client = new HttpClient(handler);
+        var feed = new UpdateFeed(client, downloadIdleTimeout: TimeSpan.FromMilliseconds(450));
+        string target = Path.Combine(root, "slow-update.zip");
+        var progress = new List<UpdateDownloadProgress>();
+        var elapsed = Stopwatch.StartNew();
+        await feed.DownloadAsync(asset, target, default, progress.Add);
+        check(elapsed.ElapsedMilliseconds >= 450 && File.ReadAllBytes(target).SequenceEqual(Payload) &&
+            progress.Any(value => value.Received > 0 && value.Received < value.Total),
+            "a slow download completes and reports progress after exceeding one inactivity interval");
+
+        handler.Stream = new TimedDownloadStream(Timeout.InfiniteTimeSpan);
+        string stalled = Path.Combine(root, "stalled-update.zip");
+        bool reportedStall = false;
+        try { await feed.DownloadAsync(asset, stalled, default); }
+        catch (IOException error) { reportedStall = error.Message.Contains("stalled", StringComparison.Ordinal); }
+        check(reportedStall && !File.Exists(stalled) && !File.Exists(stalled + ".partial"),
+            "an inactive download reports a stall and removes the partial archive");
+
+        var canceledStream = new TimedDownloadStream(Timeout.InfiniteTimeSpan);
+        handler.Stream = canceledStream;
+        using var cancel = new CancellationTokenSource();
+        var cancelableFeed = new UpdateFeed(client, downloadIdleTimeout: TimeSpan.FromSeconds(5));
+        string canceled = Path.Combine(root, "canceled-update.zip");
+        var operation = cancelableFeed.DownloadAsync(asset, canceled, cancel.Token);
+        await canceledStream.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        cancel.Cancel();
+        bool honoredCancellation = false;
+        try { await operation; }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { honoredCancellation = true; }
+        check(honoredCancellation && !File.Exists(canceled) && !File.Exists(canceled + ".partial"),
+            "an explicit cancellation remains distinct from inactivity");
+    }
+
+    private sealed class TimedDownloadStream(TimeSpan delay) : MemoryStream(Payload)
+    {
+        public TaskCompletionSource ReadStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            ReadStarted.TrySetResult();
+            if (Position == Length) return 0;
+            await Task.Delay(delay, cancellationToken);
+            return await base.ReadAsync(buffer[..1], cancellationToken);
+        }
     }
 
     public static void RunInstalled(string[] args)
@@ -133,6 +184,7 @@ internal static class UpdateManagerChecks
     {
         public bool Corrupt { get; set; }
         public bool Offsite { get; set; }
+        public Stream? Stream { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
@@ -187,7 +239,8 @@ internal static class UpdateManagerChecks
             }
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new ByteArrayContent(Corrupt ? new byte[Payload.Length] : Payload)
+                Content = Stream is { } stream ? new StreamContent(stream) :
+                    new ByteArrayContent(Corrupt ? new byte[Payload.Length] : Payload)
             });
         }
     }

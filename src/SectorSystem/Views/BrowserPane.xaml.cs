@@ -313,6 +313,11 @@ public sealed partial class BrowserPane : UserControl
         var selection = ContextItems(list, entry);
         var paths = selection.Select(item => item.FullPath).ToArray();
         var anchor = ContextMenuPoint(list, entry, pointerRequest ? position : null);
+
+        // The native menu runs a nested message loop. Let WinUI finish dispatching ContextRequested first.
+        await Task.Yield();
+        if (!list.IsLoaded || list.Visibility != Visibility.Visible || !list.Items.Contains(entry)) return;
+
         modal?.Invoke(true);
         try
         {

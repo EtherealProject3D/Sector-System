@@ -588,4 +588,17 @@ SD-012 passed on the Windows 11 x64 desktop for right-click, Shift+F10, two-item
 
 ## 0.6.5 Windows x64 release candidate
 
-PR #8 merged Pass 6 and the 0.6.5 candidate into dev at cb3f001. The clean ZIP and MSI passed Windows CI, local File Explorer extraction, normal and 240-character launches, large-folder checks, and installed and portable upgrade and rollback against 0.6.4-dev.4. Use the listed hashes for the exact locally tested packages. Obtain second-computer candidate acceptance and explicit stable release approval before promoting main or creating a stable tag. Main remains at v0.5.8. Signing and physical DPI and ultrawide checks remain deferred. [Verification and checksums](TESTING.md#065-windows-x64-candidate-acceptance)
+PR #8 merged Pass 6 and the 0.6.5 candidate into dev at cb3f001. The clean ZIP and MSI passed Windows CI, local File Explorer extraction, normal and 240-character launches, large-folder checks, and installed and portable upgrade and rollback against 0.6.4-dev.4. Use the listed hashes for the exact locally tested packages. The user later reported that both candidate packages passed on a second computer and approved stable promotion. Signing and physical DPI and ultrawide checks remain deferred. [Verification and checksums](TESTING.md#065-windows-x64-candidate-acceptance)
+
+## 0.6.5 stable release published
+
+PR #10 promoted v0.6.5 to main at 8d5947c. The public [v0.6.5](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.5) release tag identifies the accepted application commit cb3f001. The published ZIP and MSI plus their SHA-256 files are the exact Actions packages accepted on the second computer. Stable Update Manager discovery works for both package types. Preserve v0.5.8 and all earlier checkpoints. [Published hashes and evidence](TESTING.md#065-published-windows-x64-release)
+
+- **Download**. [Windows x64 MSI](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.5/SectorSystem-v0.6.5-win-x64.msi) · [MSI checksum](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.5/SectorSystem-v0.6.5-win-x64.msi.sha256) · [Portable ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.5/SectorSystem-v0.6.5-win-x64.zip) · [ZIP checksum](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.5/SectorSystem-v0.6.5-win-x64.zip.sha256)
+- **Second computer**. The user reported **ZIP pass** and **MSI pass** for the exact Actions candidate later published and approved the release. [Accepted candidate run](https://github.com/EtherealProject3D/Sector-System/actions/runs/48910953306#artifacts)
+- **Issue #3**. The fix dimming hidden-item icons and thumbnails while keeping names readable shipped in v0.6.5. [Issue #3 is closed as completed](https://github.com/EtherealProject3D/Sector-System/issues/3). [Release confirmation](https://github.com/EtherealProject3D/Sector-System/issues/3#issuecomment-7642224993)
+
+### Deferred work
+
+- Evaluate release signing and verify the signed MSI and ZIP delivery path when signing resumes. [Signing roadmap](ROADMAP.md#windows-release-signing)
+- Run the physical Windows desktop acceptance at 150% DPI and on the 32:9 ultrawide when the hardware is available. [Display checklist](TESTING.md#329-ultrawide-at-150-scaling)

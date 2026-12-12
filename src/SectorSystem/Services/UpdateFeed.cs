@@ -16,14 +16,20 @@ internal sealed partial class UpdateFeed
     private const string ReleaseApi = "https://api.github.com/repos/" + Repository;
     private const long MaxPackage = 512L * 1024 * 1024;
     private const long MaxPayload = 2L * 1024 * 1024 * 1024;
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(25);
     private static readonly HttpClient DefaultClient = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
-        Timeout = TimeSpan.FromSeconds(25),
+        Timeout = RequestTimeout,
         DefaultRequestHeaders = { UserAgent = { System.Net.Http.Headers.ProductInfoHeaderValue.Parse("SectorSystem-UpdateManager/1") } }
     };
     private readonly HttpClient http;
+    private readonly TimeSpan downloadIdleTimeout;
 
-    public UpdateFeed(HttpClient? client = null) => http = client ?? DefaultClient;
+    public UpdateFeed(HttpClient? client = null, TimeSpan? downloadIdleTimeout = null)
+    {
+        http = client ?? DefaultClient;
+        this.downloadIdleTimeout = downloadIdleTimeout ?? TimeSpan.FromSeconds(90);
+    }
 
     public async Task<UpdateCheck> CheckAsync(string current, bool installed, CancellationToken token,
         bool includePrereleases = false)
@@ -120,9 +126,19 @@ internal sealed partial class UpdateFeed
                     var bytes = new byte[131072];
                     long total = 0;
                     long lastReport = Environment.TickCount64;
-                    int count;
-                    while ((count = await input.ReadAsync(bytes, token)) != 0)
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    while (true)
                     {
+                        idle.CancelAfter(downloadIdleTimeout);
+                        int count;
+                        try { count = await input.ReadAsync(bytes, idle.Token); }
+                        catch (OperationCanceledException) when (!token.IsCancellationRequested && idle.IsCancellationRequested)
+                        {
+                            throw new IOException("The download stalled because GitHub stopped sending data. Try again.");
+                        }
+                        finally { idle.CancelAfter(Timeout.InfiniteTimeSpan); }
+
+                        if (count == 0) break;
                         total += count;
                         if (total > asset.Size) throw new IOException("The download exceeded its published size.");
                         await output.WriteAsync(bytes.AsMemory(0, count), token);
@@ -176,12 +192,15 @@ internal sealed partial class UpdateFeed
 
     private async Task<JsonDocument?> ReadApiAsync(string url, CancellationToken token)
     {
-        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(RequestTimeout);
+        var requestToken = timeout.Token;
+        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, requestToken);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         response.EnsureSuccessStatusCode();
-        await response.Content.LoadIntoBufferAsync(2 * 1024 * 1024, token);
-        await using var stream = await response.Content.ReadAsStreamAsync(token);
-        return await JsonDocument.ParseAsync(stream, cancellationToken: token);
+        await response.Content.LoadIntoBufferAsync(2 * 1024 * 1024, requestToken);
+        await using var stream = await response.Content.ReadAsStreamAsync(requestToken);
+        return await JsonDocument.ParseAsync(stream, cancellationToken: requestToken);
     }
 
     private static ReleaseAsset? ReadAsset(JsonElement release, string version, string tag, bool installed)
