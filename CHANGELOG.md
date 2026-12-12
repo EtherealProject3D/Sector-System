@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.6-dev.1 — Update download reliability
+
+- Allow downloads to continue while data is arriving, even when preparing an update takes more than five minutes. Report an inactive download or timed-out GitHub request separately from cancellation.
+
 ## 0.6.5 — Stable release
 
 Released December 11, 2026 (Pacific). [v0.6.5](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.5)

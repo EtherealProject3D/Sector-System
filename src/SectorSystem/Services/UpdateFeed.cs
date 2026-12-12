@@ -22,8 +22,13 @@ internal sealed partial class UpdateFeed
         DefaultRequestHeaders = { UserAgent = { System.Net.Http.Headers.ProductInfoHeaderValue.Parse("SectorSystem-UpdateManager/1") } }
     };
     private readonly HttpClient http;
+    private readonly TimeSpan downloadIdleTimeout;
 
-    public UpdateFeed(HttpClient? client = null) => http = client ?? DefaultClient;
+    public UpdateFeed(HttpClient? client = null, TimeSpan? downloadIdleTimeout = null)
+    {
+        http = client ?? DefaultClient;
+        this.downloadIdleTimeout = downloadIdleTimeout ?? TimeSpan.FromSeconds(90);
+    }
 
     public async Task<UpdateCheck> CheckAsync(string current, bool installed, CancellationToken token,
         bool includePrereleases = false)
@@ -120,9 +125,19 @@ internal sealed partial class UpdateFeed
                     var bytes = new byte[131072];
                     long total = 0;
                     long lastReport = Environment.TickCount64;
-                    int count;
-                    while ((count = await input.ReadAsync(bytes, token)) != 0)
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    while (true)
                     {
+                        idle.CancelAfter(downloadIdleTimeout);
+                        int count;
+                        try { count = await input.ReadAsync(bytes, idle.Token); }
+                        catch (OperationCanceledException) when (!token.IsCancellationRequested && idle.IsCancellationRequested)
+                        {
+                            throw new IOException("The download stalled because GitHub stopped sending data. Try again.");
+                        }
+                        finally { idle.CancelAfter(Timeout.InfiniteTimeSpan); }
+
+                        if (count == 0) break;
                         total += count;
                         if (total > asset.Size) throw new IOException("The download exceeded its published size.");
                         await output.WriteAsync(bytes.AsMemory(0, count), token);

@@ -2,8 +2,12 @@
 
 Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
-Development: paused after the v0.6.5 release. Integration: dev. Stable: main.
+Development: feature/v0.6.6-update-reliability. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.5 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## 0.6.6-dev.1 — Update download reliability
+
+The updater allows transfers to continue while data keeps arriving and reports a stalled transfer or timed-out GitHub request separately from cancellation. The existing About Sector progress bar shows bytes and percentage for downloads. The right-click Properties report remains under investigation. [Verification](TESTING.md#066-dev1--update-timeout-and-properties-investigation)
 
 ## 0.6.5 Windows x64 stable release
 
