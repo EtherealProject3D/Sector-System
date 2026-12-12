@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 namespace SectorSystem.Services;
 public sealed record TransferPlan(string[] Sources,string Destination,bool Move);
-public static class TransferService
+public static partial class TransferService
 {
     public static bool DefaultMove(IEnumerable<string> sources,string destination) => sources.All(path=>string.Equals(Path.GetPathRoot(path),Path.GetPathRoot(destination),StringComparison.OrdinalIgnoreCase));
     public static TransferPlan Prepare(IEnumerable<string> sources,string destination,bool move)
@@ -28,7 +28,7 @@ public static class TransferService
         }
         return new(paths,destination,move);
     }
-    private static void CheckAncestors(string path)
+    internal static void CheckAncestors(string path)
     {
         for(string? current=path;current is not null;current=Path.GetDirectoryName(current))
             if((File.GetAttributes(current)&FileAttributes.ReparsePoint)!=0)throw new IOException("Transfer through junctions or symbolic links requires separate review.");
@@ -37,16 +37,34 @@ public static class TransferService
     public static bool Execute(TransferPlan plan,nint owner=0,bool quiet=false)
         => Run(plan.Sources, plan.Destination, plan.Move, owner, quiet);
 
-    public static bool Delete(IEnumerable<string> paths, nint owner)
+    public static bool Delete(IEnumerable<string> paths, nint owner) => DeleteCore(paths, owner, null);
+
+    private static bool DeleteCore(IEnumerable<string> paths, nint owner, List<TransferChange>? changes, bool quiet = false)
     {
         var sources = paths.Select(Path.GetFullPath).Select(Path.TrimEndingDirectorySeparator).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (sources.Length == 0 || sources.Any(path => Path.GetDirectoryName(path) is null))
             throw new ArgumentException("Select files or folders to delete.");
         foreach (var source in sources) CheckAncestors(source);
-        return Run(sources, null, false, owner, false);
+        return Run(sources, null, false, owner, quiet, changes);
     }
 
-    private static bool Run(string[] sources, string? target, bool move, nint owner, bool quiet)
+    internal static TransferOutcome ExecuteTracked(TransferPlan plan, nint owner, bool quiet = false)
+    {
+        var changes = new List<TransferChange>();
+        var completed = Run(plan.Sources, plan.Destination, plan.Move, owner, quiet, changes);
+        return new(completed, changes);
+    }
+
+    internal static TransferOutcome DeleteTracked(IEnumerable<string> sources, nint owner, bool quiet = false)
+    {
+        var changes = new List<TransferChange>();
+        var completed = DeleteCore(sources, owner, changes, quiet);
+        return new(completed, changes);
+    }
+
+    private static bool Run(string[] sources, string? target, bool move, nint owner, bool quiet,
+        List<TransferChange>? changes = null, byte[]? recycleItem = null, string? exactName = null,
+        RenameFileIdentity? requiredIdentity = null)
     {
         if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException();
         IFileOperation? operation=null;var pointers=new List<nint>();var com=CoInitializeEx(0,2);
@@ -55,7 +73,7 @@ public static class TransferService
             operation=(IFileOperation)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3AD05575-8857-4850-9277-11B85BDB8E09"),true)!)!;
             // Request recycling, retain undo information and let Windows warn before permanent deletion.
             const uint recycle = 0x00080000, warnPermanent = 0x4000, allowUndo = 0x40, addUndo = 0x20000000;
-            var flags = target is null ? recycle | warnPermanent | allowUndo | addUndo
+            var flags = target is null ? recycle | warnPermanent | allowUndo | (quiet ? 0x4u : addUndo)
                 : 0x8u | 0x00200000u | (quiet ? 0x4u | 0x400u : addUndo | allowUndo);
             Marshal.ThrowExceptionForHR(operation.SetOperationFlags(flags));
             Marshal.ThrowExceptionForHR(operation.SetOwnerWindow(owner));
@@ -63,12 +81,17 @@ public static class TransferService
             var destination = target is null ? 0 : Item(target);
             foreach (var source in sources)
             {
-                var item = Item(source);
-                var result = target is null ? operation.DeleteItem(item, 0)
-                    : move ? operation.MoveItem(item, destination, null, 0) : operation.CopyItem(item, destination, null, 0);
+                var item = recycleItem is null ? Item(source) : OpenRecycleItem(recycleItem, pointers);
+                var sink = changes is null ? 0 : CaptureChange(source, item, target, move, changes, pointers, requiredIdentity);
+                var result = target is null ? operation.DeleteItem(item, sink)
+                    : move ? operation.MoveItem(item, destination, exactName, sink)
+                    : operation.CopyItem(item, destination, exactName, sink);
                 Marshal.ThrowExceptionForHR(result);
             }
-            Marshal.ThrowExceptionForHR(operation.PerformOperations());Marshal.ThrowExceptionForHR(operation.GetAnyOperationsAborted(out var aborted));return !aborted;
+            int performed = operation.PerformOperations();
+            Marshal.ThrowExceptionForHR(operation.GetAnyOperationsAborted(out var aborted));
+            if (performed < 0 && changes?.Count is not > 0) Marshal.ThrowExceptionForHR(performed);
+            return performed >= 0 && !aborted;
         }
         finally{foreach(var pointer in pointers)Marshal.Release(pointer);if(operation is not null)Marshal.ReleaseComObject(operation);if(com>=0)CoUninitialize();}
     }

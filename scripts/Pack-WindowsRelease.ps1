@@ -21,6 +21,17 @@ try {
     $target = & $msbuild $project @settings /getProperty:TargetPath /nologo
     if ($LASTEXITCODE -ne 0) { throw 'Could not find the Release build output.' }
     $build = Split-Path -Parent $target
+    $updater = [IO.Directory]::CreateTempSubdirectory('SectorSystem-UpdaterPublish-')
+    try {
+        dotnet publish 'src/SectorSystem.Updater/SectorSystem.Updater.csproj' -c Release -o $updater.FullName --configfile NuGet.Config --nologo
+        if ($LASTEXITCODE) { throw 'Windows updater publish failed.' }
+        $helper = Join-Path $updater.FullName 'SectorSystem.Updater.exe'
+        Copy-Item -LiteralPath $helper -Destination (Join-Path $build 'SectorSystem.Updater.exe')
+    } finally {
+        [IO.File]::Delete((Join-Path $updater.FullName 'SectorSystem.Updater.exe'))
+        [IO.File]::Delete((Join-Path $updater.FullName 'SectorSystem.Updater.pdb'))
+        $updater.Delete()
+    }
     $exe = Get-Item -LiteralPath (Join-Path $build 'SectorSystem.exe')
     if ($exe.VersionInfo.ProductVersion -cne "$version+$commit") {
         throw "Unexpected x64 release build identity: $($exe.VersionInfo.ProductVersion)"
@@ -50,6 +61,31 @@ try {
             Write-Host 'Extracted application launch and close passed. Explorer Extract All remains a separate acceptance check.'
         } finally {
             if (!$application.HasExited) { Stop-Process -Id $application.Id }
+        }
+
+        $pathFixture = [IO.Directory]::CreateTempSubdirectory('SectorSystem-PathSmoke-')
+        try {
+            $label = 'Long folder ' + [char]0x03a9 + '-'
+            $padding = 240 - (Join-Path $pathFixture.FullName "$label\SectorSystem.exe").Length
+            if ($padding -lt 0) { throw 'The temporary path is too long to construct the 240-character fixture.' }
+            $deepExtract = Join-Path $pathFixture.FullName ($label + ('x' * $padding))
+            Expand-Archive -LiteralPath $zip -DestinationPath $deepExtract
+            $deepExe = Join-Path $deepExtract 'SectorSystem.exe'
+            $startup = & "$PSScriptRoot\Measure-Performance.ps1" -Executable $deepExe -StartupOnly -Trials 1 |
+                Out-String | ConvertFrom-Json
+            if ($startup.Trials.Count -ne 1 -or $startup.Trials[0].StartupReadyMs -le 0) {
+                throw 'The 240-character packaged startup did not render.'
+            }
+            Write-Host 'Extracted application rendered and closed at a 240-character executable path.'
+        } finally {
+            $resolved = Get-Item -LiteralPath $pathFixture.FullName
+            $temp = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath())
+            if ([IO.Path]::GetDirectoryName($resolved.FullName) -ne $temp -or
+                $resolved.FullName -ne $pathFixture.FullName -or $resolved.Name -notlike 'SectorSystem-PathSmoke-*' -or
+                ($resolved.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Unexpected packaged path test cleanup directory.'
+            }
+            [IO.Directory]::Delete($resolved.FullName, $true)
         }
     }
 } finally {

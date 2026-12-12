@@ -1,6 +1,41 @@
+using System.Collections.Specialized;
+using System.Diagnostics;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+if (args.Length >= 2 && args[0] == "--check-github-update")
+{
+    var feed = new UpdateFeed();
+    bool installed = args.Contains("--msi");
+    var result = await feed.CheckAsync(args[1], installed, default, args.Contains("--prereleases"));
+    Console.WriteLine(result.Message);
+    if (args.Contains("--verify-pair"))
+    {
+        var next = result.Asset ?? throw new IOException("The newer test release is missing.");
+        var before = await feed.FindVersionAsync(args[1], installed, default)
+            ?? throw new IOException("The rollback release is missing.");
+        Console.WriteLine($"{before.Tag}: {await feed.ResolveCommitAsync(before, default)}");
+        Console.WriteLine($"{next.Tag}: {await feed.ResolveCommitAsync(next, default)}");
+        Console.WriteLine(next.Url);
+    }
+    return;
+}
+if (args.Length > 0 && args[0] == "--update-transaction")
+{
+    UpdateManagerChecks.RunInstalled(args[1..]);
+    return;
+}
+if (args.Length > 0 && args[0] == "--portable-update")
+{
+    UpdateManagerChecks.RunPortable(args[1..]);
+    return;
+}
+if (args is ["--measure-search"])
+{
+    await MeasureSearchAsync();
+    return;
+}
+
 var root = Path.Combine(Path.GetTempPath(), "SectorSystem-check-" + Guid.NewGuid());
 Directory.CreateDirectory(Path.Combine(root, "one"));
 Directory.CreateDirectory(Path.Combine(root, "two"));
@@ -41,6 +76,7 @@ try
     }
     using var pane = new PaneViewModel(Read);
     Check(!pane.CanGoBack && !pane.CanGoForward && !pane.CanGoUp && !pane.CanRefresh, "empty pane commands disabled");
+    Check(!pane.IsPhotoView && !pane.IsDetailsView, "an uninitialized pane does not expose a folder view");
     await pane.NavigateAsync(a); await pane.NavigateAsync(b); await pane.NavigateAsync(c);
     Check(pane.CanGoBack && !pane.CanGoForward, "successful visits build back history");
     await pane.BackAsync();
@@ -77,6 +113,27 @@ try
     Check(independent.Title == "b | c", "dual tab title follows both folders");
     independent.DualPane = false;
     Check(independent.Title == "b" && ReferenceEquals(independent.ActivePane, independent.Left), "single-pane title and active pane follow visible side");
+
+    var many = Enumerable.Range(0, 5_000).Select(index =>
+        new FileEntry($"Item-{index:D5}", Path.Combine(a, $"Item-{index:D5}"), false, "File")).ToArray();
+    using var bulk = new PaneViewModel((_, _) => Task.FromResult<IReadOnlyList<FileEntry>>(many));
+    var published = bulk.Entries;
+    var resets = 0;
+    bulk.Entries.CollectionChanged += (_, change) =>
+    {
+        if (change.Action != NotifyCollectionChangedAction.Reset || bulk.Entries.Count != many.Length)
+            throw new InvalidOperationException("A partial large folder listing reached a bound observer.");
+        resets++;
+    };
+    await bulk.NavigateAsync(a);
+    Check(resets == 1 && ReferenceEquals(bulk.Entries, published) && bulk.Entries.SequenceEqual(many),
+        "large-folder navigation publishes the complete listing with one notification");
+    bulk.SortEntries("Name", descending: true);
+    Check(resets == 2 && bulk.Entries.SequenceEqual(many.Reverse()),
+        "large-folder sorting publishes the reordered listing with one notification");
+    await bulk.RefreshAsync();
+    Check(resets == 3 && bulk.Entries.SequenceEqual(many.Reverse()),
+        "large-folder refresh preserves the active sort and publishes one notification");
 
     var slow = new TaskCompletionSource<IReadOnlyList<FileEntry>>(TaskCreationOptions.RunContinuationsAsynchronously);
     var fast = new TaskCompletionSource<IReadOnlyList<FileEntry>>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -118,6 +175,23 @@ try
         Check(!searchPane.IsSearchOpen && !searchPane.CanGoBack && searchPane.Entries.SequenceEqual(listing),
             "Back exits search without creating a navigation history entry");
 
+        await searchPane.SearchAsync("needle", new(SearchItemKind.Files, " .TXT "));
+        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([nestedMatch]),
+            "search filters by file type and case-insensitive extension");
+        var newMatch = Path.Combine(matchingFolder.FullName, "New-needle.txt");
+        File.WriteAllText(newMatch, "new");
+        await searchPane.RefreshAsync();
+        Check(searchPane.SearchResults.Select(item => item.FullPath).ToHashSet().SetEquals([nestedMatch, newMatch]),
+            "refresh rescans the folder and reapplies active search filters");
+        File.Delete(newMatch);
+        await searchPane.SearchAsync("needle", new(SearchItemKind.Folders));
+        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([matchingFolder.FullName]),
+            "folders-only search can still find descendant folders");
+        await searchPane.SearchAsync("", new(Extension: "txt", IncludeSubfolders: false));
+        Check(searchPane.SearchResults.Select(item => item.FullPath).SequenceEqual([Path.Combine(searchRoot.FullName, "unrelated.txt")]),
+            "extension-only search can stay in the current folder");
+        await searchPane.BackAsync();
+
         if (OperatingSystem.IsWindows())
         {
             var hiddenFolder = childFolder.CreateSubdirectory("hidden-parent");
@@ -153,6 +227,119 @@ try
         try { await FileSystemBrowser.SearchAsync(searchRoot.FullName, "needle", false, false, stopped.Token); }
         catch (OperationCanceledException) { canceled = true; }
         Check(canceled, "recursive search honors cancellation");
+    }
+
+    if (OperatingSystem.IsWindows() && new DriveInfo(Path.GetPathRoot(searchRoot.FullName)!).DriveType == DriveType.Fixed)
+    {
+        var index = new FolderSearchIndex();
+        var options = new FolderSearchOptions(SearchItemKind.Files, "txt");
+        var scope = new SearchScope(searchRoot.FullName, false, false, true);
+        try
+        {
+            var cold = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+            var warm = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+            Check(!cold.FromIndex && warm.FromIndex && warm.Entries.SequenceEqual(cold.Entries),
+                "repeat queries reuse a complete index and return the same metadata");
+            var filter = await index.SearchAsync(scope, "unrelated", options with { Extension = "TXT" }, false, CancellationToken.None);
+            Check(filter.FromIndex && filter.Entries.Single().Name == "unrelated.txt",
+                "changing the substring or extension can reuse the index");
+
+            var renamed = Path.Combine(matchingFolder.FullName, "Renamed-needle.txt");
+            File.Move(nestedMatch, renamed);
+            FolderSearchResult changed = warm;
+            var deadline = Stopwatch.StartNew();
+            while (deadline.Elapsed < TimeSpan.FromSeconds(3))
+            {
+                changed = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+                if (changed.Entries.Any(item => item.FullPath == renamed)) break;
+                await Task.Delay(30);
+            }
+            Check(changed.Entries.Select(item => item.FullPath).SequenceEqual([renamed]),
+                "a nested rename invalidates the index and replaces the old result");
+
+            var currentFolder = await index.SearchAsync(scope with { IncludeSubfolders = false }, "needle.txt", options, false, CancellationToken.None);
+            Check(!currentFolder.FromIndex && currentFolder.Entries.Count == 0,
+                "an index cannot leak results across search scope changes");
+
+            index.Clear();
+            var rebuiltSearch = await index.SearchAsync(scope, "needle.txt", options, false, CancellationToken.None);
+            Check(!rebuiltSearch.FromIndex && rebuiltSearch.Entries.Single().FullPath == renamed,
+                "a cleared search index is rebuilt on the next search");
+        }
+        finally { index.Clear(); }
+    }
+
+    var metadataFolder = searchRoot.CreateSubdirectory("metadata");
+    var metadataNested = metadataFolder.CreateSubdirectory("nested");
+    var reportFolder = metadataFolder.CreateSubdirectory("report-folder");
+    var firstDate = new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Local);
+    var lastDate = new DateTime(2024, 6, 3, 23, 59, 58, DateTimeKind.Local);
+    string CreateReport(DirectoryInfo parent, string name, int size, DateTime modified)
+    {
+        var path = Path.Combine(parent.FullName, name);
+        File.WriteAllBytes(path, new byte[size]);
+        File.SetLastWriteTime(path, modified);
+        return path;
+    }
+
+    var firstReport = CreateReport(metadataFolder, "report-first.txt", 1024, firstDate);
+    var lastReport = CreateReport(metadataNested, "report-last.txt", 2048, lastDate);
+    var tooSmall = CreateReport(metadataNested, "report-small.txt", 1023, firstDate);
+    var tooLarge = CreateReport(metadataNested, "report-large.txt", 2049, lastDate);
+    CreateReport(metadataFolder, "report-other.bin", 1024, firstDate);
+    CreateReport(metadataFolder, "report-old.txt", 1024, firstDate.AddSeconds(-2));
+    CreateReport(metadataFolder, "report-future.txt", 1024, lastDate.AddSeconds(2));
+    Directory.SetLastWriteTime(reportFolder.FullName, firstDate);
+
+    var metadataOptions = new FolderSearchOptions(Extension: "txt",
+        ModifiedFrom: DateOnly.FromDateTime(firstDate), ModifiedThrough: DateOnly.FromDateTime(lastDate),
+        MinimumBytes: 1024, MaximumBytes: 2048);
+    var directReports = await FileSystemBrowser.SearchAsync(metadataFolder.FullName, "report", false, false,
+        CancellationToken.None, metadataOptions);
+    Check(directReports.Entries.Select(entry => entry.FullPath).ToHashSet().SetEquals([firstReport, lastReport]),
+        "direct search combines inclusive modified dates and byte bounds with name, extension and subfolders");
+
+    var metadataIndex = new FolderSearchIndex();
+    try
+    {
+        var scope = new SearchScope(metadataFolder.FullName, false, false, true);
+        await metadataIndex.SearchAsync(scope, "report", new(), false, CancellationToken.None);
+        var indexedReports = await metadataIndex.SearchAsync(scope, "report", metadataOptions, false, CancellationToken.None);
+        bool fixedWindowsDrive = OperatingSystem.IsWindows() && new DriveInfo(Path.GetPathRoot(metadataFolder.FullName)!).DriveType == DriveType.Fixed;
+        Check((!fixedWindowsDrive || indexedReports.FromIndex) && indexedReports.Entries.SequenceEqual(directReports.Entries),
+            "a warm index and direct scan agree when metadata filters are applied");
+
+        var bounded = await metadataIndex.SearchAsync(scope, "", new FolderSearchOptions(MinimumBytes: 1024),
+            false, CancellationToken.None);
+        Check(bounded.Entries.All(entry => !entry.IsDirectory && entry.Bytes >= 1024) &&
+            bounded.Entries.Any(entry => entry.FullPath == tooLarge) &&
+            bounded.Entries.All(entry => entry.FullPath != tooSmall), "an open-ended minimum size filters files using exact bytes");
+
+        var recentFolders = await metadataIndex.SearchAsync(scope, "report",
+            new FolderSearchOptions(SearchItemKind.Folders, ModifiedFrom: DateOnly.FromDateTime(firstDate),
+                ModifiedThrough: DateOnly.FromDateTime(firstDate)), false, CancellationToken.None);
+        Check(recentFolders.Entries.Single().FullPath == reportFolder.FullName,
+            "date-only filtering includes folders and accepts an entire single calendar day");
+    }
+    finally { metadataIndex.Clear(); }
+
+    using (var metadataPane = new PaneViewModel())
+    {
+        await metadataPane.NavigateAsync(metadataFolder.FullName);
+        await metadataPane.SearchAsync("", new FolderSearchOptions(ModifiedThrough: DateOnly.FromDateTime(firstDate)));
+        Check(metadataPane.IsSearchOpen && metadataPane.SearchResults.Any(entry => entry.FullPath == reportFolder.FullName),
+            "a modified-date bound alone can start a search");
+        await metadataPane.SearchAsync("", new FolderSearchOptions(MaximumBytes: 1023));
+        Check(metadataPane.SearchResults.Select(entry => entry.FullPath).SequenceEqual([tooSmall]),
+            "a maximum file size alone can start a search");
+        await metadataPane.SearchAsync("report", metadataOptions);
+        await metadataPane.SearchAsync("report", metadataOptions);
+        var addedReport = CreateReport(metadataNested, "report-added.txt", 1500, lastDate);
+        var ignoredReport = CreateReport(metadataNested, "report-ignored.txt", 1500, firstDate.AddDays(-1));
+        await metadataPane.RefreshAsync();
+        Check(metadataPane.SearchResults.Select(entry => entry.FullPath).ToHashSet().SetEquals([firstReport, lastReport, addedReport]) &&
+            metadataPane.SearchResults.All(entry => entry.FullPath != ignoredReport),
+            "refresh rescans changed files with the current metadata bounds intact");
     }
 
     var dashboard = await FileSystemBrowser.ReadAsync(FileSystemBrowser.ThisPc, CancellationToken.None);
@@ -554,6 +741,16 @@ try
     Check(tabA.Left.View != tabA.Right.View && tabB.Left.View == ItemView.LargeIcons, "view choices stay independent across panes and tabs");
     appearanceSettings.Appearance.View = ItemView.Tiles; appearanceStore.Save(appearanceSettings);
     Check(appearanceStore.Load().Appearance.View == ItemView.Tiles, "default view survives preference save and reload");
+    var paddedFolder = new byte[8 * 6 * 4];
+    for (int y = 2; y <= 3; y++)
+        for (int x = 2; x <= 5; x++)
+            paddedFolder[(y * 8 + x) * 4 + 3] = 255;
+    var fittedFolder = new IconPixels(paddedFolder, 8, 6).TrimTransparentPadding();
+    Check(fittedFolder.Width == 6 && fittedFolder.Height == 4 &&
+        fittedFolder.Pixels.Count(value => value == 255) == 8 &&
+        fittedFolder.Pixels[(1 * 6 + 1) * 4 + 3] == 255,
+        "folder artwork trims transparent margins without resampling or removing visible pixels");
+
     var resourceIcon = Path.Combine(Environment.SystemDirectory, "imageres.dll") + "|2";
     Check(AppearanceSettings.IconFile(resourceIcon) == resourceIcon, "Windows library icon references survive normalization");
     var normalMetadata = await FileSystemBrowser.ReadAsync(Path.Combine(root,"one"), CancellationToken.None);
@@ -589,6 +786,156 @@ try
     Check(conflictBlocked && File.ReadAllText(renameSource)=="existing version" && File.ReadAllText(renameTarget)=="uncommitted content", "rename never overwrites a conflicting file");
     var escapeBlocked=false;try{ItemOperations.Rename(renameSource,"../outside.txt");}catch(ArgumentException){escapeBlocked=true;}
     Check(escapeBlocked && File.Exists(renameSource), "rename cannot move an item outside its parent folder");
+    var batchFolder = Directory.CreateDirectory(Path.Combine(root, "batch-rename")).FullName;
+    FileEntry BatchEntry(string name, bool directory = false)
+    {
+        var path = Path.Combine(batchFolder, name);
+        if (directory) Directory.CreateDirectory(path);
+        else File.WriteAllText(path, name);
+        return new(name, path, directory, directory ? "File folder" : "TXT File");
+    }
+
+    var draftFile = BatchEntry("draft-one.txt");
+    var draftFolder = BatchEntry("draft-two", directory: true);
+    File.WriteAllText(Path.Combine(draftFolder.FullPath, "contents.txt"), "preserved");
+    var occupied = BatchEntry("FINAL-one.txt");
+    if (OperatingSystem.IsWindows()) File.SetAttributes(occupied.FullPath, FileAttributes.Hidden);
+    FileEntry[] mixed = [draftFile, draftFolder];
+    var firstNames = BatchRename.ReadNames(batchFolder);
+
+    var conflict = BatchRename.Preview(batchFolder, mixed, firstNames, false, "draft", "final");
+    Check(conflict[0].NewName == "final-one.txt" && conflict[0].Problem == "Name already exists" &&
+        conflict[1].NewName == "final-two" && conflict[1].Problem is null &&
+        File.Exists(draftFile.FullPath) && Directory.Exists(draftFolder.FullPath),
+        "batch preview is read-only and reports case-insensitive collisions with hidden files");
+    var rejected = BatchRename.Apply(batchFolder, conflict);
+    Check(rejected.Completed == 0 && File.Exists(draftFile.FullPath) &&
+        Directory.Exists(draftFolder.FullPath) && File.ReadAllText(occupied.FullPath) == occupied.Name,
+        "one occupied target blocks the entire batch before any rename");
+
+    FileEntry[] duplicateSources = [BatchEntry("prea.txt"), BatchEntry("apre.txt")];
+    var duplicated = BatchRename.Preview(batchFolder, duplicateSources, BatchRename.ReadNames(batchFolder), false, "pre", "");
+    Check(duplicated.All(row => row.NewName == "a.txt" && row.Problem == "Duplicate proposed name"),
+        "the preview flags all proposed duplicates");
+    var invalidRenamePreview = BatchRename.Preview(batchFolder, mixed, firstNames, false, "draft", "../escape");
+    Check(invalidRenamePreview.All(row => row.Problem == "Invalid Windows name"), "the preview rejects path fragments and invalid names");
+    Check(new[] { "NUL.txt", "AUX", "file.", "file ", "a:b", "COM1.log", new string('a', 256) }
+        .All(name => !ItemOperations.IsValidWindowsName(name)), "Windows device names, trailing dots and spaces, streams and long leaves are rejected");
+
+    var numbered = BatchRename.Preview(batchFolder, mixed, firstNames, true, "Release", "");
+    Check(numbered.All(row => row.Problem is null) &&
+        numbered.Select(row => row.NewName).SequenceEqual(["Release 01.txt", "Release 02"]),
+        "numbered batch preview follows the selection order and preserves file extensions");
+    var newlyOccupied = BatchEntry("Release 02");
+    var lateConflict = BatchRename.Apply(batchFolder, numbered);
+    Check(lateConflict.Completed == 0 && lateConflict.Rows[1].Problem == "Name already exists" &&
+        File.Exists(draftFile.FullPath) && Directory.Exists(draftFolder.FullPath),
+        "apply rechecks destinations that appeared after preview");
+    File.Delete(newlyOccupied.FullPath);
+    var appliedBatch = BatchRename.Apply(batchFolder, numbered);
+    Check(appliedBatch.Completed == 2 && appliedBatch.Error is null &&
+        File.ReadAllText(Path.Combine(batchFolder, "Release 01.txt")) == draftFile.Name &&
+        File.ReadAllText(Path.Combine(batchFolder, "Release 02", "contents.txt")) == "preserved" &&
+        !File.Exists(draftFile.FullPath) && !Directory.Exists(draftFolder.FullPath),
+        "applying a valid batch renames both files and folders without changing their contents");
+
+    FileEntry[] caseSources = [BatchEntry("lowcase.txt"), BatchEntry("lowcase-folder", directory: true)];
+    var casePreview = BatchRename.Preview(batchFolder, caseSources, BatchRename.ReadNames(batchFolder), false, "lowcase", "LOWCASE");
+    var caseResult = BatchRename.Apply(batchFolder, casePreview);
+    var storedNames = BatchRename.ReadNames(batchFolder);
+    Check(caseResult.Completed == 2 && storedNames["LOWCASE.txt"].Contains("LOWCASE.txt", StringComparer.Ordinal) &&
+        storedNames["LOWCASE-folder"].Contains("LOWCASE-folder", StringComparer.Ordinal),
+        "case-only file and folder renames are allowed when no other entry owns the name");
+
+    if (OperatingSystem.IsWindows())
+    {
+        var renameHistory = new BatchRenameHistory();
+        Check(renameHistory.Record(batchFolder, appliedBatch) && renameHistory.CanReplay(batchFolder, undo: true) &&
+            !renameHistory.CanReplay(batchFolder, undo: false) && !renameHistory.CanReplay(root, undo: true),
+            "a verified batch is available for undo only in its folder");
+
+        var undoBlocker = BatchEntry("DRAFT-TWO");
+        File.SetAttributes(undoBlocker.FullPath, FileAttributes.Hidden);
+        var blockedUndo = await renameHistory.ReplayAsync(batchFolder, undo: true);
+        Check(blockedUndo is { Completed: 0, Error: not null } &&
+            blockedUndo.Rows[1].Problem == "Name already exists" &&
+            File.ReadAllText(undoBlocker.FullPath) == undoBlocker.Name &&
+            File.Exists(Path.Combine(batchFolder, "Release 01.txt")) && !File.Exists(draftFile.FullPath) &&
+            Directory.Exists(Path.Combine(batchFolder, "Release 02")) &&
+            renameHistory.CanReplay(batchFolder, undo: true) && !renameHistory.CanReplay(batchFolder, undo: false),
+            "an occupied undo destination blocks the whole batch and keeps undo available");
+        File.Delete(undoBlocker.FullPath);
+
+        var undone = await renameHistory.ReplayAsync(batchFolder, undo: true);
+        Check(undone is { Completed: 2, Error: null } &&
+            File.ReadAllText(draftFile.FullPath) == draftFile.Name &&
+            File.ReadAllText(Path.Combine(draftFolder.FullPath, "contents.txt")) == "preserved" &&
+            !File.Exists(Path.Combine(batchFolder, "Release 01.txt")) &&
+            !Directory.Exists(Path.Combine(batchFolder, "Release 02")) &&
+            !renameHistory.CanReplay(batchFolder, undo: true) && renameHistory.CanReplay(batchFolder, undo: false),
+            "undo restores both original names and contents and enables redo");
+
+        var redoBlocker = BatchEntry("RELEASE 02");
+        var blockedRedo = await renameHistory.ReplayAsync(batchFolder, undo: false);
+        Check(blockedRedo is { Completed: 0, Error: not null } &&
+            blockedRedo.Rows[1].Problem == "Name already exists" &&
+            File.ReadAllText(redoBlocker.FullPath) == redoBlocker.Name &&
+            File.Exists(draftFile.FullPath) && Directory.Exists(draftFolder.FullPath) &&
+            !File.Exists(Path.Combine(batchFolder, "Release 01.txt")) && renameHistory.CanReplay(batchFolder, undo: false),
+            "an occupied redo destination blocks the whole batch and keeps redo available");
+        File.Delete(redoBlocker.FullPath);
+
+        var redone = await renameHistory.ReplayAsync(batchFolder, undo: false);
+        Check(redone is { Completed: 2, Error: null } &&
+            File.ReadAllText(Path.Combine(batchFolder, "Release 01.txt")) == draftFile.Name &&
+            File.ReadAllText(Path.Combine(batchFolder, "Release 02", "contents.txt")) == "preserved" &&
+            !File.Exists(draftFile.FullPath) && !Directory.Exists(draftFolder.FullPath) &&
+            renameHistory.CanReplay(batchFolder, undo: true) && !renameHistory.CanReplay(batchFolder, undo: false),
+            "redo reapplies both names without changing file or folder contents");
+
+        var appliedFile = Path.Combine(batchFolder, "Release 01.txt");
+        var relocatedFile = Path.Combine(batchFolder, "externally moved.txt");
+        File.Move(appliedFile, relocatedFile);
+        File.WriteAllText(appliedFile, "unrelated replacement");
+        var blockedIdentity = await renameHistory.ReplayAsync(batchFolder, undo: true);
+        Check(blockedIdentity is { Completed: 0, Error: not null } &&
+            blockedIdentity.Rows[0].Problem == "Original item has changed or is unavailable" &&
+            File.ReadAllText(appliedFile) == "unrelated replacement" && File.ReadAllText(relocatedFile) == draftFile.Name &&
+            Directory.Exists(Path.Combine(batchFolder, "Release 02")),
+            "undo refuses to rename a different file that reused the recorded name");
+        File.Delete(appliedFile);
+        File.Move(relocatedFile, appliedFile);
+        Check((await renameHistory.ReplayAsync(batchFolder, undo: true))?.Completed == 2,
+            "undo can be retried after the original item returns");
+
+        var renamedAgain = BatchRename.Apply(batchFolder,
+            BatchRename.Preview(batchFolder, mixed, BatchRename.ReadNames(batchFolder), true, "New phase", ""));
+        Check(renameHistory.Record(batchFolder, renamedAgain) && !renameHistory.CanReplay(batchFolder, undo: false),
+            "a new successful batch clears the redo stack in its folder");
+
+        var caseHistory = new BatchRenameHistory();
+        bool recordedCase = caseHistory.Record(batchFolder, caseResult);
+        var undoCase = await caseHistory.ReplayAsync(batchFolder, undo: true);
+        bool lowerCaseRestored = BatchRename.ReadNames(batchFolder)["lowcase-folder"].Contains("lowcase-folder", StringComparer.Ordinal);
+        var redoCase = await caseHistory.ReplayAsync(batchFolder, undo: false);
+        bool upperCaseRestored = BatchRename.ReadNames(batchFolder)["LOWCASE.txt"].Contains("LOWCASE.txt", StringComparer.Ordinal);
+        Check(recordedCase && undoCase is { Completed: 2, Error: null } && lowerCaseRestored &&
+            redoCase is { Completed: 2, Error: null } && upperCaseRestored, "case-only file and folder renames undo and redo");
+
+        FileEntry[] busySources = [BatchEntry("queued-a.txt"), BatchEntry("queued-b.txt"), BatchEntry("queued-c.txt")];
+        var busyPreview = BatchRename.Preview(batchFolder, busySources, BatchRename.ReadNames(batchFolder), false, "queued", "done");
+        using var held = new FileStream(busySources[1].FullPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        var partial = BatchRename.Apply(batchFolder, busyPreview);
+        Check(partial.Completed == 1 && partial.Error?.Contains("queued-b.txt", StringComparison.Ordinal) == true &&
+            File.Exists(Path.Combine(batchFolder, "done-a.txt")) && File.Exists(busySources[2].FullPath) &&
+            !File.Exists(Path.Combine(batchFolder, "done-c.txt")),
+            "a locked item stops the batch and reports how many operations completed");
+        var partialHistory = new BatchRenameHistory();
+        Check(partialHistory.Record(batchFolder, partial) &&
+            (await partialHistory.ReplayAsync(batchFolder, undo: true))?.Completed == 1 &&
+            File.Exists(busySources[0].FullPath) && File.Exists(busySources[2].FullPath),
+            "undo restores only the completed rows of a partially applied batch");
+    }
     Check(ImageErrors.IsRecoverable(new ObjectDisposedException("recycled image")), "recycled image disposal is a recoverable render failure");
     Check(ImageErrors.IsRecoverable(new OperationCanceledException()), "canceled image work is recoverable");
     Check(ImageErrors.IsRecoverable(new System.Runtime.InteropServices.COMException("closed",unchecked((int)0x80000013))), "WinRT RO_E_CLOSED is contained by the image pipeline");
@@ -606,12 +953,13 @@ try
     Check(overlapBlocked,"overlapping source selections are rejected before transfer");
     if(OperatingSystem.IsWindows())
     {
-        Task<bool> ExecuteSta(TransferPlan plan)
+        Task<T> OnSta<T>(Func<T> action)
         {
-            var completion=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var thread=new Thread(()=>{try{completion.SetResult(TransferService.Execute(plan,quiet:true));}catch(Exception ex){completion.SetException(ex);}}){IsBackground=true};
+            var completion=new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread=new Thread(()=>{try{completion.SetResult(action());}catch(Exception ex){completion.SetException(ex);}}){IsBackground=true};
             thread.SetApartmentState(ApartmentState.STA);thread.Start();return completion.Task;
         }
+        Task<bool> ExecuteSta(TransferPlan plan) => OnSta(() => TransferService.Execute(plan, quiet: true));
         var copied=await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,false));
         Check(copied&&File.ReadAllText(Path.Combine(transferDest,"code.txt"))=="uncommitted source"&&File.Exists(transferFile),"native drag copy preserves source and destination bytes");
         File.WriteAllText(transferFile,"incoming version");
@@ -622,12 +970,79 @@ try
         Check(File.ReadAllText(Path.Combine(transferDest,"repository",".git","config"))=="owned git fixture", "native folder copy preserves Git metadata");
         var move=await ExecuteSta(TransferService.Prepare(new[]{transferFile},transferDest,true));
         Check(move&&!File.Exists(transferFile)&&Directory.GetFiles(transferDest).Count(path=>File.ReadAllText(path)=="incoming version")==2,"native drag move preserves incoming data and keeps conflicting destination");
+        await OnSta(() =>
+        {
+            var history = new TransferHistory();
+            var originatingFolder = Directory.CreateDirectory(Path.Combine(root, "history-source")).FullName;
+            var destination = Directory.CreateDirectory(Path.Combine(root, "history-destination")).FullName;
+            var source = Path.Combine(originatingFolder, "sample.txt");
+            var occupied = Path.Combine(destination, "sample.txt");
+            File.WriteAllText(source, "incoming");
+            File.WriteAllText(occupied, "existing");
+            var copy = TransferService.ExecuteTracked(TransferService.Prepare([source], destination, false), 0, quiet: true);
+            var copiedPath = copy.Changes.Single().Destination!;
+            Check(history.Record(destination, copy, 1) && copiedPath != occupied, "copy history captures the actual keep-both path");
+            string Replay(string folder, bool undo) => history.Replay(folder, undo, 0, quiet: true);
+            Check(Replay(destination, true).StartsWith("Undid") && !File.Exists(copiedPath) &&
+                File.ReadAllText(occupied) == "existing" && File.ReadAllText(source) == "incoming",
+                "copy undo recycles only the verified copy");
+            File.WriteAllText(copiedPath, "new occupant");
+            Check(Replay(destination, false).StartsWith("Redo stopped after 0") &&
+                File.ReadAllText(copiedPath) == "new occupant" && history.CanReplay(destination, false),
+                "copy redo refuses an occupied target and stays retryable");
+            File.Delete(copiedPath);
+            Check(Replay(destination, false).StartsWith("Redid") && File.ReadAllText(copiedPath) == "incoming",
+                "copy redo restores the exact copy");
+            File.Delete(occupied);
+            var dir = Directory.CreateDirectory(Path.Combine(originatingFolder, "test-folder"));
+            File.WriteAllText(Path.Combine(dir.FullName, "child.txt"), "child");
+            var moving = TransferService.ExecuteTracked(TransferService.Prepare([source, dir.FullName], destination, true), 0, quiet: true);
+            Check(history.Record(originatingFolder, moving, 2) && !File.Exists(source) && !Directory.Exists(dir.FullName),
+                "move history records the file and top-level folder");
+            File.WriteAllText(source, "blocked");
+            Check(Replay(originatingFolder, true).StartsWith("Undo stopped after 0") &&
+                File.ReadAllText(source) == "blocked" && Directory.Exists(Path.Combine(destination, dir.Name)),
+                "move undo checks all destinations before changing a batch");
+            File.Delete(source);
+            Check(Replay(originatingFolder, true).StartsWith("Undid") && File.ReadAllText(source) == "incoming" &&
+                File.ReadAllText(Path.Combine(dir.FullName, "child.txt")) == "child",
+                "move undo restores files and nested directory contents");
+            Check(Replay(originatingFolder, false).StartsWith("Redid") && !File.Exists(source) && !Directory.Exists(dir.FullName),
+                "move redo reapplies the batch");
+            var toDelete = Path.Combine(destination, "test-folder");
+            var removed = TransferService.DeleteTracked([toDelete], 0, quiet: true);
+            Check(history.Record(destination, removed, 1) && !Directory.Exists(toDelete),
+                "delete history captures a native Recycle Bin entry");
+            Directory.CreateDirectory(toDelete);
+            Check(Replay(destination, true).StartsWith("Undo stopped after 0") && !Directory.EnumerateFileSystemEntries(toDelete).Any(),
+                "delete undo refuses to merge into a new folder");
+            Directory.Delete(toDelete);
+            var restored = Replay(destination, true);
+            Check(restored.StartsWith("Undid") && File.ReadAllText(Path.Combine(toDelete, "child.txt")) == "child",
+                "delete undo restores the original folder from Recycle Bin (" + restored + ")");
+            Check(Replay(destination, false).StartsWith("Redid") && !Directory.Exists(toDelete),
+                "delete redo returns the restored folder to the Recycle Bin");
+            Check(Replay(destination, true).StartsWith("Undid") && Directory.Exists(toDelete),
+                "delete can be undone again after redo");
+            return true;
+        });
     }
     var viewPath=Path.Combine(root,"folder-views.json");var viewService=new SettingsService(viewPath);var viewSettings=new AppSettings();
     Check(viewSettings.ViewFor(root)==ItemView.MediumIcons,"unconfigured folders default to Medium icons");
     var images=Path.Combine(root,"images");var files=Path.Combine(root,"files");
     viewService.SaveFolderView(viewSettings,images,ItemView.LargeIcons);viewService.SaveFolderView(viewSettings,files,ItemView.Details);
+    var draftCommands = new SettingsDraft(viewSettings);
+    draftCommands.Values.HiddenCommands = ["Paste"];
+    draftCommands.Values.KeyboardShortcuts["Refresh"] = "F6";
+    Check(viewSettings.HiddenCommands.Length == 0 && viewSettings.KeyboardShortcuts.Count == 0,
+        "command and shortcut changes remain staged before Apply");
+    draftCommands.Apply(viewSettings, viewService.Save);
+    viewSettings.ShowPreviewPane = true;
+    viewSettings.ShowMetadataPane = true;
+    viewService.Save(viewSettings);
     var reopenedViews=viewService.Load();
+    Check(reopenedViews.HiddenCommands.SequenceEqual(["Paste"]) && reopenedViews.KeyboardShortcuts["Refresh"] == "F6" &&
+        reopenedViews.ShowPreviewPane && reopenedViews.ShowMetadataPane, "Pass 4 preferences survive restart");
     Check(reopenedViews.ViewFor(images)==ItemView.LargeIcons&&reopenedViews.ViewFor(files)==ItemView.Details,"different folder preferences survive restart");
     Check(reopenedViews.ViewFor(images.ToUpperInvariant()+Path.DirectorySeparatorChar)==ItemView.LargeIcons,"folder preference lookup ignores case and trailing separators");
     viewService.SaveDefaultFolderView(reopenedViews,ItemView.List);reopenedViews=viewService.Load();
@@ -815,6 +1230,8 @@ try
     afterApply.ResetSidebar();
     Check(liveSettings.Appearance.Accent == "#225588" && liveSettings.Folders[0].Name == "Draft shortcut",
         "cancel after Apply preserves the last committed appearance and sidebar");
+    ExplorerIntegrationChecks.Run(root, Check);
+    await UpdateManagerChecks.VerifyFeedAsync(root, Check);
     Console.WriteLine($"PASS: {checks} core checks");
 }
 finally
@@ -830,4 +1247,51 @@ void Check(bool condition, string name)
     if (!condition) throw new InvalidOperationException("FAIL: " + name);
     checks++;
     Console.WriteLine("PASS: " + name);
+}
+
+static async Task MeasureSearchAsync()
+{
+    const int folders = 120;
+    const int filesPerFolder = 100;
+    var fixture = Directory.CreateTempSubdirectory("SectorSystem-SearchMeasure-");
+    var index = new FolderSearchIndex();
+    try
+    {
+        for (int folder = 0; folder < folders; folder++)
+        {
+            var directory = fixture.CreateSubdirectory($"folder-{folder:D3}");
+            for (int file = 0; file < filesPerFolder; file++)
+                File.WriteAllText(Path.Combine(directory.FullName, $"sector-document-{file:D3}.txt"), "");
+        }
+
+        var options = new FolderSearchOptions(SearchItemKind.Files, "txt");
+        var scope = new SearchScope(fixture.FullName, false, false, true);
+        await FileSystemBrowser.SearchAsync(scope.Folder, "document-000", false, false, CancellationToken.None, options);
+
+        var time = Stopwatch.StartNew();
+        await index.SearchAsync(scope, "document-000", options, false, CancellationToken.None);
+        Console.WriteLine($"Cold index build ({folders * filesPerFolder:N0} files): {time.Elapsed.TotalMilliseconds:F2} ms");
+
+        var scans = new List<double>();
+        var indexed = new List<double>();
+        for (int file = 1; file <= 9; file++)
+        {
+            var query = $"document-{file:D3}";
+            time.Restart();
+            var direct = await FileSystemBrowser.SearchAsync(scope.Folder, query, false, false, CancellationToken.None, options);
+            scans.Add(time.Elapsed.TotalMilliseconds);
+
+            time.Restart();
+            var reused = await index.SearchAsync(scope, query, options, false, CancellationToken.None);
+            indexed.Add(time.Elapsed.TotalMilliseconds);
+            if (!reused.FromIndex || direct.Entries.Count != folders || !direct.Entries.SequenceEqual(reused.Entries))
+                throw new InvalidOperationException("The indexed query did not reproduce the direct scan results.");
+        }
+        Console.WriteLine($"Median of nine queries: direct scan {scans.Order().ElementAt(4):F2} ms, index {indexed.Order().ElementAt(4):F2} ms");
+    }
+    finally
+    {
+        index.Clear();
+        fixture.Delete(recursive: true);
+    }
 }

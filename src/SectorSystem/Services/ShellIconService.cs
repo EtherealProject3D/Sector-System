@@ -27,11 +27,27 @@ public static class ShellIconService
     {
         await workers.WaitAsync();
         try {
-            var pixels=await Task.Run(()=>ShellIconPixels.Read(path,directory,false,path.Contains('|')?size:32));
-            if(pixels is null)return null;
-            if(directory&&blue&&path!=FileSystemBrowser.ThisPc){ordinaryFolder??=Task.Run(()=>ShellIconPixels.Read("Sector-generic-folder",true,true));var generic=await ordinaryFolder;if(generic is not null&&pixels.AsSpan().SequenceEqual(generic))return new(null,true);}
-            var result=size>32&&!path.Contains('|')?await Task.Run(()=>ShellImageFactory.Read(path,size)):null;
-            return new(result??new IconPixels(pixels,path.Contains('|')?size:32,path.Contains('|')?size:32));
+            bool resource = path.Contains('|');
+            int fallbackSize = resource ? size : 32;
+            var pixels = await Task.Run(() => ShellIconPixels.Read(path, directory, false, fallbackSize));
+            if (pixels is null) return null;
+
+            bool genericFolder = false;
+            if (directory && !resource && path != FileSystemBrowser.ThisPc)
+            {
+                ordinaryFolder ??= Task.Run(() => ShellIconPixels.Read("Sector-generic-folder", true, true));
+                var generic = await ordinaryFolder;
+                genericFolder = generic is not null && pixels.AsSpan().SequenceEqual(generic);
+                if (genericFolder && blue) return new(null, true);
+            }
+
+            return await Task.Run(() =>
+            {
+                var result = size > 32 && !resource ? ShellImageFactory.Read(path, size) : null;
+                result ??= new IconPixels(pixels, fallbackSize, fallbackSize);
+                // The blue derivative already fills its frame. Match its visible bounds for the stock folder.
+                return new Payload(genericFolder ? result.TrimTransparentPadding() : result);
+            });
         }catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){return null;}
         finally{workers.Release();}
     }

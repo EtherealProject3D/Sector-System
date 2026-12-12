@@ -14,8 +14,9 @@ public sealed partial class BrowserPane
     private List<string> breadcrumbPaths = [];
     private static string? cutFormat;
     private bool creatingOrTransferring;
+    internal BatchRenameHistory RenameHistory { get; init; } = new();
     private HashSet<string>? refreshSelection;
-    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultList : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
+    private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultsView : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
     public event Action? SummaryChanged;
     public event Action<string>? OperationMessage;
@@ -90,7 +91,10 @@ public sealed partial class BrowserPane
         SortButton.Flyout = sorting;
 
         foreach (var list in new ListViewBase[] { DriveGrid, ClassicDriveList, IconGrid, ItemsList })
-            list.SelectionChanged += (_, _) => UpdateFileControls();
+            list.SelectionChanged += (_, _) =>
+            {
+                if (!updatingMarqueeSelection) UpdateFileControls();
+            };
         UpdateBreadcrumbs();
         UpdateFileControls();
     }
@@ -116,19 +120,36 @@ public sealed partial class BrowserPane
     internal void UpdateFileControls()
     {
         bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
-        int count = Selection.Length;
-        CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
-        RenameButton.IsEnabled = ready && count == 1;
+        UpdateSelectedItemCommands();
         PasteButton.IsEnabled = false;
         if (ready)
         {
             try { PasteButton.IsEnabled = Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
             catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
         }
-        UpdateOtherPaneCommands();
+        UpdateInspector();
         SummaryChanged?.Invoke();
     }
 
+    private void UpdateSelectedItemCommands()
+    {
+        bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
+        int count = ActiveList.SelectedItems.Count;
+        CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
+        RenameButton.IsEnabled = PropertiesButton.IsEnabled = ready && count > 0;
+        UpdateBatchRenameCommands();
+        UpdateTransferHistoryCommands();
+        UpdateOtherPaneCommands();
+    }
+
+    internal void UpdateBatchRenameCommands()
+    {
+        UndoBatchRenameButton.IsEnabled = CanReplayBatchRename(undo: true);
+        RedoBatchRenameButton.IsEnabled = CanReplayBatchRename(undo: false);
+    }
+
+    private bool CanReplayBatchRename(bool undo) => CanChooseFolderView && ViewModel.CanRefresh &&
+        !creatingOrTransferring && RenameHistory.CanReplay(ViewModel.Location, undo);
 
     internal async Task VerifyCommandBarAsync()
     {
@@ -431,13 +452,15 @@ public sealed partial class BrowserPane
             if (paths.Any(string.IsNullOrEmpty)) throw new ArgumentException("Choose filesystem items to paste.");
             bool move = data.RequestedOperation == DataPackageOperation.Move;
             var plan = await Task.Run(() => TransferService.Prepare(paths, destination, move));
-            bool completed = TransferService.Execute(plan, owner);
+            var outcome = TransferService.ExecuteTracked(plan, owner);
+            bool tracked = Transfers.Record(destination, outcome, plan.Sources.Length);
+            bool completed = outcome.Completed;
             if (completed && move && cutFormat is { } format && data.Contains(format))
             {
                 if (Clipboard.GetContent().Contains(format)) Clipboard.Clear();
                 cutFormat = null;
             }
-            return completed ? (move ? "Move complete" : "Copy complete") : "Paste stopped";
+            return TransferStatus(outcome, move ? "Move" : "Copy", tracked);
         });
     }
 
@@ -457,13 +480,110 @@ public sealed partial class BrowserPane
         try { answer = await dialog.ShowAsync(); }
         finally { modal?.Invoke(false); }
         if (answer == ContentDialogResult.Primary)
-            await RunFileCommand(() => Task.FromResult(TransferService.Delete(paths, owner) ? "Delete complete" : "Delete stopped"));
+        {
+            var folder = ViewModel.Location;
+            await RunFileCommand(() =>
+            {
+                var outcome = TransferService.DeleteTracked(paths, owner);
+                return Task.FromResult(TransferStatus(outcome, "Delete", Transfers.Record(folder, outcome, paths.Length)));
+            });
+        }
     }
 
-    private async void Rename_Click(object sender, RoutedEventArgs e)
+    private async void Rename_Click(object sender, RoutedEventArgs e) => await RenameSelectionAsync(Selection);
+
+    private async void Properties_Click(object sender, RoutedEventArgs e) => await ShowPropertiesAsync(Selection);
+
+    private void OpenInExplorer_Click(object sender, RoutedEventArgs e)
     {
-        if (Selection is [var entry] && !ViewModel.IsThisPc && ViewModel.CanRefresh)
-            await RenameEntryAsync(entry);
+        try { ExplorerFolderIntegration.OpenInExplorer(ViewModel.Location); }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { FileCommandStatus(ex.Message); }
+    }
+
+    private Task RenameSelectionAsync(IReadOnlyList<FileEntry> selection)
+    {
+        if (!CanChooseFolderView || !ViewModel.CanRefresh || creatingOrTransferring || selection.Count == 0)
+            return Task.CompletedTask;
+        if (selection.Count == 1) return RenameEntryAsync(selection[0]);
+
+        var selectedPaths = selection.Select(entry => entry.FullPath).ToHashSet(StringComparer.Ordinal);
+        var ordered = ActiveList.Items.OfType<FileEntry>().Where(entry => selectedPaths.Contains(entry.FullPath)).ToArray();
+        return ShowBatchRenameAsync(ordered);
+    }
+
+    private async Task ShowBatchRenameAsync(FileEntry[] ordered)
+    {
+        if (!RenameHistory.TryBeginBatch()) return;
+        string folder = ViewModel.Location;
+        creatingOrTransferring = true;
+        UpdateFileControls();
+        otherPane?.UpdateOtherPaneCommands();
+        modal?.Invoke(true);
+        try
+        {
+            var names = await Task.Run(() => BatchRename.ReadNames(folder));
+            var dialog = new BatchRenameDialog(folder, ordered, names, (DataTemplate)Resources["BatchRenameRowTemplate"],
+                XamlRoot.Size.Width)
+            {
+                XamlRoot = XamlRoot
+            };
+            await dialog.ShowAsync();
+            if (dialog.Outcome is { Completed: > 0 } outcome)
+            {
+                bool canUndo = RenameHistory.Record(folder, outcome);
+                if (FilesTransferred is not null) FilesTransferred.Invoke();
+                else await ViewModel.RefreshAsync();
+                var message = $"Renamed {outcome.Completed} {(outcome.Completed == 1 ? "item" : "items")}";
+                if (outcome.Error is not null) message += $" before stopping. {outcome.Error}";
+                if (!canUndo) message += " Undo is unavailable because Windows could not verify every renamed item.";
+                FileCommandStatus(message);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            FileCommandStatus(ex.Message);
+        }
+        finally
+        {
+            modal?.Invoke(false);
+            creatingOrTransferring = false;
+            RenameHistory.EndBatch();
+            UpdateFileControls();
+            otherPane?.UpdateOtherPaneCommands();
+        }
+    }
+
+    private async void UndoBatchRename_Click(object sender, RoutedEventArgs e) => await ReplayBatchRenameAsync(undo: true);
+
+    private async void RedoBatchRename_Click(object sender, RoutedEventArgs e) => await ReplayBatchRenameAsync(undo: false);
+
+    private Task ReplayBatchRenameAsync(bool undo)
+    {
+        if (!CanReplayBatchRename(undo)) return Task.CompletedTask;
+        string folder = ViewModel.Location;
+        return RunFileCommand(async () =>
+        {
+            var result = await RenameHistory.ReplayAsync(folder, undo);
+            string action = undo ? "Undo" : "Redo";
+            if (result is null) return $"{action} is unavailable in this folder.";
+            if (result.Error is not null)
+            {
+                string partial = result.Completed == 0 ? "" : $" after {result.Completed} {(result.Completed == 1 ? "item" : "items")}";
+                return $"{action} stopped{partial}. {result.Error}";
+            }
+            return $"{(undo ? "Undid" : "Redid")} batch rename for {result.Completed} {(result.Completed == 1 ? "item" : "items")}.";
+        });
+    }
+
+    private async Task ShowPropertiesAsync(IReadOnlyList<FileEntry> selection)
+    {
+        if (selection.Count == 0 || selection.Any(item => item.IsDrive) || creatingOrTransferring) return;
+        try { ShellContextMenu.ShowProperties(owner, selection.Select(item => item.FullPath).ToArray()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+            System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            await Error(ex.Message);
+        }
     }
 
     private async Task RenameEntryAsync(FileEntry entry)
@@ -520,21 +640,26 @@ public sealed partial class BrowserPane
     }
 
 
+    private static void AddLayoutChoices(IList<MenuFlyoutItemBase> items, ItemView current, Action<ItemView> choose)
+    {
+        string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
+        foreach (var view in Enum.GetValues<ItemView>())
+        {
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = names[(int)view], GroupName = "SectorView", IsChecked = view == current
+            };
+            item.Click += (_, _) => choose(view);
+            items.Add(item);
+        }
+    }
+
     private void PopulateViewChoices(IList<MenuFlyoutItemBase> items)
     {
         items.Clear();
         if (!ViewModel.IsThisPc)
         {
-            string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
-            foreach (var value in Enum.GetValues<ItemView>())
-            {
-                var item = new RadioMenuFlyoutItem
-                {
-                    Text = names[(int)value], GroupName = "SectorView", IsChecked = value == ViewModel.View
-                };
-                item.Click += (_, _) => ChooseView(value);
-                items.Add(item);
-            }
+            AddLayoutChoices(items, ViewModel.View, ChooseView);
             items.Add(new MenuFlyoutSeparator());
         }
         else
@@ -574,6 +699,12 @@ public sealed partial class BrowserPane
             spacing.Items.Add(item);
         }
         items.Add(spacing);
+        var preview = new ToggleMenuFlyoutItem { Text = "Preview pane", IsChecked = options.ShowPreviewPane };
+        preview.Click += (_, _) => { options.ShowPreviewPane = preview.IsChecked; OptionsChanged?.Invoke(); };
+        var details = new ToggleMenuFlyoutItem { Text = "Details pane", IsChecked = options.ShowMetadataPane };
+        details.Click += (_, _) => { options.ShowMetadataPane = details.IsChecked; OptionsChanged?.Invoke(); };
+        items.Add(preview);
+        items.Add(details);
     }
 
     private void PopulateSortChoices(IList<MenuFlyoutItemBase> items)

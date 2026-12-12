@@ -13,6 +13,8 @@ public sealed partial class BrowserPane
 {
     private AppSettings options = new();
     private InterfaceDensity? appliedDensity;
+    private Style? detailsRowStyle;
+    private Style? contentRowStyle;
     private DensityMetrics Spacing => DensityMetrics.For(options.Density);
     public event Action? OptionsChanged;
     internal event Action? DetailsLayoutChanged;
@@ -29,20 +31,26 @@ public sealed partial class BrowserPane
     internal void RefreshOptions()
     {
         UpdateDriveLayout();
+        ApplyCommandVisibility();
+        var bindings = options.KeyboardShortcuts;
+        ToolTipService.SetToolTip(BackButton, BrowserShortcuts.Caption(bindings, "Back"));
+        ToolTipService.SetToolTip(ForwardButton, BrowserShortcuts.Caption(bindings, "Forward"));
+        ToolTipService.SetToolTip(ParentButton, BrowserShortcuts.Caption(bindings, "Parent"));
+        ToolTipService.SetToolTip(RefreshButton, BrowserShortcuts.Caption(bindings, "Refresh"));
+        ToolTipService.SetToolTip(EditAddressSpace, BrowserShortcuts.Caption(bindings, "Address"));
+        ToolTipService.SetToolTip(SearchToggle, BrowserShortcuts.Caption(bindings, "Search", "Search this folder"));
+        ToolTipService.SetToolTip(CreateFolderButton, BrowserShortcuts.Caption(bindings, "NewFolder"));
+        ToolTipService.SetToolTip(UndoTransferButton, BrowserShortcuts.Caption(bindings, "UndoTransfer"));
+        ToolTipService.SetToolTip(RedoTransferButton, BrowserShortcuts.Caption(bindings, "RedoTransfer"));
+        UpdateInspector();
         if (appliedDensity != options.Density)
         {
             appliedDensity = options.Density;
             var spacing = Spacing;
-            ItemsList.ItemContainerStyle = new Style(typeof(ListViewItem))
-            {
-                Setters =
-                {
-                    new Setter(MinHeightProperty, spacing.RowHeight),
-                    new Setter(Control.PaddingProperty, new Thickness(0)),
-                    new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
-                    new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)
-                }
-            };
+            detailsRowStyle = RowStyle(spacing.RowHeight, HorizontalAlignment.Left);
+            contentRowStyle = RowStyle(spacing.RowHeight, HorizontalAlignment.Stretch);
+            ApplyRowStyle();
+            ApplySearchView();
 
             NavigationToolbar.MinHeight = spacing.NavigationHeight;
             NavigationToolbar.Padding = new Thickness(0, 0, 0, spacing.NavigationBottomPadding);
@@ -56,10 +64,36 @@ public sealed partial class BrowserPane
             foreach (var command in FileCommands.PrimaryCommands.OfType<AppBarButton>())
                 command.MinHeight = spacing.CommandHeight;
 
-            if (ViewModel.View == ItemView.Content) ItemsList.ItemTemplate = ContentRowTemplate();
+            if (ViewModel.View == ItemView.Content)
+            {
+                appliedView = null;
+                ApplyView();
+            }
         }
         DetailsLayoutChanged?.Invoke();
         SizeIconPanel();
+        SizeIconPanel(SearchResultGrid, searchView);
+    }
+
+    private static Style RowStyle(double height, HorizontalAlignment alignment) => new(typeof(ListViewItem))
+    {
+        Setters =
+        {
+            new Setter(MinHeightProperty, height),
+            new Setter(MarginProperty, new Thickness(0, 0, 16, 0)),
+            new Setter(HorizontalAlignmentProperty, alignment),
+            new Setter(Control.PaddingProperty, new Thickness(0)),
+            new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch),
+            new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Center)
+        }
+    };
+
+    private void ApplyRowStyle()
+    {
+        // Keep the unused space after the Details columns available for background gestures.
+        var style = ViewModel.View == ItemView.Content ? contentRowStyle : detailsRowStyle;
+        if (style is not null && !ReferenceEquals(ItemsList.ItemContainerStyle, style))
+            ItemsList.ItemContainerStyle = style;
     }
 
     private ListViewBase DriveList => options.ClassicDriveLayout ? ClassicDriveList : DriveGrid;
@@ -86,7 +120,9 @@ public sealed partial class BrowserPane
         PopulateViewChoices(view.Items);
         var choices = view.Items.OfType<MenuFlyoutSubItem>().Single(item => item.Text == "Drive layout");
         if (choices.Items[0] is not RadioMenuFlyoutItem { IsChecked: true } ||
-            view.Items.Count != 2 || ViewModel.Entries.Count == 0 || ViewModel.Entries.Any(entry => !entry.IsDrive))
+            choices.Items.Count != 2 || view.Items.OfType<MenuFlyoutSubItem>().Count() != 2 ||
+            view.Items.OfType<ToggleMenuFlyoutItem>().Count() != 2 ||
+            ViewModel.Entries.Count == 0 || ViewModel.Entries.Any(entry => !entry.IsDrive))
             throw new InvalidOperationException("This PC must default to cards and offer two drives-only layouts.");
 
         var originalWidth = MaxWidth;

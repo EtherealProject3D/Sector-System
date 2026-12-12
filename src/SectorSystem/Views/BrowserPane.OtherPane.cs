@@ -16,7 +16,8 @@ public sealed partial class BrowserPane
 
     internal void SetOtherPaneVisible(bool visible)
     {
-        OtherPaneButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        otherPaneAvailable = visible;
+        OtherPaneButton.Visibility = visible && !IsCommandHidden(OtherPaneButton) ? Visibility.Visible : Visibility.Collapsed;
         UpdateOtherPaneCommands();
     }
 
@@ -118,14 +119,15 @@ public sealed partial class BrowserPane
         if (OtherPaneDestination is not { } destination) return;
         var paths = Selection.Select(item => item.FullPath).ToArray();
         if (paths.Length == 0) return;
+        var folder = ViewModel.Location;
 
         await RunFileCommand(async () =>
         {
             var plan = await Task.Run(() => TransferService.Prepare(paths, destination, move));
-            bool completed = TransferService.Execute(plan, owner, quiet);
-            return move
-                ? (completed ? "Move complete" : "Move stopped")
-                : (completed ? "Copy complete" : "Copy stopped");
+            if (quiet)
+                return TransferService.Execute(plan, owner, quiet) ? "Transfer complete" : "Transfer stopped";
+            var outcome = TransferService.ExecuteTracked(plan, owner);
+            return TransferStatus(outcome, move ? "Move" : "Copy", Transfers.Record(folder, outcome, paths.Length));
         });
     }
 }

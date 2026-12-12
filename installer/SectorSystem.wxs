@@ -1,0 +1,28 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="$(ProductName)" Manufacturer="EtherealProject3D" Language="1033"
+           Version="$(MsiVersion)" ProductCode="$(ProductCode)" UpgradeCode="$(UpgradeCode)" Scope="perUser" InstallerVersion="500">
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of Sector System is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPCOMMENTS" Value="Sector System $(ApplicationVersion)" />
+    <Property Id="ARPPRODUCTICON" Value="SectorIcon" />
+    <Icon Id="SectorIcon" SourceFile="$(Payload)\Assets\SectorSystem.ico" />
+
+    <StandardDirectory Id="PerUserProgramFilesFolder">
+      <Directory Id="INSTALLFOLDER" Name="$(InstallName)" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="$(ShortcutGuid)" Bitness="always64">
+        <Shortcut Id="LaunchSector" Name="$(ProductName)" Target="[#SectorExecutable]"
+                  WorkingDirectory="INSTALLFOLDER" Icon="SectorIcon" />
+        <RegistryValue Root="HKCU" Key="$(RegistryKey)" Name="StartMenuShortcut" Value="1"
+                       Type="integer" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="SectorSystem" Title="Sector System">
+      <ComponentGroupRef Id="ApplicationPayload" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>

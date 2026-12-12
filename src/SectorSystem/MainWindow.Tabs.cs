@@ -215,5 +215,47 @@ public sealed partial class MainWindow
         var unavailable = await OpenTabAsync(backgroundFolder: Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
         if (!ReferenceEquals(Tabs.SelectedItem, initial) || Tabs.TabItems.Contains(unavailable))
             throw new InvalidOperationException("An unavailable background folder must leave the selected tab and remove its failed tab.");
+
+        var originalLeftPath = original.Left.Location;
+        var fixture = Directory.CreateTempSubdirectory("Sector-SearchLocation-");
+        var nested = fixture.CreateSubdirectory("child");
+        var path = Path.Combine(nested.FullName, "reveal.txt");
+        File.WriteAllText(path, "");
+        TabViewItem? revealed = null;
+        try
+        {
+            await original.Left.NavigateAsync(fixture.FullName);
+            await original.Left.SearchAsync("reveal");
+            var result = original.Left.SearchResults.Single();
+            await OpenSearchResultLocationAsync(result);
+            revealed = (TabViewItem)Tabs.TabItems[^1];
+            if (ReferenceEquals(revealed, initial))
+            {
+                revealed = null;
+                throw new InvalidOperationException("Open file location did not create a background tab.");
+            }
+            if (!ReferenceEquals(Tabs.SelectedItem, initial) ||
+                original.Left.SearchResults.Single() != result || !original.Left.IsSearchOpen)
+                throw new InvalidOperationException("Opening a result location must retain the original search and active tab.");
+            var destination = (TabViewModel)revealed.Tag;
+            if (destination.Left.Location != nested.FullName)
+                throw new InvalidOperationException("The background tab did not open the result's containing folder.");
+            Tabs.SelectedItem = revealed;
+            await Task.Delay(150);
+            Root.UpdateLayout();
+            var pane = paneViews[destination].Left;
+            var listing = (ListViewBase)pane.FindName(destination.Left.IsPhotoView ? "IconGrid" : "ItemsList");
+            if (listing.SelectedItem is not FileEntry selected || selected.FullPath != path)
+                throw new InvalidOperationException("Selecting the background tab did not highlight the search result.");
+        }
+        finally
+        {
+            Tabs.SelectedItem = initial;
+            if (revealed is not null) CloseTab(revealed);
+            await original.Left.NavigateAsync(originalLeftPath);
+            File.Delete(path);
+            nested.Delete();
+            fixture.Delete();
+        }
     }
 }

@@ -1,12 +1,17 @@
 name: Windows release ZIP
 on:
   push:
-    branches: ['feature/**', main]
+    branches: ['feature/**', dev, main]
     tags: ['v*']
     paths:
       - '.github/workflows/windows-release-zip.yml'
       - 'scripts/Pack-WindowsRelease.ps1'
       - 'scripts/release_zip.py'
+      - 'scripts/Pack-WindowsInstaller.ps1'
+      - 'scripts/installer_payload.py'
+      - 'installer/**'
+      - 'src/SectorSystem.Updater/**'
+      - 'src/SectorSystem/Services/UpdateTransaction.cs'
       - 'src/SectorSystem/Version.props'
   workflow_dispatch:
 
@@ -27,6 +32,12 @@ jobs:
       - name: Build, verify, and launch the portable ZIP
         shell: pwsh
         run: ./scripts/Pack-WindowsRelease.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'SectorRelease') -Smoke
+      - name: Build and compare the Windows installer
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'SectorRelease'
+          $zip = Get-ChildItem -LiteralPath $output -Filter '*.zip' -File | Select-Object -ExpandProperty FullName
+          ./scripts/Pack-WindowsInstaller.ps1 -ZipPath $zip -OutputDirectory $output
       - name: Upload verified release candidate
         uses: actions/upload-artifact@v4
         with:
@@ -34,4 +45,12 @@ jobs:
           path: |
             ${{ runner.temp }}/SectorRelease/*.zip
             ${{ runner.temp }}/SectorRelease/*.sha256
+          if-no-files-found: error
+      - name: Upload verified installer candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: SectorSystem-windows-x64-installer
+          path: |
+            ${{ runner.temp }}/SectorRelease/*.msi
+            ${{ runner.temp }}/SectorRelease/*.msi.sha256
           if-no-files-found: error

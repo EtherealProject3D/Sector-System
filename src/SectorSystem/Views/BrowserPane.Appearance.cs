@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
@@ -17,7 +18,30 @@ public sealed partial class BrowserPane
         ItemChrome.Track(IconGrid, () => roundedSelection);
         ItemChrome.Track(DriveGrid, () => roundedSelection);
         ItemChrome.Track(ClassicDriveList, () => roundedSelection);
-        ItemsList.SelectionChanged += (_, _) => ItemChrome.Refresh(ItemsList, roundedSelection, ShadeDetailsRow);
+        ItemChrome.Track(SearchResultList, () => roundedSelection);
+        ItemChrome.Track(SearchResultGrid, () => roundedSelection);
+        SearchResultGrid.ContainerContentChanging += UpdateHiddenItemStatus;
+        ItemsList.ContainerContentChanging += UpdateHiddenItemStatus;
+        IconGrid.ContainerContentChanging += UpdateHiddenItemStatus;
+        SearchResultList.ContainerContentChanging += UpdateHiddenItemStatus;
+        ItemsList.SelectionChanged += (_, _) =>
+        {
+            if (!updatingMarqueeSelection) UpdateDetailsSelectionShading();
+        };
+    }
+
+    private static void UpdateHiddenItemStatus(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        AutomationProperties.SetItemStatus(args.ItemContainer,
+            !args.InRecycleQueue && args.Item is FileEntry { IsHidden: true } ? "Hidden" : "");
+    }
+
+    private void UpdateDetailsSelectionShading()
+    {
+        if (!alternateDetailsRows || ViewModel.View != ItemView.Details || ItemsList.ItemsPanelRoot is not Panel panel)
+            return;
+
+        foreach (var item in panel.Children.OfType<SelectorItem>()) ShadeDetailsRow(item);
     }
 
     internal void SetItemAppearance(AppearanceSettings appearance)
@@ -31,6 +55,8 @@ public sealed partial class BrowserPane
         ItemChrome.Refresh(IconGrid, roundedSelection);
         ItemChrome.Refresh(DriveGrid, roundedSelection);
         ItemChrome.Refresh(ClassicDriveList, roundedSelection);
+        ItemChrome.Refresh(SearchResultList, roundedSelection);
+        ItemChrome.Refresh(SearchResultGrid, roundedSelection);
     }
 
     internal async Task VerifyItemAppearanceAsync()
@@ -47,6 +73,36 @@ public sealed partial class BrowserPane
             !Find<TextBlock>(first).Any(label =>
                 Equals(ToolTipService.GetToolTip(label), ViewModel.Entries[0].Name)))
             throw new InvalidOperationException("Icon sizing did not reset or the full filename tooltip is missing.");
+
+        var originalDensity = options.Density;
+        try
+        {
+            foreach (var density in Enum.GetValues<InterfaceDensity>())
+            {
+                options.Density = density;
+                RefreshOptions();
+                foreach (var mode in new[] { ItemView.MediumIcons, ItemView.LargeIcons })
+                {
+                    ViewModel.View = mode;
+                    IconGrid.ScrollIntoView(ViewModel.Entries[0]);
+                    var (firstIcon, firstLabel) = await WaitForIconTileAsync(0, density, mode);
+                    var (nextIcon, nextLabel) = await WaitForIconTileAsync(1, density, mode);
+                    double iconDelta = firstIcon.TransformToVisual(IconGrid).TransformPoint(default).Y -
+                        nextIcon.TransformToVisual(IconGrid).TransformPoint(default).Y;
+                    double labelDelta = firstLabel.TransformToVisual(IconGrid).TransformPoint(default).Y -
+                        nextLabel.TransformToVisual(IconGrid).TransformPoint(default).Y;
+                    if (Math.Abs(iconDelta) > 0.5 || Math.Abs(labelDelta) > 0.5 ||
+                        firstLabel.TextWrapping != TextWrapping.WrapWholeWords || firstLabel.MaxLines != 2 ||
+                        firstLabel.TextTrimming != TextTrimming.CharacterEllipsis)
+                        throw new InvalidOperationException($"Icon frames or filename lines are misaligned in {density} {mode}.");
+                }
+            }
+        }
+        finally
+        {
+            options.Density = originalDensity;
+            RefreshOptions();
+        }
 
         ViewModel.View = ItemView.Details;
         ItemsList.ScrollIntoView(ViewModel.Entries[1]);
@@ -67,6 +123,110 @@ public sealed partial class BrowserPane
             throw new InvalidOperationException("A selected row must use the selection background.");
         odd.IsSelected = false;
         SetItemAppearance(new AppearanceSettings());
+    }
+
+    internal async Task VerifyHiddenItemAppearanceAsync()
+    {
+        var original = ViewModel.Location;
+        var originalView = ViewModel.View;
+        var originalTheme = RequestedTheme;
+        var fixture = Directory.CreateTempSubdirectory("Sector-Hidden-");
+        var hiddenFolder = fixture.CreateSubdirectory("Sample hidden folder");
+        var hiddenFile = Path.Combine(fixture.FullName, "Sample hidden photo.png");
+        try
+        {
+            fixture.CreateSubdirectory("Sample ordinary folder");
+            File.WriteAllText(Path.Combine(fixture.FullName, "Sample ordinary file.txt"), "");
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Assets", "SectorFolder.png"), hiddenFile);
+            File.SetAttributes(hiddenFile, File.GetAttributes(hiddenFile) | FileAttributes.Hidden);
+            hiddenFolder.Attributes |= FileAttributes.Hidden;
+            await ViewModel.NavigateAsync(fixture.FullName);
+            if (ViewModel.Entries.Count != 2 || ViewModel.Entries.Any(entry => entry.IsHidden))
+                throw new InvalidOperationException("Hidden items appeared while the visibility option was off.");
+
+            ViewModel.SetItemVisibility(true, false);
+            if (ViewModel.Entries.Count != 4 || ViewModel.Entries.Count(entry => entry.IsHidden) != 2)
+                throw new InvalidOperationException("The visibility option did not reveal the hidden file and folder.");
+
+            foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark })
+            {
+                RequestedTheme = theme;
+                foreach (var view in Enum.GetValues<ItemView>())
+                {
+                    ViewModel.View = view;
+                    var list = ViewModel.IsPhotoView ? (ListViewBase)IconGrid : ItemsList;
+                    foreach (var entry in ViewModel.Entries)
+                        await VerifyHiddenItemAsync(list, entry, $"{theme} {view}");
+                }
+
+                await ViewModel.SearchAsync("sample");
+                try
+                {
+                    if (ViewModel.SearchResults.Count != 4)
+                        throw new InvalidOperationException("Search did not return the four hidden-item fixtures.");
+                    foreach (var entry in ViewModel.SearchResults)
+                        await VerifyHiddenItemAsync(SearchResultsView, entry, $"{theme} search");
+                }
+                finally { ViewModel.ExitSearch(); }
+            }
+        }
+        finally
+        {
+            RequestedTheme = originalTheme;
+            ViewModel.SetItemVisibility(false, false);
+            ViewModel.View = originalView;
+            if (original.Length > 0) await ViewModel.NavigateAsync(original);
+            fixture.Delete(recursive: true);
+        }
+    }
+
+    private async Task VerifyHiddenItemAsync(ListViewBase list, FileEntry entry, string surface)
+    {
+        list.ScrollIntoView(entry);
+        var deadline = DateTime.UtcNow.AddSeconds(2);
+        var expectedOpacity = entry.IsHidden ? 0.55 : 1.0;
+        var expectedStatus = entry.IsHidden ? "Hidden" : "";
+        do
+        {
+            await Task.Delay(30);
+            UpdateLayout();
+            if (list.ContainerFromItem(entry) is SelectorItem container &&
+                Find<ShellIcon>(container).FirstOrDefault(icon => icon.Path == entry.FullPath) is { } icon &&
+                Find<TextBlock>(container).FirstOrDefault(label => label.Text == entry.Name) is { } label &&
+                Math.Abs(icon.Opacity - expectedOpacity) < 0.001 && label.Opacity == 1 &&
+                AutomationProperties.GetItemStatus(container) == expectedStatus)
+            {
+                if (entry.IsHidden)
+                {
+                    container.IsSelected = true;
+                    if (!container.IsSelected || Math.Abs(icon.Opacity - expectedOpacity) >= 0.001 || label.Opacity != 1)
+                        throw new InvalidOperationException($"Selected hidden item appearance changed in {surface}.");
+                    container.IsSelected = false;
+                }
+                return;
+            }
+        }
+        while (DateTime.UtcNow < deadline);
+
+        throw new InvalidOperationException($"Hidden item icon, filename or automation status is incorrect for {entry.Name} in {surface}.");
+    }
+
+    private async Task<(ShellIcon Icon, TextBlock Label)> WaitForIconTileAsync(int index, InterfaceDensity density, ItemView view)
+    {
+        var entry = ViewModel.Entries[index];
+        var deadline = DateTime.UtcNow.AddSeconds(2);
+        do
+        {
+            await Task.Delay(40);
+            IconGrid.UpdateLayout();
+            if (IconGrid.ContainerFromIndex(index) is DependencyObject tile &&
+                Find<ShellIcon>(tile).FirstOrDefault() is { } icon &&
+                Find<TextBlock>(tile).FirstOrDefault(label => label.Text == entry.Name) is { } label)
+                return (icon, label);
+        }
+        while (DateTime.UtcNow < deadline);
+
+        throw new InvalidOperationException($"Icon tile {index} did not bind to its entry in {density} {view}.");
     }
 
     private void ShadeDetailsRow(SelectorItem container)

@@ -44,10 +44,13 @@ public sealed class WindowStateService : IDisposable
         {
             var saved = remember() ? read() : null;
             if (!WindowLayout.IsUsable(saved)) saved = null;
-            var work = WorkArea(saved?.Bounds);
+            nint currentMonitor = MonitorFromWindow(hwnd, 2);
+            nint targetMonitor = saved is { } placement ? MonitorForBounds(placement.Bounds) : currentMonitor;
+            var work = WorkArea(targetMonitor);
             adjusting = true;
-            // Move the hidden window onto its target monitor before querying its per-window DPI.
-            appWindow.MoveAndResize(new RectInt32(work.X, work.Y, Math.Min(640, work.Width), Math.Min(480, work.Height)));
+            // Query the target DPI after moving to another monitor. The current monitor already has the correct DPI.
+            if (targetMonitor != currentMonitor)
+                appWindow.MoveAndResize(new RectInt32(work.X, work.Y, Math.Min(640, work.Width), Math.Min(480, work.Height)));
             var scale = Scale;
             var bounds = WindowLayout.Restore(saved, work, scale);
             appWindow.MoveAndResize(new RectInt32(bounds.X, bounds.Y, bounds.Width, bounds.Height));
@@ -59,16 +62,17 @@ public sealed class WindowStateService : IDisposable
         catch (Exception ex) when (Expected(ex)) { warning("Window placement could not be restored: " + ex.Message); }
         finally { adjusting = false; }
     }
-    private ScreenRect WorkArea(ScreenRect? bounds = null)
+    private ScreenRect WorkArea() => WorkArea(MonitorFromWindow(hwnd, 2));
+
+    private static nint MonitorForBounds(ScreenRect bounds)
     {
-        nint monitor;
-        if (bounds is not null)
-        {
-            var rectangle = new NativeRect { Left = bounds.X, Top = bounds.Y,
-                Right = checked(bounds.X + bounds.Width), Bottom = checked(bounds.Y + bounds.Height) };
-            monitor = MonitorFromRect(ref rectangle, 2);
-        }
-        else monitor = MonitorFromWindow(hwnd, 2);
+        var rectangle = new NativeRect { Left = bounds.X, Top = bounds.Y,
+            Right = checked(bounds.X + bounds.Width), Bottom = checked(bounds.Y + bounds.Height) };
+        return MonitorFromRect(ref rectangle, 2);
+    }
+
+    private static ScreenRect WorkArea(nint monitor)
+    {
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         if (monitor == 0 || !GetMonitorInfo(monitor, ref info)) throw new Win32Exception(Marshal.GetLastWin32Error());
         return new(info.Work.Left, info.Work.Top, info.Work.Right - info.Work.Left, info.Work.Bottom - info.Work.Top);
