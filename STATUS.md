@@ -7,7 +7,7 @@ Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. 
 
 ## 0.6.6-dev.1 — Update download reliability
 
-The updater allows transfers to continue while data keeps arriving and reports a stalled transfer or timed-out GitHub request separately from cancellation. The existing About Sector progress bar shows bytes and percentage for downloads. Two crash dumps from the reported native-menu failure point to the synchronous menu loop inside WinUI input dispatch. The candidate defers the menu until the event returns. User confirmation is pending. [Verification](TESTING.md#066-dev1--update-timeout-and-properties-investigation)
+The updater allows transfers to continue while data keeps arriving and reports a stalled transfer or timed-out GitHub request separately from cancellation. The existing About Sector progress bar shows bytes and percentage for downloads. Two crash dumps from the reported native-menu failure point to the synchronous menu loop inside WinUI input dispatch. The candidate defers the menu until the event returns. Windows CI and local targeted tests passed. The exact f049c59 ZIP and MSI are available for testing. User confirmation is pending. [Verification](TESTING.md#066-dev1--update-timeout-and-properties-investigation)
 
 ## 0.6.5 Windows x64 stable release
 
