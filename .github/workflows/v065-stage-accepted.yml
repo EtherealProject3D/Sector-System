@@ -1,0 +1,30 @@
+name: Stage the accepted v0.6.5 Windows assets
+on:
+  push:
+    branches: [test/v065-stage-accepted-assets]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48910953306
+          name: SectorSystem-windows-x64-candidate
+          path: accepted/zip
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48910953306
+          name: SectorSystem-windows-x64-installer
+          path: accepted/msi
+      - name: Verify user-tested assets and stage them on the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: ./scripts/Stage-Public065Accepted.ps1
