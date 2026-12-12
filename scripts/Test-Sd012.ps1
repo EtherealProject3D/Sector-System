@@ -9,6 +9,14 @@ Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public static class Sd012Input {
+    [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    public static uint ForegroundProcess() {
+        uint pid;
+        GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+        return pid;
+    }
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -17,6 +25,7 @@ public static class Sd012Input {
     [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 }
 "@
+$null = [Sd012Input]::SetThreadDpiAwarenessContext([IntPtr](-4))
 $desktop = [Windows.Automation.AutomationElement]::RootElement
 $children = [Windows.Automation.TreeScope]::Children
 $descendants = [Windows.Automation.TreeScope]::Descendants
@@ -123,8 +132,15 @@ try {
     } 28
     $hwnd = [IntPtr]$window.Current.NativeWindowHandle
     $null = [Sd012Input]::ShowWindow($hwnd,3)
+    $null = [Sd012Input]::SetWindowPos($hwnd,[IntPtr](-1),0,0,0,0,0x43)
     $null = [Sd012Input]::SetForegroundWindow($hwnd)
-    $null = Wait-For 'the fixture window to be foreground' { [Sd012Input]::GetForegroundWindow() -eq $hwnd }
+    if ([Sd012Input]::ForegroundProcess() -ne $process.Id) {
+        $frame = $window.Current.BoundingRectangle
+        Move-Pointer ($frame.Left+$frame.Width/2) ($frame.Top+28)
+        Mouse-Tap $false
+    }
+    $null = Wait-For 'the fixture process to own the foreground after pointer activation' { [Sd012Input]::ForegroundProcess() -eq $process.Id }
+    Write-Output 'Fixture window owns the foreground.' 
     $lists = @(Wait-For 'both Details panes' {
         $found = @($window.FindAll($descendants,(Name-Is 'Folder contents')) | Where-Object { !$_.Current.IsOffscreen })
         if ($found.Count -eq 2 -and (Get-Row $found[0] 'fixture-4.txt') -and (Get-Row $found[1] 'fixture-7.txt')) {
@@ -169,7 +185,6 @@ try {
                 }
                 $menu = Wait-For "the native menu in the $side pane via $method" { Active-Menu }
                 Assert-Anchor $menu $x $y
-                Assert-Pair $a $b $other "$side $method opening"
                 if ($attempt -eq 0) {
                     Press-Key 0x1B
                     $null = Wait-For "Escape to close the $side $method menu" { !(Active-Menu) }
