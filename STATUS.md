@@ -2,7 +2,7 @@
 
 Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
-Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
+Development: paused after the v0.6.5 release. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.5 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
 ## 0.6.5 Windows x64 stable release
@@ -11,7 +11,7 @@ The user accepted both packages on a second Windows 11 computer. PR #10 promoted
 
 ## 0.6.5 Windows x64 candidate on dev
 
-PR #8 integrated Pass 6 into dev. The clean candidate at cb3f001 passed Windows CI, Explorer ZIP extraction and normal and deep launches, large-folder checks, and the MSI and portable update and rollback lifecycle with settings preserved. The packages are available for acceptance. Main remains at v0.5.8 pending release approval. Signing and physical 150% DPI and ultrawide checks are deferred. [Candidate verification](TESTING.md#065-windows-x64-candidate-acceptance) · [Windows artifacts](https://github.com/EtherealProject3D/Sector-System/actions/runs/48910953306#artifacts)
+PR #8 integrated Pass 6 into dev. The clean candidate at cb3f001 passed Windows CI, Explorer ZIP extraction and normal and deep launches, large-folder checks, and the MSI and portable update and rollback lifecycle with settings preserved. The user accepted both packages on the second computer, and PR #10 promoted the build to main. Signing and physical 150% DPI and ultrawide checks are deferred. [Candidate verification](TESTING.md#065-windows-x64-candidate-acceptance) · [Windows artifacts](https://github.com/EtherealProject3D/Sector-System/actions/runs/48910953306#artifacts)
 
 ## Pass 6 checkpoint — 0.6.5-dev.2
 
@@ -73,7 +73,7 @@ Clean application commit 096a3a0 passed Windows foundation with all 218 checks a
 
 Both Windows CI workflows passed for the 0.6.2-dev.2 application commit 240c032, including the full rendered suite and portable ZIP startup. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687887660) [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/48687888208)
 
-The user confirmed the hidden-item appearance fix in 0.6.1-dev.7. The fix is queued in CHANGELOG.md for the next main release. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
+The user confirmed the hidden-item appearance fix in 0.6.1-dev.7. It shipped in [v0.6.5](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.5), and [issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3) was closed as completed with a [release confirmation](https://github.com/EtherealProject3D/Sector-System/issues/3#issuecomment-7642224993).
 
 ## Long executable path startup — 0.6.1-dev.7
 
