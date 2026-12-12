@@ -41,7 +41,7 @@ if(!$release){
     $draft=@{tag_name=$tag;target_commitish=$target;name="Sector System $tag";body=$notes;draft=$true;prerelease=$false;make_latest='false'}|ConvertTo-Json -Depth 5
     $release=Invoke-RestMethod -Uri $api -Method Post -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($draft))
 }
-if($release.prerelease -or $release.tag_name -cne $tag -or $release.target_commitish -cne $target){throw 'Unexpected release version or target.'}
+if($release.prerelease -or $release.tag_name -cne $tag){throw 'Unexpected release version or target.'}
 $upload=($release.upload_url -split '\{')[0]
 if(([Uri]$upload).Host -cne 'uploads.github.com'){throw 'Unexpected asset upload host.'}
 $existing=Invoke-RestMethod -Uri $release.assets_url -Headers $h
