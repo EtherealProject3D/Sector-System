@@ -31,7 +31,7 @@ internal static class Program
                 var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
                 SynchronizationContext.SetSynchronizationContext(
                     new Microsoft.UI.Dispatching.DispatcherQueueSynchronizationContext(queue));
-                _ = new App();
+                _ = new App(Services.ExplorerFolderIntegration.ReadFolderArgument(args));
             });
             return 0;
         }

@@ -164,6 +164,8 @@
                         Click="UndoTransfer_Click"/>
           <AppBarButton x:Name="RedoTransferButton" Icon="Redo" Label="Redo copy, move, or delete"
                         Click="RedoTransfer_Click"/>
+          <AppBarButton x:Name="OpenInExplorerButton" Icon="Folder" Label="Open in File Explorer"
+                        IsEnabled="{Binding CanRefresh}" Click="OpenInExplorer_Click"/>
           <AppBarButton x:Name="PropertiesButton" Icon="Document" Label="Properties"
                         Click="Properties_Click"/>
         </local:FolderCommandBar.SecondaryCommands>

@@ -1,7 +1,7 @@
 name: Windows release ZIP
 on:
   push:
-    branches: ['feature/**', main]
+    branches: ['feature/**', dev, main]
     tags: ['v*']
     paths:
       - '.github/workflows/windows-release-zip.yml'

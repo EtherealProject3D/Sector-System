@@ -1,8 +1,22 @@
 # Changelog
 
-## Queued for the next main release
+## 0.6.5 — Candidate for the next stable release
+
+- Improve folder browsing with drag selection, finer icon sizing, and performance and startup fixes for large folders and deep portable paths.
+- Search subfolders with scope, type, extension, date, and size filters. Choose a results view and open a result's location in a background tab.
+- Preview batch renames and catch naming collisions. Undo and redo batch renames and supported file operations. Open native Properties and use the optional file preview and metadata panes.
+- Install per user with the Windows x64 MSI or run from the portable ZIP. About Sector checks for updates, shows download progress, and supports rollback with settings preserved.
+- Open folders from File Explorer with the opt-in **Open in Sector** command. Open the current folder from Sector using **Open in File Explorer**. Sector keeps the native full item menu and preserves Windows folder defaults.
 
 - Fix folder appearance for hidden items. Dim their icons and thumbnails and keep filenames readable. The user confirmed the behavior in 0.6.1-dev.7. [Issue #3](https://github.com/EtherealProject3D/Sector-System/issues/3)
+
+## 0.6.5-dev.2 — Explicit Explorer folder commands
+
+- Add an opt-in Open in Sector command for filesystem folders in File Explorer and an Open in File Explorer action in the Sector folder command bar. The Explorer menu entry is off by default and can be removed in Sector settings.
+
+## 0.6.5-dev.1 — Windows file-manager integration research
+
+- Document the current Windows default-app support boundary for SD-010 and SD-011 and the opt-in Shell entry points available for future work.
 
 ## 0.6.4-dev.5 — Update download progress
 

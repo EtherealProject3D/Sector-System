@@ -494,6 +494,12 @@ public sealed partial class BrowserPane
 
     private async void Properties_Click(object sender, RoutedEventArgs e) => await ShowPropertiesAsync(Selection);
 
+    private void OpenInExplorer_Click(object sender, RoutedEventArgs e)
+    {
+        try { ExplorerFolderIntegration.OpenInExplorer(ViewModel.Location); }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { FileCommandStatus(ex.Message); }
+    }
+
     private Task RenameSelectionAsync(IReadOnlyList<FileEntry> selection)
     {
         if (!CanChooseFolderView || !ViewModel.CanRefresh || creatingOrTransferring || selection.Count == 0)

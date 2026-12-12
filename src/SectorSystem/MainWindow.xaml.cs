@@ -151,7 +151,8 @@ public sealed partial class MainWindow : Window
     internal BrowserPane? BenchmarkPane => SelectedTab is { } tab && tab.Left.CanRefresh && tab.Right.CanRefresh &&
         paneViews.TryGetValue(tab, out var panes) && (!tab.DualPane || panes.Right.HasBenchmarkItem) ? panes.Left : null;
 
-    internal MainWindow(string? settingsPath, Action<string>? startupStage = null)
+    internal MainWindow(string? settingsPath, Action<string>? startupStage = null,
+        StartupLocation? explorerStartup = null)
     {
         startupStage?.Invoke("WindowConstructor");
         settingsService = new(settingsPath);
@@ -219,7 +220,7 @@ public sealed partial class MainWindow : Window
         // Building the first tab fills both sidebars before activation.
         startupStage?.Invoke("SidebarCommandsReady");
         _ = RefreshDriveLabelsAsync();
-        AddTab(startupStage);
+        AddTab(startupStage, explorerStartup);
     }
     private Task FocusActivePaneAddress()
     {
@@ -801,10 +802,12 @@ public sealed partial class MainWindow : Window
         model.PropertyChanged -= TabStateChanged;
     }
     private void AddTab() => AddTab(null);
-    private async void AddTab(Action<string>? startupStage) => await OpenTabAsync(startupStage: startupStage);
+    private async void AddTab(Action<string>? startupStage, StartupLocation? explorerStartup = null) =>
+        await OpenTabAsync(startupStage: startupStage, explorerStartup: explorerStartup);
 
     private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null,
-        string? backgroundFolder = null, Action<string>? startupStage = null, string? revealPath = null)
+        string? backgroundFolder = null, Action<string>? startupStage = null, string? revealPath = null,
+        StartupLocation? explorerStartup = null)
     {
         var model = new TabViewModel
         {
@@ -850,10 +853,18 @@ public sealed partial class MainWindow : Window
             return item;
         }
 
-        if (source is null && startup.Warning is not null) Status.Text = startup.Warning;
-        await Task.WhenAll(OpenPaneAsync(model.Left, source?.Left), OpenPaneAsync(model.Right, source?.Right));
+        if (source is null && explorerStartup is null && startup.Warning is not null) Status.Text = startup.Warning;
+        var leftStartup = explorerStartup is null ? OpenPaneAsync(model.Left, source?.Left)
+            : OpenExplorerStartupAsync(explorerStartup);
+        await Task.WhenAll(leftStartup, OpenPaneAsync(model.Right, source?.Right));
         startupStage?.Invoke("StartupNavigationComplete");
         return item;
+
+        async Task OpenExplorerStartupAsync(StartupLocation location)
+        {
+            var warning = await StartupPolicy.OpenAsync(model.Left, location, () => paneViews.ContainsKey(model));
+            if (warning is not null && paneViews.ContainsKey(model)) SetStatus(warning);
+        }
 
         async Task OpenPaneAsync(PaneViewModel pane, PaneViewModel? original)
         {

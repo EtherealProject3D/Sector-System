@@ -2,8 +2,22 @@
 
 Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
-Development: feature/pass-5-distribution-updates. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 5 has published the 0.6.4-dev.3 and 0.6.4-dev.4 Windows test prereleases for clean-machine acceptance. The public baseline remains v0.5.8. The second-computer and physical 150% DPI and 32:9 checks remain deferred until the hardware is available. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Development: feature/pass-6-windows-integration. Integration: dev. Stable: main.
+Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline remains v0.5.8 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## Pass 6 checkpoint — 0.6.5-dev.2
+
+The approved [v0.6.5-dev.2](https://github.com/EtherealProject3D/Sector-System/tree/v0.6.5-dev.2) tag points to verified application commit dfcb04d. Main stays at v0.5.8 and signing remains deferred.
+
+SD-012 passed on Windows 11 x64. Right-click and Shift+F10 opened the native full menu at the pointer or focused row respectively in both Details panes. Escape preserved the selection and native Properties targeted both selected files. Sector keeps the full menu through the documented Windows Shell APIs. [Verification](TESTING.md#sd-012-native-context-menu-acceptance--065-dev2) · [Menu decision](DECISIONS.md#2026-12-11--sd-012-native-context-menu)
+
+## Explorer folder commands — 0.6.5-dev.2
+
+Settings > File operations can add, remove, or rebind the optional **Open in Sector** folder command for the current Windows user. It appears under **Show more options** in File Explorer. Sector's folder command bar offers **Open in File Explorer** under More. The Windows x64 build at dfcb04d passed 280 core checks, the full Windows CI desktop smoke, and both focused folder handoffs. Disposable Windows 11 profiles verified add, invoke, and remove for the ZIP and MSI. The operations preserved the original folder defaults. [Verification](TESTING.md#explorer-folder-commands--065-dev2)
+
+## Windows integration — Pass 6 kickoff
+
+PR #7 integrated v0.6.4-dev.5 into dev. Pass 6 starts with research into supported Windows Shell behavior for optional file-manager integration, restoration of Explorer, and native context menus. The 0.6.5-dev.1 baseline records the default-manager feasibility result. Windows offers explicit folder actions, and the documented defaults platform covers file and link types. Sector and installer behavior are unchanged apart from version metadata. [Pass 5 integration](https://github.com/EtherealProject3D/Sector-System/pull/7) [Pass 6 roadmap](ROADMAP.md#phase-4-pass-6--windows-integration)
 
 ## Update download progress — 0.6.4-dev.5
 

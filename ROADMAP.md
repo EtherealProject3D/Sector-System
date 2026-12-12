@@ -153,6 +153,20 @@ The 0.6.4 milestone covers four related tasks.
 
 Start from the x64 payload and version metadata used by the verified portable ZIP. Build the installer and updater around the same application payload, with settings preservation and rollback for both installer and portable users. Cover install, upgrade, removal, restore, and fresh-download launch using the Windows release acceptance procedures. Track signing provider access and publisher verification alongside the packaging work. [Windows release acceptance](RELEASE_PACKAGING.md)
 
+## Phase 4 Pass 6 — Windows integration
+
+The 0.6.5 milestone covers the Windows Shell integration work.
+
+| ID | Task |
+| --- | --- |
+| SD-010 | Evaluate optional Windows file-manager integration |
+| SD-011 | Verify a supported way to restore File Explorer for any supported opt-in integration |
+| SD-012 | Complete. Verified the native full menu in both panes. Documented the supported Windows API boundary for the modern menu. |
+
+0.6.5-dev.1 records the SD-010 and SD-011 feasibility result. The documented Windows default-app platform covers file and link types. Its supported interfaces offer no system-wide file-manager selection or restore operation. [Decision and sources](DECISIONS.md#2026-12-11--windows-file-manager-defaults)
+
+0.6.5-dev.2 adds explicit folder commands in both directions. **Open in Sector** is opt-in from Settings > File operations. **Open in File Explorer** is in the folder command bar's More menu. Disposable Windows 11 profiles verified add, invoke, and remove for the ZIP and MSI and confirmed the default folder action still opened File Explorer. SD-012 verified native full-menu placement, multi-selection and Escape in both panes. The documented Explorer extension API adds commands to Explorer's modern menu. Sector retains the native full menu. [Explorer acceptance](TESTING.md#explorer-folder-commands--065-dev2) · [SD-012 verification](TESTING.md#sd-012-native-context-menu-acceptance--065-dev2)
+
 ## Windows release signing
 
-- **Pending.** Evaluate Azure Artifact Signing for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.
+- **Deferred.** Evaluate Azure Artifact Signing when signing resumes for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.
