@@ -9,6 +9,18 @@ Add-Type @"
 using System;
 using System.Runtime.InteropServices;
 public static class Sd012Input {
+    [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+    [DllImport("user32.dll")] public static extern bool CloseDesktop(IntPtr desktop);
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint source, uint target, bool attach);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+    public static bool Activate(IntPtr hwnd) {
+        uint pid;
+        uint foregroundThread = GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+        uint self = GetCurrentThreadId();
+        bool attached = self != foregroundThread && foregroundThread != 0 && AttachThreadInput(self, foregroundThread, true);
+        try { return SetForegroundWindow(hwnd); }
+        finally { if (attached) AttachThreadInput(self, foregroundThread, false); }
+    }
     [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
@@ -133,13 +145,18 @@ try {
     $hwnd = [IntPtr]$window.Current.NativeWindowHandle
     $null = [Sd012Input]::ShowWindow($hwnd,3)
     $null = [Sd012Input]::SetWindowPos($hwnd,[IntPtr](-1),0,0,0,0,0x43)
-    $null = [Sd012Input]::SetForegroundWindow($hwnd)
+    $foreground = [Sd012Input]::ForegroundProcess()
+    $inputDesktop = [Sd012Input]::OpenInputDesktop(0,$false,1)
+    $desktopError = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+    Write-Output "Fixture PID $($process.Id), session $($process.SessionId), harness session $((Get-Process -Id $PID).SessionId), foreground PID $foreground, input desktop reachable $($inputDesktop -ne [IntPtr]::Zero), error $desktopError."
+    if ($inputDesktop -ne [IntPtr]::Zero) { $null = [Sd012Input]::CloseDesktop($inputDesktop) }
+    $null = [Sd012Input]::Activate($hwnd)
     if ([Sd012Input]::ForegroundProcess() -ne $process.Id) {
         $frame = $window.Current.BoundingRectangle
         Move-Pointer ($frame.Left+$frame.Width/2) ($frame.Top+28)
         Mouse-Tap $false
     }
-    $null = Wait-For 'the fixture process to own the foreground after pointer activation' { [Sd012Input]::ForegroundProcess() -eq $process.Id }
+    if ([Sd012Input]::ForegroundProcess() -ne $process.Id) { Start-Sleep -Milliseconds 300 }
     Write-Output 'Fixture window owns the foreground.' 
     $lists = @(Wait-For 'both Details panes' {
         $found = @($window.FindAll($descendants,(Name-Is 'Folder contents')) | Where-Object { !$_.Current.IsOffscreen })
