@@ -19,7 +19,7 @@ $entry=$shell.NameSpace($folder).ParseName($name)
 $inside=$shell.NameSpace($zip)
 $shown=@($inside.Items() | ForEach-Object {[IO.Path]::GetFileName($_.Path)})
 foreach($required in 'SectorSystem.exe','Assets','Views'){if($shown -notcontains $required){throw "Explorer omitted $required in the public ZIP."}}
-$verb=$entry.Verbs() | Where-Object {([string]$_.Name).Replace('&','') -match '^Extract All(?:\s|\.|$)'} | Select-Object -First 1
+$verb=$entry.Verbs() | Where-Object {([string]$_.Name).Replace('&','') -match '^Extract All(?:\s|\.|\u2026|$)'} | Select-Object -First 1
 if(!$verb){throw 'No native Extract All command.'}
 $desktop=[Windows.Automation.AutomationElement]::RootElement
 $all=[Windows.Automation.Condition]::TrueCondition
@@ -41,6 +41,6 @@ $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 $null=Wait-For 'all 523 public ZIP files in the Explorer destination' {
     @(Get-ChildItem -LiteralPath $dest -File -Force -Recurse).Count -ge 523
 } 70
-python scripts/release_zip.py $zip --sha256 03529a8586f4c4ba5614680bcd7ed81dde00040dcb2aac1288eeb0d1c0eb5c64 --extracted $dest
+python scripts/release_zip.py $zip --sha256 d975806afa00a5add6198232c73c2df5fa19a6f7fbd1d0f654a966f82a63e960 --extracted $dest
 if($LASTEXITCODE){throw 'Public Explorer extraction differs from the original ZIP.'}
 'PASS: Explorer Extract All produced all 523 byte-identical files from the public ZIP.'

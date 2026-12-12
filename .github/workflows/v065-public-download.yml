@@ -18,7 +18,7 @@ jobs:
         run: |
           $base='https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.5'
           $folder=New-Item -Type Directory -Path (Join-Path $env:RUNNER_TEMP 'PublicSectorAssets')
-          $hashes=@{zip='03529a8586f4c4ba5614680bcd7ed81dde00040dcb2aac1288eeb0d1c0eb5c64';msi='0d71440171aade5d66f6a8a16740e7c6d0c561b4a2e45a9ba1c1996151176d40'}
+          $hashes=@{zip='d975806afa00a5add6198232c73c2df5fa19a6f7fbd1d0f654a966f82a63e960';msi='fc14a32173c145552d03703e1900e91631a764fa20eca9a1af066fb904e4bcf8'}
           foreach($type in 'zip','msi'){
             $name="SectorSystem-v0.6.5-win-x64.$type"
             $asset=Join-Path $folder.FullName $name
