@@ -1,0 +1,50 @@
+name: Publish approved v0.6.6
+on:
+  push:
+    branches: [test/v066-publish-approved]
+jobs:
+  publish:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      zip: ${{ steps.publish.outputs.zip }}
+      msi: ${{ steps.publish.outputs.msi }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48923650299
+          name: SectorSystem-windows-x64-candidate
+          path: accepted/zip
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48923650299
+          name: SectorSystem-windows-x64-installer
+          path: accepted/msi
+      - id: publish
+        name: Verify and publish the approved assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: ./scripts/Publish-Approved066.ps1
+  public-smoke:
+    needs: publish
+    runs-on: windows-11-arm
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify fresh public downloads and launch both packages
+        shell: pwsh
+        env:
+          ZIP_SHA: ${{ needs.publish.outputs.zip }}
+          MSI_SHA: ${{ needs.publish.outputs.msi }}
+        run: ./scripts/Test-Public066.ps1
