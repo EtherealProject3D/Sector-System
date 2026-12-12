@@ -602,3 +602,7 @@ PR #10 promoted v0.6.5 to main at 8d5947c. The public [v0.6.5](https://github.co
 
 - Evaluate release signing and verify the signed MSI and ZIP delivery path when signing resumes. [Signing roadmap](ROADMAP.md#windows-release-signing)
 - Run the physical Windows desktop acceptance at 150% DPI and on the 32:9 ultrawide when the hardware is available. [Display checklist](TESTING.md#329-ultrawide-at-150-scaling)
+
+## 0.6.6 stable release and live progress test
+
+[v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6) is public and latest stable. PR #14 promoted the tested source to main at 603d5d9. The tag identifies package commit c6edc89. The public ZIP, MSI, and checksum files passed fresh-download and startup tests. The installed 0.6.5 copy and separate portable 0.6.6-dev.1 shortcut were left alone. The user can use **Settings → About Sector → Check for updates → Install update and restart** to observe recovery and update downloads. The older updater still enforces its five-minute limit, and the new behavior takes effect after the upgrade. Signing, physical 150% DPI, and 32:9 ultrawide checks remain deferred. [Published verification](TESTING.md#066-published-windows-x64-release)
