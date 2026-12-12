@@ -1,0 +1,46 @@
+﻿$ErrorActionPreference='Stop'
+if($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted'){throw 'Run in the disposable hosted Windows 11 VM.'}
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+function Wait-For($description,[scriptblock]$probe,[int]$seconds=30){
+    $deadline=[DateTime]::UtcNow.AddSeconds($seconds)
+    do{
+        $result=& $probe
+        if($result){return $result}
+        Start-Sleep -Milliseconds 250
+    }while([DateTime]::UtcNow -lt $deadline)
+    throw "Timed out waiting for $description."
+}
+$folder=Join-Path $env:RUNNER_TEMP 'PublicSectorAssets'
+$name='SectorSystem-v0.6.5-win-x64.zip'
+$zip=Join-Path $folder $name
+$dest=(New-Item -ItemType Directory -Path (Join-Path $folder 'ExplorerOutput')).FullName
+$shell=New-Object -ComObject Shell.Application
+$entry=$shell.NameSpace($folder).ParseName($name)
+$inside=$shell.NameSpace($zip)
+$shown=@($inside.Items() | ForEach-Object {[IO.Path]::GetFileName($_.Path)})
+foreach($required in 'SectorSystem.exe','Assets','Views'){if($shown -notcontains $required){throw "Explorer omitted $required in the public ZIP."}}
+$verb=$entry.Verbs() | Where-Object {([string]$_.Name).Replace('&','') -match '^Extract All(?:\s|\.|$)'} | Select-Object -First 1
+if(!$verb){throw 'No native Extract All command.'}
+$desktop=[Windows.Automation.AutomationElement]::RootElement
+$all=[Windows.Automation.Condition]::TrueCondition
+$child=[Windows.Automation.TreeScope]::Children
+$desc=[Windows.Automation.TreeScope]::Descendants
+$old=@($desktop.FindAll($child,$all)|ForEach-Object{$_.Current.NativeWindowHandle})
+$verb.DoIt()
+$wizard=Wait-For 'actual Explorer Extract All window' {
+    $desktop.FindAll($child,$all)|Where-Object{$_.Current.NativeWindowHandle -notin $old -and $_.Current.Name -like 'Extract Compressed*'}|Select-Object -First 1
+}
+$type=[Windows.Automation.AutomationElement]::ControlTypeProperty
+$name=[Windows.Automation.AutomationElement]::NameProperty
+$edit=$wizard.FindFirst($desc,[Windows.Automation.PropertyCondition]::new($type,[Windows.Automation.ControlType]::Edit))
+$value=$edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+$value.SetValue($dest)
+if($value.Current.Value -cne $dest){throw 'Could not set the Explorer destination.'}
+$button=$wizard.FindFirst($desc,[Windows.Automation.PropertyCondition]::new($name,'Extract'))
+$button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+$null=Wait-For 'all 523 public ZIP files in the Explorer destination' {
+    @(Get-ChildItem -LiteralPath $dest -File -Force -Recurse).Count -ge 523
+} 70
+python scripts/release_zip.py $zip --sha256 03529a8586f4c4ba5614680bcd7ed81dde00040dcb2aac1288eeb0d1c0eb5c64 --extracted $dest
+if($LASTEXITCODE){throw 'Public Explorer extraction differs from the original ZIP.'}
+'PASS: Explorer Extract All produced all 523 byte-identical files from the public ZIP.'

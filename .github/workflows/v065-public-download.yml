@@ -1,0 +1,65 @@
+name: v0.6.5 public download acceptance
+on:
+  push:
+    branches: [test/v065-public-download]
+permissions:
+  contents: read
+jobs:
+  public-download:
+    runs-on: windows-11-arm
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.319
+      - name: Download and check the public release files
+        shell: pwsh
+        run: |
+          $base='https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.5'
+          $folder=New-Item -Type Directory -Path (Join-Path $env:RUNNER_TEMP 'PublicSectorAssets')
+          $hashes=@{zip='03529a8586f4c4ba5614680bcd7ed81dde00040dcb2aac1288eeb0d1c0eb5c64';msi='0d71440171aade5d66f6a8a16740e7c6d0c561b4a2e45a9ba1c1996151176d40'}
+          foreach($type in 'zip','msi'){
+            $name="SectorSystem-v0.6.5-win-x64.$type"
+            $asset=Join-Path $folder.FullName $name
+            foreach($suffix in '', '.sha256'){
+              curl.exe --fail --silent --show-error --location --retry 2 --max-time 120 --output ($asset+$suffix) "$base/$name$suffix"
+              if($LASTEXITCODE){throw "Could not download $name$suffix from the public release."}
+            }
+            if((Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash -ne $hashes[$type] -or
+               (Get-Content -LiteralPath ($asset+'.sha256') -Raw).Trim() -cne ($hashes[$type]+'  '+$name)){
+              throw "Published $type or sidecar differs from the accepted candidate."
+            }
+            "PASS: Fresh public $type and SHA-256 file match the accepted bytes."
+          }
+      - name: Use File Explorer Extract All on the published ZIP
+        shell: powershell
+        run: ./scripts/Test-Public065Explorer.ps1
+      - name: Launch the downloaded ZIP and installed MSI
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'PublicSectorAssets'
+          $extracted=Join-Path $root 'ExplorerOutput\SectorSystem.exe'
+          $msi=Join-Path $root 'SectorSystem-v0.6.5-win-x64.msi'
+          $install=Start-Process msiexec.exe -ArgumentList ('/i "'+$msi+'" /qn /norestart') -Wait -PassThru
+          if($install.ExitCode -ne 0){throw "Public MSI installation failed with $($install.ExitCode)."}
+          $installed=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\SectorSystem\SectorSystem.exe'
+          $identity='0.6.5+cb3f001e91f5ba0277ddf8235395e993bbcdbe24'
+          foreach($exe in $extracted,$installed){
+            if((Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -cne $identity){throw 'Incorrect public application identity.'}
+            $report=./scripts/Measure-Performance.ps1 -Executable $exe -Trials 1 -StartupOnly | ConvertFrom-Json
+            if($report.Build -cne $identity -or !$report.Trials[0].StartupReadyMs){throw 'The downloaded build did not render.'}
+            "PASS: $exe rendered as $($report.Build)."
+          }
+      - name: Check the live stable Update Manager feed
+        shell: pwsh
+        run: |
+          foreach($mode in 'portable','msi'){
+            $argsForCheck=@('--check-github-update','0.6.4-dev.4','--verify-pair')
+            if($mode -eq 'msi'){$argsForCheck+='--msi'}
+            $result=dotnet run --project tests/SectorSystem.CoreChecks -- @argsForCheck
+            $result
+            if($LASTEXITCODE -ne 0 -or $result -notcontains 'v0.6.5: cb3f001e91f5ba0277ddf8235395e993bbcdbe24'){
+              throw "The $mode Update Manager feed did not resolve the stable release to the tested commit."
+            }
+          }
