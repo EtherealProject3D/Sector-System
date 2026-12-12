@@ -165,7 +165,7 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.5-dev.1 records the SD-010 and SD-011 feasibility result. The documented Windows default-app platform covers file and link types. Its supported interfaces offer no system-wide file-manager selection or restore operation. [Decision and sources](DECISIONS.md#2026-12-11--windows-file-manager-defaults)
 
-0.6.5-dev.2 adds explicit folder commands in both directions. **Open in Sector** is opt-in from Settings > File operations and **Open in File Explorer** is in the folder command bar's More menu. The remaining desktop acceptance is to enable, invoke, and remove the Explorer command in a disposable Windows 11 profile. SD-012 remains a separate investigation of the existing IContextMenu integration. [Explorer acceptance](TESTING.md#explorer-folder-commands--065-dev2)
+0.6.5-dev.2 adds explicit folder commands in both directions. **Open in Sector** is opt-in from Settings > File operations. **Open in File Explorer** is in the folder command bar's More menu. Disposable Windows 11 profiles verified add, invoke, and remove for the ZIP and MSI and confirmed the default folder action still opened File Explorer. SD-012 remains a separate investigation of the existing IContextMenu integration. [Explorer acceptance](TESTING.md#explorer-folder-commands--065-dev2)
 
 ## Windows release signing
 

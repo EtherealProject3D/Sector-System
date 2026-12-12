@@ -7,7 +7,7 @@ Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. 
 
 ## Explorer folder commands — 0.6.5-dev.2
 
-Settings > File operations can add, remove, or rebind the optional **Open in Sector** folder command for the current Windows user. It appears under **Show more options** in File Explorer. Sector's folder command bar offers **Open in File Explorer** under More. The Windows x64 build at dfcb04d passed 280 core checks and both focused folder handoffs. Windows CI passed the full rendered smoke and window-persistence checks. [Verification and remaining acceptance](TESTING.md#explorer-folder-commands--065-dev2)
+Settings > File operations can add, remove, or rebind the optional **Open in Sector** folder command for the current Windows user. It appears under **Show more options** in File Explorer. Sector's folder command bar offers **Open in File Explorer** under More. The Windows x64 build at dfcb04d passed 280 core checks, the full Windows CI desktop smoke, and both focused folder handoffs. Disposable Windows 11 profiles verified add, invoke, and remove for the ZIP and MSI. The operations preserved the original folder defaults. [Verification](TESTING.md#explorer-folder-commands--065-dev2)
 
 ## Windows integration — Pass 6 kickoff
 
