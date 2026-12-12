@@ -612,3 +612,7 @@ PR #10 promoted v0.6.5 to main at 8d5947c. The public [v0.6.5](https://github.co
 The progress bar worked during the attempted update from the installed v0.6.5 copy. That updater canceled the transfer at its five-minute limit. The installed copy was upgraded manually using the verified MSI from the stable v0.6.6 release commit c6edc89. Windows Installer succeeded and Sector launched from the main installation. The settings file, separate v0.6.6-dev.1 portable executable, and its desktop shortcut all matched their original checksums. Open **Sector System** from Start for stable v0.6.6. The desktop dev shortcut still opens the separate portable build.
 
 The v0.6.6 updater allows a transfer to continue while data arrives. Signing, 150% DPI, and 32:9 ultrawide testing remain deferred. [Stable release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6) · [Verification](TESTING.md#066-published-windows-x64-release)
+
+## v0.6.6 slow-download check passed
+
+The clean v0.6.6 updater kept receiving bytes past five minutes on a throttled local connection. It reached 91% at 5:00.6, verified the download, and staged the complete package in 5:26.2. The installed copy, settings, portable dev build, and desktop shortcut were verified unchanged by checksum. The test stopped before launching the installer. [Test details](TESTING.md#v066-local-download-beyond-five-minutes)
