@@ -2,12 +2,12 @@
 
 Updated: 2026-12-11 (America/Los_Angeles).
 Owner: Work development environment.
-Development: v0.6.6 published, awaiting the user’s 0.6.5 download-progress test. Integration: dev. Stable: main.
+Development: v0.6.6 published and installed locally. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.6 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
 ## 0.6.6 stable release
 
-The user confirmed the hotfix works and approved the stable [v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6) release. PR #14 promoted the tested application to main. The x64 ZIP, MSI, and SHA-256 files are available as regular release assets. The actual installed 0.6.5 copy and separate portable dev shortcut were preserved for the user’s progress test. [Published verification](TESTING.md#066-published-windows-x64-release)
+The user confirmed the hotfix works and approved the stable [v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6) release. PR #14 promoted the tested application to main. The x64 ZIP, MSI, and SHA-256 files are available as regular release assets. The progress bar worked from the installed 0.6.5 copy. The old updater canceled the transfer after five minutes. The installed copy was then upgraded manually to stable v0.6.6 and launched successfully. Settings and the separate portable dev build and shortcut were verified unchanged. [Published verification](TESTING.md#066-published-windows-x64-release)
 
 ## 0.6.6-dev.1 — Update download reliability
 
