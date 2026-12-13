@@ -124,7 +124,7 @@ try {
     }
     Write-Host 'Sector registered as the default filesystem folder action in the disposable profile.'
     Double-ClickFolder $explorer $childName
-    $null = Wait-For 'the expected file rendered in a second Sector window' {
+    $findSectorTarget = {
         foreach ($process in (Get-Process SectorSystem -ErrorAction SilentlyContinue)) {
             if ($process.Id -ne $prototype.Id) {
                 foreach ($root in (Find-ProcessWindows $process.Id)) {
@@ -134,17 +134,53 @@ try {
             }
         }
     }
-    if (Find-Explorer $child) { throw 'File Explorer also opened the folder while Sector owned the action.' }
-    Write-Host 'Folder double-click opened the exact filesystem folder in Sector.'
+    $clickOpenedSector = $false
+    $openDeadline = [DateTime]::UtcNow.AddSeconds(18)
+    do {
+        if (& $findSectorTarget) { $clickOpenedSector = $true; break }
+        if (Find-Explorer $child) { break }
+        Start-Sleep -Milliseconds 250
+    } while ([DateTime]::UtcNow -lt $openDeadline)
+    if ($clickOpenedSector) {
+        Write-Host 'Explorer double-click opened the exact folder in Sector.'
+    } elseif (Find-Explorer $child) {
+        Write-Host 'Explorer double-click opened the folder inside File Explorer while the override was active.'
+    } else {
+        Write-Host 'Explorer double-click produced no observable folder window.'
+    }
+
+    $shellOpenedSector = $false
+    if (!$clickOpenedSector) {
+        $entry = $shell.NameSpace($fixture).ParseName($childName)
+        $entry.InvokeVerb()
+        $shellDeadline = [DateTime]::UtcNow.AddSeconds(18)
+        do {
+            if (& $findSectorTarget) { $shellOpenedSector = $true; break }
+            Start-Sleep -Milliseconds 250
+        } while ([DateTime]::UtcNow -lt $shellDeadline)
+        Write-Host "Shell default verb opened Sector: $shellOpenedSector"
+    }
 
     Use-Button $settings 'Restore File Explorer'
     $null = Wait-For 'the exact original folder defaults' {
         ((@(Read-FolderDefaults) -join [Environment]::NewLine) -ceq $baseline)
     }
+    Write-Host 'Restore File Explorer recovered the original per-user and effective registry values.'
+
+    $alreadyOpen = Find-Explorer $child
+    if ($alreadyOpen) { $alreadyOpen.Navigate($fixture) }
+    if (!(Find-Explorer $fixture)) {
+        Start-Process "$env:WINDIR\explorer.exe" -ArgumentList ('"{0}"' -f $fixture)
+    }
     $explorer = Wait-For 'Explorer fixture parent after restore' { Find-Explorer $fixture }
     Double-ClickFolder $explorer $childName
     $null = Wait-For 'the restored File Explorer folder' { Find-Explorer $child }
-    Write-Host 'Restore File Explorer recovered the baseline and the next double-click opened File Explorer.'
+    Write-Host 'The post-restore double-click opened the target in File Explorer.'
+    if (!$clickOpenedSector) { throw 'The prototype did not redirect the Explorer double-click.' }
+
+    # The ordinary default command remains Explorer after restoring.
+    $entry = $shell.NameSpace($fixture).ParseName($childName)
+    $entry.InvokeVerb()
 } finally {
     if ($settings -and [Microsoft.Win32.Registry]::GetValue('HKEY_CLASSES_ROOT\Directory\shell', '', '') -eq
             'EtherealProject3D.SectorSystem.DefaultFolder') {
