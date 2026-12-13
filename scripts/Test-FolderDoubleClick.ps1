@@ -4,16 +4,6 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hoste
     throw 'This test requires a disposable GitHub-hosted Windows profile.'
 }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public static class FolderClickProbe {
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
-    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
-    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, IntPtr extra);
-}
-"@
-
 function Wait-For($description, [scriptblock]$probe) {
     $deadline = [DateTime]::UtcNow.AddSeconds(75)
     do {
@@ -67,20 +57,14 @@ function Find-Explorer([string]$path) {
     }
 }
 
-function Double-ClickFolder($window, [string]$name) {
-    $handle = [IntPtr]$window.HWND
-    $root = [Windows.Automation.AutomationElement]::FromHandle($handle)
-    $null = [FolderClickProbe]::SetForegroundWindow($handle)
+function Invoke-ExplorerFolder($window, [string]$name) {
+    $root = [Windows.Automation.AutomationElement]::FromHandle([IntPtr]$window.HWND)
     $item = Wait-For "Explorer folder $name" { Find-Element $root $name }
-    $point = $item.GetClickablePoint()
-    if (![FolderClickProbe]::SetCursorPos([int]$point.X, [int]$point.Y)) {
-        throw 'Could not position the pointer on the Explorer folder.'
+    $pattern = $null
+    if (!$item.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+        throw 'Explorer did not expose the folder item default action through UI Automation.'
     }
-    foreach ($click in 1..2) {
-        [FolderClickProbe]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero)
-        [FolderClickProbe]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
-        Start-Sleep -Milliseconds 90
-    }
+    $pattern.Invoke()
 }
 
 $path = (Resolve-Path -LiteralPath $Executable).Path
@@ -123,7 +107,7 @@ try {
             'EtherealProject3D.SectorSystem.DefaultFolder'
     }
     Write-Host 'Sector registered as the default filesystem folder action in the disposable profile.'
-    Double-ClickFolder $explorer $childName
+    Invoke-ExplorerFolder $explorer $childName
     $findSectorTarget = {
         foreach ($process in (Get-Process SectorSystem -ErrorAction SilentlyContinue)) {
             if ($process.Id -ne $prototype.Id) {
@@ -142,11 +126,11 @@ try {
         Start-Sleep -Milliseconds 250
     } while ([DateTime]::UtcNow -lt $openDeadline)
     if ($clickOpenedSector) {
-        Write-Host 'Explorer double-click opened the exact folder in Sector.'
+        Write-Host 'Explorer item activation opened the exact folder in Sector.'
     } elseif (Find-Explorer $child) {
-        Write-Host 'Explorer double-click opened the folder inside File Explorer while the override was active.'
+        Write-Host 'Explorer item activation opened the folder inside File Explorer while the override was active.'
     } else {
-        Write-Host 'Explorer double-click produced no observable folder window.'
+        Write-Host 'Explorer item activation produced no observable folder window.'
     }
 
     $shellOpenedSector = $false
@@ -167,20 +151,21 @@ try {
     }
     Write-Host 'Restore File Explorer recovered the original per-user and effective registry values.'
 
+    $entry = $shell.NameSpace($fixture).ParseName($childName)
+    $entry.InvokeVerb()
+    $null = Wait-For 'the restored File Explorer folder via the Shell default action' { Find-Explorer $child }
+    Write-Host 'After restore, the Shell default action opened the target folder in File Explorer.'
     $alreadyOpen = Find-Explorer $child
     if ($alreadyOpen) { $alreadyOpen.Navigate($fixture) }
     if (!(Find-Explorer $fixture)) {
         Start-Process "$env:WINDIR\explorer.exe" -ArgumentList ('"{0}"' -f $fixture)
     }
     $explorer = Wait-For 'Explorer fixture parent after restore' { Find-Explorer $fixture }
-    Double-ClickFolder $explorer $childName
+    Invoke-ExplorerFolder $explorer $childName
     $null = Wait-For 'the restored File Explorer folder' { Find-Explorer $child }
-    Write-Host 'The post-restore double-click opened the target in File Explorer.'
-    if (!$clickOpenedSector) { throw 'The prototype did not redirect the Explorer double-click.' }
+    Write-Host 'The post-restore Explorer item activation opened the target in File Explorer.'
+    if (!$clickOpenedSector) { throw 'The prototype did not redirect the Explorer item activation.' }
 
-    # The ordinary default command remains Explorer after restoring.
-    $entry = $shell.NameSpace($fixture).ParseName($childName)
-    $entry.InvokeVerb()
 } finally {
     if ($settings -and [Microsoft.Win32.Registry]::GetValue('HKEY_CLASSES_ROOT\Directory\shell', '', '') -eq
             'EtherealProject3D.SectorSystem.DefaultFolder') {
