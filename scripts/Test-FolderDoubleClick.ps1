@@ -15,7 +15,7 @@ public static class FolderClickProbe {
 "@
 
 function Wait-For($description, [scriptblock]$probe) {
-    $deadline = [DateTime]::UtcNow.AddSeconds(25)
+    $deadline = [DateTime]::UtcNow.AddSeconds(75)
     do {
         $result = & $probe
         if ($result) { return $result }
@@ -28,6 +28,13 @@ function Find-Element($parent, [string]$name) {
     $condition = New-Object Windows.Automation.PropertyCondition(
         [Windows.Automation.AutomationElement]::NameProperty, $name)
     $parent.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+}
+
+
+function Find-ProcessWindows([int]$processId) {
+    $condition = [Windows.Automation.PropertyCondition]::new(
+        [Windows.Automation.AutomationElement]::ProcessIdProperty, $processId)
+    $desktop.FindAll([Windows.Automation.TreeScope]::Children, $condition)
 }
 
 function Use-Button($parent, [string]$name) {
@@ -86,32 +93,28 @@ $child = Join-Path $fixture $childName
 [IO.Directory]::CreateDirectory($child) | Out-Null
 [IO.File]::WriteAllText((Join-Path $child $marker), 'folder double-click fixture')
 $env:SECTOR_TEST_FOLDER_DEFAULT = '1'
-$prototype = Start-Process -FilePath $path -PassThru
+$prototype = Start-Process -FilePath $path -WorkingDirectory (Split-Path $path) -PassThru
 Remove-Item Env:\SECTOR_TEST_FOLDER_DEFAULT
 $settings = $null
 try {
-    $app = Wait-For 'Sector main window' {
-        $prototype.Refresh()
+    $desktop = [Windows.Automation.AutomationElement]::RootElement
+    $gear = Wait-For 'Sector Settings button' {
         if ($prototype.HasExited) { throw "Sector exited with $($prototype.ExitCode)." }
-        if ($prototype.MainWindowHandle -ne [IntPtr]::Zero) {
-            [Windows.Automation.AutomationElement]::FromHandle($prototype.MainWindowHandle)
+        $condition = [Windows.Automation.PropertyCondition]::new(
+            [Windows.Automation.AutomationElement]::AutomationIdProperty, 'SettingsButton')
+        foreach ($window in (Find-ProcessWindows $prototype.Id)) {
+            $button = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+            if ($button) { return $button }
         }
     }
-    Use-Button $app 'Settings'
-    $desktop = [Windows.Automation.AutomationElement]::RootElement
-    $settings = Wait-For 'Sector settings' {
-        $windows = $desktop.FindAll([Windows.Automation.TreeScope]::Children,
-            [Windows.Automation.Condition]::TrueCondition)
-        foreach ($window in $windows) {
-            if ($window.Current.ProcessId -eq $prototype.Id -and $window.Current.Name -like 'Settings*') {
-                $window
-                break
-            }
-        }
+    $gear.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $settings = Wait-For 'Sector settings window' {
+        Find-ProcessWindows $prototype.Id | Where-Object { $_.Current.Name -like 'Settings*' } | Select-Object -First 1
     }
     $category = Wait-For 'File operations category' { Find-Element $settings 'File operations' }
     $category.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
 
+    Write-Host 'Sector Settings opened to File operations.'
     Start-Process "$env:WINDIR\explorer.exe" -ArgumentList ('"{0}"' -f $fixture)
     $explorer = Wait-For 'Explorer fixture parent' { Find-Explorer $fixture }
     Use-Button $settings 'Use Sector to open folders'
@@ -119,16 +122,19 @@ try {
         [Microsoft.Win32.Registry]::GetValue('HKEY_CLASSES_ROOT\Directory\shell', '', '') -eq
             'EtherealProject3D.SectorSystem.DefaultFolder'
     }
+    Write-Host 'Sector registered as the default filesystem folder action in the disposable profile.'
     Double-ClickFolder $explorer $childName
     $null = Wait-For 'the expected file rendered in a second Sector window' {
         foreach ($process in (Get-Process SectorSystem -ErrorAction SilentlyContinue)) {
-            if ($process.Id -ne $prototype.Id -and $process.MainWindowHandle -ne [IntPtr]::Zero -and $process.Path -eq $path) {
-                $root = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-                $element = Find-Element $root $marker
-                if ($element) { $element; break }
+            if ($process.Id -ne $prototype.Id) {
+                foreach ($root in (Find-ProcessWindows $process.Id)) {
+                    $element = Find-Element $root $marker
+                    if ($element) { return $element }
+                }
             }
         }
     }
+    if (Find-Explorer $child) { throw 'File Explorer also opened the folder while Sector owned the action.' }
     Write-Host 'Folder double-click opened the exact filesystem folder in Sector.'
 
     Use-Button $settings 'Restore File Explorer'

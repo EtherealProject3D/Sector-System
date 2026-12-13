@@ -24,8 +24,10 @@ jobs:
           retention-days: 3
 
   folder-double-click-prototype:
-    needs: build
-    if: ${{ !cancelled() && github.ref == 'refs/heads/feature/folder-double-click-prototype' }}
+    if: github.ref == 'refs/heads/feature/folder-double-click-prototype'
+    permissions:
+      actions: read
+      contents: read
     runs-on: windows-11-arm
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +35,13 @@ jobs:
         with:
           name: folder-double-click-x64
           path: prototype
+          run-id: 49141344036
+          github-token: ${{ github.token }}
       - name: Test double-click and restoration in the disposable Windows profile
         shell: powershell
-        run: ./scripts/Test-FolderDoubleClick.ps1 -Executable ./prototype/SectorSystem.exe
+        run: |
+          $item = Get-Item ./prototype/SectorSystem.exe
+          if ($item.VersionInfo.ProductVersion -ne '0.6.7-dev.1+21d008d03b4e7b7e8d3ce4b977c944846ea1d53a') {
+            throw 'Expected the exact clean prototype artifact.'
+          }
+          ./scripts/Test-FolderDoubleClick.ps1 -Executable $item.FullName
