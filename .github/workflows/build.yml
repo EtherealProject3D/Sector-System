@@ -15,3 +15,22 @@ jobs:
       - name: Compile and check
         shell: pwsh
         run: ./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest
+
+  folder-double-click-prototype:
+    if: github.ref == 'refs/heads/feature/folder-double-click-prototype'
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.319
+      - name: Build and check the x64 prototype
+        shell: pwsh
+        run: ./scripts/Verify.ps1
+      - name: Test double-click and restoration in the disposable Windows profile
+        shell: powershell
+        run: |
+          $app = Get-ChildItem src/SectorSystem/bin/x64/Debug -Filter SectorSystem.exe -Recurse |
+            Where-Object DirectoryName -like '*\win-x64' | Select-Object -First 1
+          if (!$app) { throw 'The x64 Sector executable was not found.' }
+          ./scripts/Test-FolderDoubleClick.ps1 -Executable $app.FullName

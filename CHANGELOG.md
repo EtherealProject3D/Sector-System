@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.7-dev.1 — Folder double-click prototype
+
+- Add a test-gated, per-user option to open filesystem folders in Sector with a Restore File Explorer button. The stable release and ordinary startup keep their current behavior.
+
 ## 0.6.6 — Update and native context-menu reliability
 
 Released December 11, 2026 (Pacific). [v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6)

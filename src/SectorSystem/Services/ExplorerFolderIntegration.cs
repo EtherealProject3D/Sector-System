@@ -194,6 +194,103 @@ internal static class ExplorerFolderIntegration
             throw new IOException("An existing Explorer command uses Sector's name. It was left unchanged.");
     }
 
+
+    private const string DefaultVerb = "EtherealProject3D.SectorSystem.DefaultFolder";
+
+    public static bool OwnsFolderDefault()
+    {
+        using var user = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+        using var shell = user.OpenSubKey(UserShell);
+        using var verb = shell?.OpenSubKey(DefaultVerb);
+        return verb?.GetValue(OwnerValue) as string == Owner;
+    }
+
+    public static void SetFolderDefault(string? executable)
+    {
+        using var gate = new Mutex(false, @"Local\EtherealProject3D.SectorSystem.OpenFolderRegistration");
+        bool entered;
+        try { entered = gate.WaitOne(TimeSpan.FromSeconds(2)); }
+        catch (AbandonedMutexException) { entered = true; }
+        if (!entered) throw new IOException("Another Sector window is changing the folder action.");
+
+        try
+        {
+            using var user = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+            using var classes = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, RegistryView.Registry64);
+            if (executable is null) RestoreFolderDefault(user);
+            else EnableFolderDefault(user, classes, executable);
+            SHChangeNotify(0x08000000, 0, 0, 0);
+        }
+        finally { gate.ReleaseMutex(); }
+    }
+
+    internal static void EnableFolderDefault(RegistryKey user, RegistryKey classes, string executable)
+    {
+        if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable) ||
+            !string.Equals(Path.GetFileName(executable), "SectorSystem.exe", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("This copy of Sector cannot be registered.");
+
+        using var directory = user.OpenSubKey(UserClasses + @"\Directory");
+        using var existingShell = user.OpenSubKey(UserShell);
+        using var effective = classes.OpenSubKey(EffectiveShell);
+        using var existingVerb = effective?.OpenSubKey(DefaultVerb);
+        using var explorerOpen = classes.OpenSubKey(@"Folder\shell\open\command");
+        if (existingShell?.GetValue("") is not null || existingVerb is not null ||
+            !string.Equals(effective?.GetValue("") as string, "none", StringComparison.OrdinalIgnoreCase) ||
+            explorerOpen is null)
+            throw new IOException("This prototype requires the standard File Explorer folder action.");
+
+        bool madeDirectory = directory is null;
+        bool madeShell = existingShell is null;
+        directory?.Dispose();
+        existingShell?.Dispose();
+        try
+        {
+            using var shell = user.CreateSubKey(UserShell);
+            using var verb = shell.CreateSubKey(DefaultVerb);
+            verb.SetValue(OwnerValue, Owner);
+            verb.SetValue(CreatedDirectory, madeDirectory ? 1 : 0);
+            verb.SetValue(CreatedShell, madeShell ? 1 : 0);
+            verb.SetValue("", "Open folder in Sector");
+            verb.SetValue("MultiSelectModel", "Single");
+            using var command = verb.CreateSubKey("command");
+            command.SetValue("", $"\"{executable}\" {PathArgument} \"%1\\.\"");
+            shell.SetValue("", DefaultVerb);
+
+            using var merged = classes.OpenSubKey(EffectiveShell);
+            using var mergedCommand = merged?.OpenSubKey(DefaultVerb + @"\command");
+            if (!Equals(merged?.GetValue(""), DefaultVerb) ||
+                !Equals(mergedCommand?.GetValue(""), command.GetValue("")))
+                throw new IOException("Windows did not accept the Sector folder action.");
+        }
+        catch
+        {
+            RestoreFolderDefault(user);
+            RemoveEmptyParents(user, madeDirectory, madeShell);
+            throw;
+        }
+    }
+
+    internal static void RestoreFolderDefault(RegistryKey user)
+    {
+        bool madeDirectory, madeShell;
+        using (var shell = user.OpenSubKey(UserShell, writable: true))
+        {
+            using (var verb = shell?.OpenSubKey(DefaultVerb))
+            {
+                if (verb is null) return;
+                RequireOwner(verb);
+                madeDirectory = verb.GetValue(CreatedDirectory) is 1;
+                madeShell = verb.GetValue(CreatedShell) is 1;
+            }
+
+            if (string.Equals(shell!.GetValue("") as string, DefaultVerb, StringComparison.OrdinalIgnoreCase))
+                shell.DeleteValue("", throwOnMissingValue: false);
+            shell.DeleteSubKeyTree(DefaultVerb);
+        }
+        RemoveEmptyParents(user, madeDirectory, madeShell);
+    }
+
     public static void OpenInExplorer(string folder)
     {
         if (!StartupPolicy.TryNormalizeFolder(folder, out var path) || !Directory.Exists(path))

@@ -527,6 +527,57 @@ internal sealed class SettingsWindow : Window
         enable.Click += (_, _) => { if (executable is not null) ApplyRegistration(executable); };
         disable.Click += (_, _) => ApplyRegistration(null);
         RefreshRegistration();
+        bool testFolderDefault = Environment.GetEnvironmentVariable("SECTOR_TEST_FOLDER_DEFAULT") == "1";
+        if (testFolderDefault || ExplorerFolderIntegration.OwnsFolderDefault())
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Folder double-click prototype",
+                FontSize = 20,
+                Margin = new Thickness(0, 12, 0, 0)
+            });
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Use Sector when Windows opens a filesystem folder for this account. " +
+                    "Restore File Explorer before moving or removing this copy of Sector.",
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            var defaultStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(defaultStatus,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+            var useSector = new Button { Content = "Use Sector to open folders" };
+            var restoreExplorer = new Button { Content = "Restore File Explorer" };
+
+            void RefreshFolderDefault()
+            {
+                bool registered = ExplorerFolderIntegration.OwnsFolderDefault();
+                useSector.IsEnabled = testFolderDefault && executable is not null && !registered;
+                restoreExplorer.IsEnabled = registered;
+                defaultStatus.Text = registered ? "Sector's folder action is registered." : "Sector's folder action is off.";
+            }
+
+            void ApplyFolderDefault(string? target)
+            {
+                try
+                {
+                    ExplorerFolderIntegration.SetFolderDefault(target);
+                    RefreshFolderDefault();
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    defaultStatus.Text = error.Message;
+                }
+            }
+
+            useSector.Click += (_, _) => { if (executable is not null) ApplyFolderDefault(executable); };
+            restoreExplorer.Click += (_, _) => ApplyFolderDefault(null);
+            panel.Children.Add(defaultStatus);
+            panel.Children.Add(useSector);
+            panel.Children.Add(restoreExplorer);
+            RefreshFolderDefault();
+        }
+
         return panel;
     }
 
