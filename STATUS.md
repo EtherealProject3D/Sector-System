@@ -5,6 +5,11 @@ Owner: Work development environment.
 Development: v0.6.6 published and installed locally. Integration: dev. Stable: main.
 Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.6 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.7-dev.1 folder double-click prototype
+
+The separate feature branch contains an experimental per-user folder action and a **Restore File Explorer** button. Enabling the action requires `SECTOR_TEST_FOLDER_DEFAULT=1`. Disposable Windows 11 verification passed Explorer item activation, exact folder targeting, restoration of the original registry values, and default Explorer behavior after restoration. Physical mouse double-click remains unverified. Win+E was separately configured in PowerToys to open installed stable v0.6.6. The personal folder defaults were preserved. [Verification](TESTING.md#067-dev1--folder-double-click-prototype)
+
+
 ## 0.6.6 stable release
 
 The clean v0.6.6 updater passed a throttled local download beyond five minutes and verified and staged the package in 5:26.2. The existing installation, settings, portable dev build, and desktop shortcut were verified unchanged. [Slow-download verification](TESTING.md#v066-local-download-beyond-five-minutes)

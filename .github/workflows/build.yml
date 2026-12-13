@@ -15,29 +15,3 @@ jobs:
       - name: Compile and check
         shell: pwsh
         run: ./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest
-  folder-double-click-prototype:
-    if: github.ref == 'refs/heads/feature/folder-double-click-prototype'
-    permissions:
-      actions: read
-      contents: read
-    runs-on: windows-11-arm
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: SectorSystem-windows-x64-candidate
-          path: candidate
-          run-id: 49141077788
-          github-token: ${{ github.token }}
-      - name: Test double-click and restoration in the disposable Windows profile
-        shell: powershell
-        run: |
-          $archive = Get-Item ./candidate/SectorSystem-v0.6.7-dev.1-win-x64.zip
-          $expected = ((Get-Content -LiteralPath ($archive.FullName + '.sha256') -Raw).Trim() -split '\s+')[0]
-          if ((Get-FileHash -LiteralPath $archive.FullName).Hash -ne $expected) { throw 'ZIP checksum mismatch.' }
-          Expand-Archive -LiteralPath $archive.FullName -DestinationPath ./prototype
-          $item = Get-Item ./prototype/SectorSystem.exe
-          if ($item.VersionInfo.ProductVersion -ne '0.6.7-dev.1+85f64c481db842d56ce90707cdd5ed9c656f06c3') {
-            throw 'Expected the exact clean prototype artifact.'
-          }
-          ./scripts/Test-FolderDoubleClick.ps1 -Executable $item.FullName

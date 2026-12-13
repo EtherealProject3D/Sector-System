@@ -95,3 +95,7 @@ Windows documents explicit shortcut-menu verbs for Shell objects. A future opt-i
 ## 2026-12-11 — SD-012 native context menu
 
 Sector continues to host the native full Windows Shell item menu through IContextMenu and TrackPopupMenuEx. Microsoft's Windows 11 extension guidance documents adding commands to the modern menu inside File Explorer through IExplorerCommand and app identity. The reviewed public APIs expose no supported way for Sector to host Explorer's modern menu or inherit Explorer's menu style. Leave Windows menu preferences alone. [Hosting IContextMenu](https://devblogs.microsoft.com/oldnewthing/20040922-00/?p=37793) [Adding an Explorer menu command](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)
+
+## 2026-12-13 — Opt-in filesystem folder action prototype
+
+Keep the folder override gated to the test build and use a Sector-owned command under the disposable profile's filesystem Directory class. Enable only from the verified stock Directory baseline. Restore by removing Sector's own command and default value, preserving any later default written by another application. This experiment covers filesystem folder activation. Windows Open and Save As still use their own picker. [Prototype verification](TESTING.md#067-dev1--folder-double-click-prototype)
