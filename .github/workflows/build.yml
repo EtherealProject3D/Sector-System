@@ -15,14 +15,6 @@ jobs:
       - name: Compile and check
         shell: pwsh
         run: ./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && github.ref == 'refs/heads/feature/folder-double-click-prototype' }}
-        with:
-          name: folder-double-click-x64
-          path: src/SectorSystem/bin/x64/Debug/net9.0-windows10.0.19041.0/win-x64/
-          if-no-files-found: error
-          retention-days: 3
-
   folder-double-click-prototype:
     if: github.ref == 'refs/heads/feature/folder-double-click-prototype'
     permissions:
@@ -33,15 +25,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: folder-double-click-x64
-          path: prototype
-          run-id: 49141344036
+          name: SectorSystem-windows-x64-candidate
+          path: candidate
+          run-id: 49141077788
           github-token: ${{ github.token }}
       - name: Test double-click and restoration in the disposable Windows profile
         shell: powershell
         run: |
+          $archive = Get-Item ./candidate/SectorSystem-v0.6.7-dev.1-win-x64.zip
+          $expected = ((Get-Content -LiteralPath ($archive.FullName + '.sha256') -Raw).Trim() -split '\s+')[0]
+          if ((Get-FileHash -LiteralPath $archive.FullName).Hash -ne $expected) { throw 'ZIP checksum mismatch.' }
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath ./prototype
           $item = Get-Item ./prototype/SectorSystem.exe
-          if ($item.VersionInfo.ProductVersion -ne '0.6.7-dev.1+21d008d03b4e7b7e8d3ce4b977c944846ea1d53a') {
+          if ($item.VersionInfo.ProductVersion -ne '0.6.7-dev.1+85f64c481db842d56ce90707cdd5ed9c656f06c3') {
             throw 'Expected the exact clean prototype artifact.'
           }
           ./scripts/Test-FolderDoubleClick.ps1 -Executable $item.FullName
