@@ -122,12 +122,7 @@ public sealed partial class BrowserPane
     {
         bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
         UpdateSelectedItemCommands();
-        PasteButton.IsEnabled = false;
-        if (ready)
-        {
-            try { PasteButton.IsEnabled = Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
-            catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
-        }
+        PasteButton.IsEnabled = ready && CanPasteItems();
         UpdateInspector();
         SummaryChanged?.Invoke();
     }
@@ -225,6 +220,19 @@ public sealed partial class BrowserPane
             if (ItemsList.ContainerFromItem(second) is not FrameworkElement row || row.ActualHeight <= 0 ||
                 ContextMenuPoint(ItemsList, first, null).Y >= ContextMenuPoint(ItemsList, second, null).Y)
                 throw new InvalidOperationException("Keyboard menu placement must follow the target row.");
+
+            var background = FolderMenuItems();
+            var view = background.Single(item => item.Label == "View").Children!;
+            var ordering = background.Single(item => item.Label == "Sort by").Children!;
+            if (!view.Single(item => item.Label == "Details").Checked ||
+                !background.Any(item => item.Label == "New folder" && item.Enabled) ||
+                !background.Any(item => item.Label == "Paste") ||
+                !background.Any(item => item.Label == "Refresh" && item.Enabled))
+                throw new InvalidOperationException("The background menu lost pane commands or the current layout.");
+            ordering.Single(item => item.Label == "Descending").Run!();
+            if (ViewModel.Entries[0].FullPath != thirdPath)
+                throw new InvalidOperationException("The background Sort by command did not update its pane.");
+            ordering.Single(item => item.Label == "Ascending").Run!();
 
             ItemsList.SelectedItems.Add(first);
             ItemsList.SelectedItems.Add(second);
@@ -442,7 +450,15 @@ public sealed partial class BrowserPane
         catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { FileCommandStatus(ex.Message); }
     }
 
-    private async void Paste_Click(object sender, RoutedEventArgs e)
+    private static bool CanPasteItems()
+    {
+        try { return Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { return false; }
+    }
+
+    private async void Paste_Click(object sender, RoutedEventArgs e) => await PasteAsync();
+
+    private async Task PasteAsync()
     {
         var destination = ViewModel.Location;
         await RunFileCommand(async () =>
@@ -641,14 +657,17 @@ public sealed partial class BrowserPane
     }
 
 
+    private static readonly string[] LayoutNames = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
+    private static readonly (string Label, string Key)[] SortColumns =
+        [("Name", "Name"), ("Date modified", "Modified"), ("Type", "Kind"), ("Size", "Bytes")];
+
     private static void AddLayoutChoices(IList<MenuFlyoutItemBase> items, ItemView current, Action<ItemView> choose)
     {
-        string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
         foreach (var view in Enum.GetValues<ItemView>())
         {
             var item = new RadioMenuFlyoutItem
             {
-                Text = names[(int)view], GroupName = "SectorView", IsChecked = view == current
+                Text = LayoutNames[(int)view], GroupName = "SectorView", IsChecked = view == current
             };
             item.Click += (_, _) => choose(view);
             items.Add(item);
@@ -691,12 +710,7 @@ public sealed partial class BrowserPane
             {
                 Text = density.ToString(), GroupName = "SectorSpacing", IsChecked = options.Density == density
             };
-            item.Click += (_, _) =>
-            {
-                if (options.Density == density) return;
-                options.Density = density;
-                OptionsChanged?.Invoke();
-            };
+            item.Click += (_, _) => ChangeDensity(density);
             spacing.Items.Add(item);
         }
         items.Add(spacing);
@@ -708,10 +722,17 @@ public sealed partial class BrowserPane
         items.Add(details);
     }
 
+    private void ChangeDensity(InterfaceDensity density)
+    {
+        if (options.Density == density) return;
+        options.Density = density;
+        OptionsChanged?.Invoke();
+    }
+
     private void PopulateSortChoices(IList<MenuFlyoutItemBase> items)
     {
         items.Clear();
-        foreach (var (label, key) in new[] { ("Name", "Name"), ("Date modified", "Modified"), ("Type", "Kind"), ("Size", "Bytes") })
+        foreach (var (label, key) in SortColumns)
         {
             var item = new RadioMenuFlyoutItem { Text = label, IsChecked = sort == key, GroupName = "SortColumn" };
             item.Click += (_, _) => ApplySort(key, descending);

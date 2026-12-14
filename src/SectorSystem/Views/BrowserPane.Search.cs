@@ -341,7 +341,8 @@ public sealed partial class BrowserPane
             foreach (var layout in new[] { ItemView.List, ItemView.Details, ItemView.Content })
             {
                 ChooseSearchView(layout);
-                if (!SearchResultsView.CanDragItems || SearchLocationButton.IsEnabled ||
+                if (ContextItems(SearchResultsView, ViewModel.SearchResults[1]).Length != 2 ||
+                    !SearchResultsView.CanDragItems || SearchLocationButton.IsEnabled ||
                     !Selection.Select(item => item.FullPath).ToHashSet().SetEquals([expected, added]))
                     throw new InvalidOperationException($"Search lost the multi-selection or drag support in {layout}.");
             }

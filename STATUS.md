@@ -2,8 +2,8 @@
 
 Updated: 2026-12-13 (America/Los_Angeles).
 Owner: Sector desktop development.
-Development: 0.6.7-dev.2 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Search multi-selection, drag-out, dual-pane result locations and native context menu reliability. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Development: 0.6.7-dev.3 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Sector desktop development owns the folder, search and background context menus, appearance and response time. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
 ## 0.6.7-dev.2 search and native menu stabilization
 

@@ -373,12 +373,12 @@
               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto"
               CanDragItems="True" DragItemsStarting="Items_DragStarting" DragItemsCompleted="Items_DragCompleted"
               DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
-              PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown"/>
+              ContextRequested="Items_ContextRequested" PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown"/>
     <GridView x:Name="SearchResultGrid" Grid.Row="2" ItemsSource="{Binding SearchResults}"
               Visibility="Collapsed" Background="Transparent" SelectionMode="Extended" AutomationProperties.Name="Search results"
               CanDragItems="True" DragItemsStarting="Items_DragStarting" DragItemsCompleted="Items_DragCompleted"
               DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
-              PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
+              ContextRequested="Items_ContextRequested" PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
       <GridView.ItemsPanel>
         <ItemsPanelTemplate>
           <ItemsWrapGrid Orientation="Horizontal"/>

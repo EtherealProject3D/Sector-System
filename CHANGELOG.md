@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7-dev.3 — Windows context menus
+
+- Right-click a search result or press Shift+F10 for Windows commands on the selected items, even across folders. A single result also offers Open file location.
+- Right-click empty folder space for native background commands and extensions alongside Sector's View, Sort by, Refresh, Paste and New folder actions.
+- Request asynchronous command state and show popups without animation. Match native popups to Sector's theme where Windows supports the optional theme functions.
+
 ## 0.6.7-dev.2 — Search and native menu stabilization
 
 - Select multiple search matches using Ctrl, Shift, Ctrl+A or a selection rectangle. Drag selected results to a folder or another application. View changes retain the selection.

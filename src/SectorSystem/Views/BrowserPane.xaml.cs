@@ -247,7 +247,8 @@ public sealed partial class BrowserPane : UserControl
     private async void Back_Click(object sender,RoutedEventArgs e)=>await ViewModel.BackAsync();
     private async void Forward_Click(object sender,RoutedEventArgs e)=>await ViewModel.ForwardAsync();
     private async void Up_Click(object sender,RoutedEventArgs e)=>await ViewModel.UpAsync();
-    private async void Refresh_Click(object sender,RoutedEventArgs e){PreviewService.Clear();await ViewModel.RefreshAsync();}
+    private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshPaneAsync();
+    private Task RefreshPaneAsync() { PreviewService.Clear(); return ViewModel.RefreshAsync(); }
     private async void Entry_Click(object sender,ItemClickEventArgs e){if(e.ClickedItem is FileEntry entry)await Open(entry);}
     private async Task Open(FileEntry entry){try{if(entry.IsDirectory)await ViewModel.NavigateAsync(entry.FullPath);else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(entry.FullPath){UseShellExecute=true});}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception){await Error(ex.Message);}}
     private static FileEntry? Entry(object? source){for(var item=source as DependencyObject;item is not null;item=VisualTreeHelper.GetParent(item))if(item is FrameworkElement {DataContext:FileEntry entry})return entry;return null;}
@@ -297,39 +298,88 @@ public sealed partial class BrowserPane : UserControl
         var entry = pointerRequest ? Entry(e.OriginalSource)
             : Entry(FocusManager.GetFocusedElement(list.XamlRoot)) ?? Entry(e.OriginalSource) ?? list.SelectedItem as FileEntry;
         if (entry is not null && !list.Items.Contains(entry)) entry = null;
-        if(entry is null)
+        bool search = ViewModel.IsSearchOpen;
+        if (entry is null && !CanChooseFolderView)
         {
+            // Neither This PC nor a set of search matches is a writable folder.
             var menu = new MenuFlyout();
-            var create = new MenuFlyoutItem { Text = "New folder", IsEnabled = !ViewModel.IsThisPc && ViewModel.CanRefresh };
-            create.Click += async (_, _) => await NewFolderAsync();
-            menu.Items.Add(create);
             var changeView = new MenuFlyoutSubItem { Text = "View" };
-            PopulateViewChoices(changeView.Items);
+            if (search) PopulateSearchViewChoices(changeView.Items);
+            else PopulateViewChoices(changeView.Items);
             menu.Items.Add(changeView);
-            ShowContextMenu(menu,list,e);
+            var refresh = new MenuFlyoutItem { Text = "Refresh", IsEnabled = ViewModel.CanRefresh };
+            refresh.Click += Refresh_Click;
+            menu.Items.Add(refresh);
+            ShowContextMenu(menu, list, e);
             return;
         }
 
-        var selection = ContextItems(list, entry);
-        var paths = selection.Select(item => item.FullPath).ToArray();
+        var location = ViewModel.Location;
+        var selection = entry is null ? [] : ContextItems(list, entry);
+        var paths = entry is null ? [location] : selection.Select(item => item.FullPath).ToArray();
         var anchor = ContextMenuPoint(list, entry, pointerRequest ? position : null);
 
-        // The native menu runs a nested message loop. Let WinUI finish dispatching ContextRequested first.
+        // Let WinUI finish dispatching ContextRequested before the native nested message loop.
         await Task.Yield();
-        if (!list.IsLoaded || list.Visibility != Visibility.Visible || !list.Items.Contains(entry)) return;
+        if (!list.IsLoaded || list.Visibility != Visibility.Visible || ViewModel.Location != location ||
+            list != ActiveList || (entry is not null && !list.Items.Contains(entry))) return;
 
         modal?.Invoke(true);
         try
         {
-            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, CanChooseFolderView);
-            if (result == ShellMenuResult.Rename) await RenameSelectionAsync(selection);
+            PaneMenuItem[] extra = entry is null ? FolderMenuItems() :
+                search && selection.Length == 1 ? [new("Open file location", () => _ = OpenSelectedSearchLocationAsync())] : [];
+            NativeMenuTheme.Apply(ActualTheme == ElementTheme.Dark, new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast);
+            bool rename = entry is not null && (CanChooseFolderView || (search && selection.Length == 1));
+            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra);
+            if (result == ShellMenuResult.Rename)
+            {
+                if (search) await RenameEntryAsync(selection[0]);
+                else await RenameSelectionAsync(selection);
+            }
             if (result == ShellMenuResult.Invoked)
             {
                 PreviewService.Clear();
                 await ViewModel.RefreshAsync();
+                if (search && ViewModel.IsSearchOpen && ViewModel.Location == location && list == ActiveList)
+                {
+                    var retained = paths.ToHashSet(StringComparer.Ordinal);
+                    foreach (var match in ViewModel.SearchResults.Where(match => retained.Contains(match.FullPath)))
+                        if (!list.SelectedItems.Contains(match)) list.SelectedItems.Add(match);
+                }
             }
-        }catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException or InvalidOperationException){await Error(ex.Message);}
-        finally {modal?.Invoke(false);}
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
+            System.Runtime.InteropServices.COMException or InvalidOperationException) { await Error(ex.Message); }
+        finally { modal?.Invoke(false); }
+    }
+
+    private PaneMenuItem[] FolderMenuItems()
+    {
+        bool ready = ViewModel.CanRefresh && !creatingOrTransferring;
+        var layouts = Enum.GetValues<ItemView>().Select(view =>
+            new PaneMenuItem(LayoutNames[(int)view], () => ChooseView(view), ViewModel.View == view));
+        var densities = Enum.GetValues<InterfaceDensity>().Select(density =>
+            new PaneMenuItem(density.ToString(), () => ChangeDensity(density), options.Density == density));
+        var columns = SortColumns.Select(column =>
+            new PaneMenuItem(column.Label, () => ApplySort(column.Key, descending), sort == column.Key));
+        return [
+            new("View", Children: [
+                .. layouts, new(""),
+                new("Spacing", Children: densities.ToArray()),
+                new("Preview pane", () => { options.ShowPreviewPane = !options.ShowPreviewPane; OptionsChanged?.Invoke(); }, options.ShowPreviewPane),
+                new("Details pane", () => { options.ShowMetadataPane = !options.ShowMetadataPane; OptionsChanged?.Invoke(); }, options.ShowMetadataPane)
+            ]),
+            new("Sort by", Children: [
+                .. columns, new(""),
+                new("Ascending", () => ApplySort(sort, false), !descending),
+                new("Descending", () => ApplySort(sort, true), descending)
+            ]),
+            new("Refresh", () => _ = RefreshPaneAsync(), Enabled: ready),
+            new(""),
+            new("Paste", () => _ = PasteAsync(), Enabled: ready && CanPasteItems()),
+            new("New folder", () => _ = NewFolderAsync(), Enabled: ready)
+        ];
     }
 
     private static FileEntry[] ContextItems(ListViewBase list, FileEntry entry)
@@ -340,10 +390,10 @@ public sealed partial class BrowserPane : UserControl
         return [entry];
     }
 
-    private static (int X, int Y) ContextMenuPoint(ListViewBase list, FileEntry entry, Windows.Foundation.Point? position)
+    private static (int X, int Y) ContextMenuPoint(ListViewBase list, FileEntry? entry, Windows.Foundation.Point? position)
     {
         FrameworkElement origin = list;
-        if (position is null && list.ContainerFromItem(entry) is FrameworkElement row)
+        if (position is null && entry is not null && list.ContainerFromItem(entry) is FrameworkElement row)
         {
             origin = row;
             position = new Windows.Foundation.Point(8, row.ActualHeight / 2);

@@ -771,10 +771,10 @@ try
         {
             Check(await Task.Run(() => ShellContextMenu.CountCommands(menuFile, otherMenuFile)) > 0,
                 "the native Windows menu accepts a selection of two file items");
-            bool differentParentsRejected = false;
-            try { await Task.Run(() => ShellContextMenu.CountCommands(menuFile, Path.Combine(root, "two"))); }
-            catch (ArgumentException) { differentParentsRejected = true; }
-            Check(differentParentsRejected, "native menu creation rejects selections across Shell folders");
+            Check(await Task.Run(() => ShellContextMenu.CountCommands(menuFile, Path.Combine(root, "two"))) > 0,
+                "the desktop Shell accepts a file and folder from different parents");
+            Check(await Task.Run(() => ShellContextMenu.CountBackgroundCommands(Path.Combine(root, "one"))) > 0,
+                "the native folder background exposes commands without selecting a child");
         }
         finally { File.Delete(otherMenuFile); }
     }
