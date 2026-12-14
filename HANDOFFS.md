@@ -616,3 +616,7 @@ The v0.6.6 updater allows a transfer to continue while data arrives. Signing, 15
 ## v0.6.6 slow-download check passed
 
 The clean v0.6.6 updater kept receiving bytes past five minutes on a throttled local connection. It reached 91% at 5:00.6, verified the download, and staged the complete package in 5:26.2. The installed copy, settings, portable dev build, and desktop shortcut were verified unchanged by checksum. The test stopped before launching the installer. [Test details](TESTING.md#v066-local-download-beyond-five-minutes)
+
+## 0.6.7-dev.2 on feature/sector-067-stabilization
+
+Resume at application commit d495bdb or the later documentation commit on this branch. The branch starts from dev at 1efb662. The separate folder-default prototype remains on feature/folder-double-click-prototype. The single-pane preference was restored after testing. The regular release is still v0.6.6. Confirm the reported 7-Zip Add to archive failure with the original workload before integration. [Desktop and CI results](TESTING.md#067-dev2-search-and-native-menu-stabilization)

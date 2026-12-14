@@ -1,9 +1,13 @@
 # Current status
 
-Updated: 2026-12-11 (America/Los_Angeles).
-Owner: Work development environment.
-Development: v0.6.6 published and installed locally. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.6 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Updated: 2026-12-13 (America/Los_Angeles).
+Owner: Sector desktop development.
+Development: 0.6.7-dev.2 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Search multi-selection, drag-out, dual-pane result locations and native context menu reliability. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+
+## 0.6.7-dev.2 search and native menu stabilization
+
+Clean Windows x64 application commit d495bdb passed local core checks, Windows CI and packaging. Desktop tests covered both drag directions, copying to Explorer, both search-tab directions, native Properties, Escape and 7-Zip. The reported Add to archive crash did not reproduce on either build. Confirmation with the original workload remains open. The folder default experiment is on its separate branch. [Verification](TESTING.md#067-dev2-search-and-native-menu-stabilization)
 
 ## 0.6.6 stable release
 
