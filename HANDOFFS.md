@@ -620,3 +620,7 @@ The clean v0.6.6 updater kept receiving bytes past five minutes on a throttled l
 ## 0.6.7-dev.2 on feature/sector-067-stabilization
 
 Resume at application commit d495bdb or the later documentation commit on this branch. The branch starts from dev at 1efb662. The separate folder-default prototype remains on feature/folder-double-click-prototype. The single-pane preference was restored after testing. The regular release is still v0.6.6. Confirm the reported 7-Zip Add to archive failure with the original workload before integration. [Desktop and CI results](TESTING.md#067-dev2-search-and-native-menu-stabilization)
+
+## 0.6.7-dev.3 on feature/sector-067-stabilization
+
+Resume from application commit c4241ee and its documentation follow-up. The Windows build supports folder-background menus, selection-aware result menus across directories, merged Properties and dark popups. Both GitHub workflows passed. Direct dual-pane checks passed locally while the automated right-sidebar focus assertion failed twice here. Follow up on the first-open delay, keyboard focus and the theme compatibility decision. Check the original 7-Zip workload. Leave the folder-default experiment isolated and stable v0.6.6 unchanged. [Test details](TESTING.md#067-dev3-windows-context-menus)

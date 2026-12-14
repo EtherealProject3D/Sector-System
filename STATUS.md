@@ -5,6 +5,10 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.3 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns the folder, search and background context menus, appearance and response time. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.7-dev.3 Windows context menus
+
+Clean application c4241ee passed 284 core checks, Windows CI, ZIP and MSI CI, and direct dual-pane menu tests. Search selections across folders now support native actions and combined Properties. Empty folder space hosts Shell extensions and pane actions. Dark popups worked on the test PC. The optional theme functions are undocumented. First-open latency and the recurring local right-sidebar focus assertion remain open. [Verification](TESTING.md#067-dev3-windows-context-menus)
+
 ## 0.6.7-dev.2 search and native menu stabilization
 
 Clean Windows x64 application commit d495bdb passed local core checks, Windows CI and packaging. Desktop tests covered both drag directions, copying to Explorer, both search-tab directions, native Properties, Escape and 7-Zip. The reported Add to archive crash did not reproduce on either build. Confirmation with the original workload remains open. The folder default experiment is on its separate branch. [Verification](TESTING.md#067-dev2-search-and-native-menu-stabilization)
