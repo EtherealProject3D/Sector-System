@@ -122,7 +122,7 @@ public sealed partial class BrowserPane : UserControl
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(PaneViewModel.IsSearchOpen) or nameof(PaneViewModel.View) or nameof(PaneViewModel.Location))
+        if (e.PropertyName is nameof(PaneViewModel.IsSearchOpen) or nameof(PaneViewModel.SearchResults) or nameof(PaneViewModel.View) or nameof(PaneViewModel.Location))
             FinishMarquee();
 
         if (e.PropertyName == nameof(PaneViewModel.IsSearchOpen))

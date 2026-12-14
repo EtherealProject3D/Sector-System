@@ -12,10 +12,35 @@ public static class ShellContextMenu
     internal static ShellMenuResult Show(nint owner, IReadOnlyList<string> paths, int clientX, int clientY, bool interceptRename) =>
         WithMenu(owner, paths, (context, menu) =>
     {
+        var point = new Point { X = clientX, Y = clientY };
+        if (!ClientToScreen(owner, ref point))
+            throw new InvalidOperationException("Windows could not position the context menu.");
+
+        var command = TrackCommand(owner, context, menu, point);
+        if (command == 0) return ShellMenuResult.Dismissed;
+        if (interceptRename)
+        {
+            var verb = new StringBuilder(256);
+            if (context.GetCommandString((nuint)(command - 1), 4, 0, verb, verb.Capacity) == 0 &&
+                verb.ToString().Equals("rename", StringComparison.OrdinalIgnoreCase))
+                return ShellMenuResult.Rename;
+        }
+
+        var invoke = new InvokeInfo { Size = Marshal.SizeOf<InvokeInfo>(), Owner = owner, Verb = (nint)(command - 1), Show = 1 };
+        Marshal.ThrowExceptionForHR(context.InvokeCommand(ref invoke));
+        return ShellMenuResult.Invoked;
+    });
+
+    // Stop forwarding menu messages before an extension opens its own dialog or pumps messages.
+    private static uint TrackCommand(nint owner, IContextMenu context, nint menu, Point point)
+    {
         IContextMenu2? extended = context as IContextMenu2;
         IContextMenu3? extended3 = context as IContextMenu3;
         SubclassProc callback = (hwnd, message, wparam, lparam, _, _) =>
         {
+            // WM_DRAWITEM and WM_MEASUREITEM also belong to controls. Only menus use a zero control ID.
+            if (message is 0x2B or 0x2C && wparam != 0)
+                return DefSubclassProc(hwnd, message, wparam, lparam);
             if (extended3 is not null && message is 0x117 or 0x2B or 0x2C or 0x120)
             { try { if (extended3.HandleMenuMsg2(message, wparam, lparam, out var result) >= 0) return result; } catch (COMException) { } }
             if (extended is not null && message is 0x117 or 0x2B or 0x2C)
@@ -28,21 +53,15 @@ public static class ShellContextMenu
         var hooked = SetWindowSubclass(owner, callback, 0x53454354, 0);
         try
         {
-            var point = new Point { X = clientX, Y = clientY };
-            if (!ClientToScreen(owner, ref point))
-                throw new InvalidOperationException("Windows could not position the context menu.");
-            var command = TrackPopupMenuEx(menu, 0x100 | 2, point.X, point.Y, owner, 0);
-            if (command == 0) return ShellMenuResult.Dismissed;
-            var verb = new StringBuilder(256);
-            context.GetCommandString((nuint)(command - 1), 4, 0, verb, verb.Capacity);
-            if (interceptRename && verb.ToString().Equals("rename", StringComparison.OrdinalIgnoreCase))
-                return ShellMenuResult.Rename;
-            var invoke = new InvokeInfo { Size = Marshal.SizeOf<InvokeInfo>(), Owner = owner, Verb = (nint)(command - 1), Show = 1 };
-            Marshal.ThrowExceptionForHR(context.InvokeCommand(ref invoke));
-            return ShellMenuResult.Invoked;
+            return TrackPopupMenuEx(menu, 0x100 | 2, point.X, point.Y, owner, 0);
         }
-        finally { if (hooked) RemoveWindowSubclass(owner, callback, 0x53454354); GC.KeepAlive(callback); }
-    });
+        finally
+        {
+            if (hooked) RemoveWindowSubclass(owner, callback, 0x53454354);
+            GC.KeepAlive(callback);
+        }
+    }
+
     internal static void ShowProperties(nint owner, IReadOnlyList<string> paths)
     {
         WithMenu(owner, paths, (context, _) =>

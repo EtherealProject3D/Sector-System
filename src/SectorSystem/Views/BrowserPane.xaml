@@ -368,13 +368,15 @@
       </ListView.ItemTemplate>
     </ListView>
     <ListView x:Name="SearchResultList" Grid.Row="2" ItemsSource="{Binding SearchResults}"
-              Visibility="Collapsed" Background="Transparent" SelectionMode="Single"
+              Visibility="Collapsed" Background="Transparent" SelectionMode="Extended"
               HorizontalContentAlignment="Stretch" AutomationProperties.Name="Search results"
               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto"
+              CanDragItems="True" DragItemsStarting="Items_DragStarting" DragItemsCompleted="Items_DragCompleted"
               DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
               PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown"/>
     <GridView x:Name="SearchResultGrid" Grid.Row="2" ItemsSource="{Binding SearchResults}"
-              Visibility="Collapsed" SelectionMode="Single" AutomationProperties.Name="Search results"
+              Visibility="Collapsed" Background="Transparent" SelectionMode="Extended" AutomationProperties.Name="Search results"
+              CanDragItems="True" DragItemsStarting="Items_DragStarting" DragItemsCompleted="Items_DragCompleted"
               DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
               PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
       <GridView.ItemsPanel>

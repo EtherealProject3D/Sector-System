@@ -30,15 +30,17 @@ public sealed partial class BrowserPane
     private void ChooseSearchView(ItemView view)
     {
         if (searchView == view) return;
+        FinishMarquee();
         var previousList = SearchResultsView;
+        var indices = ReadSelectedIndices(previousList);
         var selected = previousList.SelectedItem;
         searchView = view;
         var currentList = SearchResultsView;
         ApplySearchView();
         if (previousList != currentList)
         {
-            previousList.SelectedItem = null;
-            currentList.SelectedItem = selected;
+            previousList.SelectedItems.Clear();
+            SetMarqueeSelection(currentList, indices);
         }
         if (selected is not null) currentList.ScrollIntoView(selected);
         UpdateSearchLocationButton();
@@ -185,19 +187,20 @@ public sealed partial class BrowserPane
 
     private void SearchResults_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
-        if (!ReferenceEquals(sender, SearchResultsView)) return;
+        if (updatingMarqueeSelection || !ReferenceEquals(sender, SearchResultsView)) return;
+        SummaryChanged?.Invoke();
         UpdateSearchLocationButton();
         UpdateInspector();
     }
 
     private void UpdateSearchLocationButton() =>
-        SearchLocationButton.IsEnabled = SearchResultsView.SelectedItem is FileEntry;
+        SearchLocationButton.IsEnabled = SearchResultsView.SelectedItems.Count == 1;
 
     private async void OpenSearchLocation_Click(object sender, RoutedEventArgs args) =>
         await OpenSelectedSearchLocationAsync();
 
     private Task OpenSelectedSearchLocationAsync() =>
-        SearchResultsView.SelectedItem is FileEntry entry
+        SearchResultsView.SelectedItems.Count == 1 && SearchResultsView.SelectedItem is FileEntry entry
             ? OpenSearchResultLocation?.Invoke(entry) ?? Task.CompletedTask
             : Task.CompletedTask;
 
@@ -240,14 +243,20 @@ public sealed partial class BrowserPane
 
     private async void SearchResults_KeyDown(object sender, KeyRoutedEventArgs args)
     {
+        if (marquee is not null) return;
+        bool control = (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control) &
+            Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
         if (args.Key == VirtualKey.Escape)
         {
             args.Handled = true;
             CloseSearchEditor();
         }
-        else if (args.Key == VirtualKey.Enter &&
-            (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control) &
-                Windows.UI.Core.CoreVirtualKeyStates.Down) != 0)
+        else if (args.Key == VirtualKey.A && control)
+        {
+            args.Handled = true;
+            SearchResultsView.SelectAll();
+        }
+        else if (args.Key == VirtualKey.Enter && control)
         {
             args.Handled = true;
             await OpenSelectedSearchLocationAsync();
@@ -327,6 +336,20 @@ public sealed partial class BrowserPane
             if (searchView != ItemView.Content || ViewModel.SearchQuery != "NeStEd" ||
                 !ViewModel.SearchResults.Select(item => item.FullPath).ToHashSet().SetEquals([expected, added]))
                 throw new InvalidOperationException("Refresh did not rescan the folder using the current search and layout.");
+
+            SearchResultsView.SelectAll();
+            foreach (var layout in new[] { ItemView.List, ItemView.Details, ItemView.Content })
+            {
+                ChooseSearchView(layout);
+                if (!SearchResultsView.CanDragItems || SearchLocationButton.IsEnabled ||
+                    !Selection.Select(item => item.FullPath).ToHashSet().SetEquals([expected, added]))
+                    throw new InvalidOperationException($"Search lost the multi-selection or drag support in {layout}.");
+            }
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            DragDropSupport.Configure(package, Selection.Select(entry => entry.FullPath).ToArray());
+            var dragged = await package.GetView().GetStorageItemsAsync();
+            if (!dragged.Select(item => item.Path).ToHashSet().SetEquals([expected, added]))
+                throw new InvalidOperationException("Search drag data did not include both selected files.");
 
             var day = new DateTime(2024, 6, 3, 12, 0, 0, DateTimeKind.Local);
             File.WriteAllBytes(expected, new byte[2048]);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7-dev.2 — Search and native menu stabilization
+
+- Select multiple search matches using Ctrl, Shift, Ctrl+A or a selection rectangle. Drag selected results to a folder or another application. View changes retain the selection.
+- Open a result's containing folder in the corresponding side of a background tab and preserve the companion pane's folder and view.
+- Stop forwarding native menu messages before dispatching a Shell command such as 7-Zip's Add to archive.
+
 ## 0.6.6 — Update and native context-menu reliability
 
 Released December 11, 2026 (Pacific). [v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6)

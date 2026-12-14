@@ -25,12 +25,13 @@ public sealed partial class BrowserPane
     {
         get
         {
-            if (ViewModel.IsSearchOpen) return ViewModel.SearchStatus;
             var selected = Selection;
-            if (ViewModel.IsBusy || selected.Length == 0) return ViewModel.Message;
+            var status = ViewModel.IsSearchOpen ? ViewModel.SearchStatus : ViewModel.Message;
+            if (ViewModel.IsBusy || selected.Length == 0) return status;
             double bytes = selected.Sum(item => (double)(item.Bytes ?? 0));
             string size = selected.Any(item => item.Bytes.HasValue) ? $"  ·  {FormatSelectionSize(bytes)}" : "";
-            return $"{ViewModel.Entries.Count} items  ·  {selected.Length} selected{size}";
+            var total = ViewModel.IsSearchOpen ? status : $"{ViewModel.Entries.Count} items";
+            return $"{total}  ·  {selected.Length} selected{size}";
         }
     }
 

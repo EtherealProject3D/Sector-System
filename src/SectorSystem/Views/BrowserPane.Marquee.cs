@@ -38,7 +38,7 @@ public sealed partial class BrowserPane
 
     private void InitializeMarquee()
     {
-        foreach (var list in new ListViewBase[] { IconGrid, ItemsList })
+        foreach (var list in new ListViewBase[] { IconGrid, ItemsList, SearchResultGrid, SearchResultList })
         {
             list.AddHandler(PointerPressedEvent, new PointerEventHandler(MarqueePressed), true);
             list.AddHandler(PointerMovedEvent, new PointerEventHandler(MarqueeMoved), true);
@@ -412,6 +412,11 @@ public sealed partial class BrowserPane
             updatingMarqueeSelection = false;
         }
         if (ReferenceEquals(list, ItemsList)) UpdateDetailsSelectionShading();
+        if (ViewModel.IsSearchOpen)
+        {
+            UpdateSearchLocationButton();
+            UpdateInspector();
+        }
         UpdateSelectedItemCommands();
         SummaryChanged?.Invoke();
     }

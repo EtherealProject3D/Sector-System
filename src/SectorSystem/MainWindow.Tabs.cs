@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using SectorSystem.Models;
 using SectorSystem.Services;
 using SectorSystem.ViewModels;
+using SectorSystem.Views;
 using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 
@@ -217,6 +218,9 @@ public sealed partial class MainWindow
             throw new InvalidOperationException("An unavailable background folder must leave the selected tab and remove its failed tab.");
 
         var originalLeftPath = original.Left.Location;
+        var originalRightPath = original.Right.Location;
+        var originalRightView = original.Right.View;
+        var originalDualPane = original.DualPane;
         var fixture = Directory.CreateTempSubdirectory("Sector-SearchLocation-");
         var nested = fixture.CreateSubdirectory("child");
         var path = Path.Combine(nested.FullName, "reveal.txt");
@@ -224,10 +228,13 @@ public sealed partial class MainWindow
         TabViewItem? revealed = null;
         try
         {
+            original.DualPane = true;
+            await original.Right.NavigateAsync(AppContext.BaseDirectory);
+            original.Right.View = ItemView.Content;
             await original.Left.NavigateAsync(fixture.FullName);
             await original.Left.SearchAsync("reveal");
             var result = original.Left.SearchResults.Single();
-            await OpenSearchResultLocationAsync(result);
+            await OpenSearchResultLocationAsync(original, original.Left, result);
             revealed = (TabViewItem)Tabs.TabItems[^1];
             if (ReferenceEquals(revealed, initial))
             {
@@ -238,21 +245,45 @@ public sealed partial class MainWindow
                 original.Left.SearchResults.Single() != result || !original.Left.IsSearchOpen)
                 throw new InvalidOperationException("Opening a result location must retain the original search and active tab.");
             var destination = (TabViewModel)revealed.Tag;
-            if (destination.Left.Location != nested.FullName)
-                throw new InvalidOperationException("The background tab did not open the result's containing folder.");
+            if (!destination.DualPane || destination.Left.Location != nested.FullName ||
+                destination.Right.Location != original.Right.Location || destination.Right.View != ItemView.Content)
+                throw new InvalidOperationException("Opening a left search result lost the other pane's folder or view.");
             Tabs.SelectedItem = revealed;
-            await Task.Delay(150);
-            Root.UpdateLayout();
-            var pane = paneViews[destination].Left;
-            var listing = (ListViewBase)pane.FindName(destination.Left.IsPhotoView ? "IconGrid" : "ItemsList");
-            if (listing.SelectedItem is not FileEntry selected || selected.FullPath != path)
+            await VerifyRevealAsync(paneViews[destination].Left);
+            Tabs.SelectedItem = initial;
+            CloseTab(revealed);
+            revealed = null;
+
+            await original.Right.NavigateAsync(fixture.FullName);
+            await original.Right.SearchAsync("reveal");
+            await OpenSearchResultLocationAsync(original, original.Right, original.Right.SearchResults.Single());
+            revealed = (TabViewItem)Tabs.TabItems[^1];
+            var rightResult = (TabViewModel)revealed.Tag;
+            if (!rightResult.DualPane || rightResult.Right.Location != nested.FullName ||
+                rightResult.Left.Location != original.Left.Location || rightResult.Left.View != original.Left.View ||
+                rightResult.ActivePane != rightResult.Right || !original.Left.IsSearchOpen || !original.Right.IsSearchOpen)
+                throw new InvalidOperationException("Opening a right search result lost pane state or the original searches.");
+            Tabs.SelectedItem = revealed;
+            await VerifyRevealAsync(paneViews[rightResult].Right);
+
+            async Task VerifyRevealAsync(BrowserPane pane)
+            {
+                var listing = (ListViewBase)pane.FindName(pane.ViewModel.IsPhotoView ? "IconGrid" : "ItemsList");
+                for (int attempt = 0; attempt < 40; attempt++)
+                {
+                    await Task.Delay(50);
+                    if (listing.IsLoaded && listing.SelectedItem is FileEntry selected && selected.FullPath == path) return;
+                }
                 throw new InvalidOperationException("Selecting the background tab did not highlight the search result.");
+            }
         }
         finally
         {
             Tabs.SelectedItem = initial;
             if (revealed is not null) CloseTab(revealed);
-            await original.Left.NavigateAsync(originalLeftPath);
+            original.DualPane = originalDualPane;
+            await Task.WhenAll(original.Left.NavigateAsync(originalLeftPath), original.Right.NavigateAsync(originalRightPath));
+            original.Right.View = originalRightView;
             File.Delete(path);
             nested.Delete();
             fixture.Delete();

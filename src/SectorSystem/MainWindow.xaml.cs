@@ -807,19 +807,19 @@ public sealed partial class MainWindow : Window
 
     private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null,
         string? backgroundFolder = null, Action<string>? startupStage = null, string? revealPath = null,
-        StartupLocation? explorerStartup = null)
+        StartupLocation? explorerStartup = null, bool openOnRight = false)
     {
         var model = new TabViewModel
         {
             DualPane = source?.DualPane ?? settings.DualPane,
-            CustomName = source?.CustomName
+            CustomName = backgroundFolder is null ? source?.CustomName : null
         };
         model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = (appearancePreview ?? settings.Appearance).PhotoThumbnails;
         model.Left.View = model.Right.View = settings.DefaultFolderView;
         model.Left.FolderView = model.Right.FolderView = settings.ViewFor;
         model.Left.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         model.Right.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
-        if (source is not null && ReferenceEquals(source.ActivePane, source.Right))
+        if (openOnRight || (backgroundFolder is null && source is not null && ReferenceEquals(source.ActivePane, source.Right)))
             model.Activate(model.Right);
 
         var item = new TabViewItem { Tag = model };
@@ -837,18 +837,20 @@ public sealed partial class MainWindow : Window
         var startup = StartupPolicy.Resolve(settings);
         if (backgroundFolder is not null)
         {
-            await model.Left.NavigateAsync(backgroundFolder);
-            if (!paneViews.ContainsKey(model)) return item;
-            if (model.Left.Location.Length == 0)
+            var target = openOnRight ? model.Right : model.Left;
+            var companion = openOnRight ? model.Left : model.Right;
+            var original = openOnRight ? source?.Left : source?.Right;
+            await Task.WhenAll(target.NavigateAsync(backgroundFolder), OpenPaneAsync(companion, original));
+            if (!paneViews.TryGetValue(model, out var views)) return item;
+            if (target.Location.Length == 0)
             {
-                var error = model.Left.Message;
+                var error = target.Message;
                 CloseTab(item);
                 SetStatus(error);
             }
-            else
+            else if (revealPath is not null)
             {
-                if (revealPath is not null) paneViews[model].Left.RevealSearchEntry(revealPath);
-                await OpenStartupAsync(model, model.Right, startup.Location);
+                (openOnRight ? views.Right : views.Left).RevealSearchEntry(revealPath);
             }
             return item;
         }
@@ -914,7 +916,7 @@ public sealed partial class MainWindow : Window
             browser.SummaryChanged += UpdateSelectionStatus;
             browser.OperationMessage += SetStatus;
             browser.OpenFolderInBackground += OpenBackgroundFolder;
-            browser.OpenSearchResultLocation += OpenSearchResultLocationAsync;
+            browser.OpenSearchResultLocation += entry => OpenSearchResultLocationAsync(model, browser.ViewModel, entry);
         }
         left.PairWith(right);
         right.PairWith(left);
@@ -987,10 +989,11 @@ public sealed partial class MainWindow : Window
     }
     private async void OpenBackgroundFolder(string path) => await OpenTabAsync(backgroundFolder: path);
 
-    private async Task OpenSearchResultLocationAsync(FileEntry entry)
+    private async Task OpenSearchResultLocationAsync(TabViewModel source, PaneViewModel pane, FileEntry entry)
     {
         if (Path.GetDirectoryName(entry.FullPath) is { Length: > 0 } folder)
-            await OpenTabAsync(backgroundFolder: folder, revealPath: entry.FullPath);
+            await OpenTabAsync(source, backgroundFolder: folder, revealPath: entry.FullPath,
+                openOnRight: source.DualPane && ReferenceEquals(pane, source.Right));
     }
 
     private void Sidebar_PointerPressed(object sender, PointerRoutedEventArgs args)
