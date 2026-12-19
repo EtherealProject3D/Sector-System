@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.7-dev.4 — Opt-in folder double-click
+
+- In Settings > File operations, choose **Use Sector to open folders** to open ordinary desktop and File Explorer folders in a new Sector window. This experimental, per-account option starts off.
+- **Restore File Explorer** removes the Sector folder override. A later default selected by another application is preserved. The separate right-click command and Win+E are independent.
+
 ## 0.6.7-dev.3 — Windows context menus
 
 - Right-click a search result or press Shift+F10 for Windows commands on the selected items, even across folders. A single result also offers Open file location.

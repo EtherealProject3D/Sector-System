@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using Microsoft.Win32;
 using SectorSystem.Services;
+using FolderAction = SectorSystem.Services.ExplorerFolderIntegration.FolderAction;
 
 internal static class ExplorerIntegrationChecks
 {
@@ -31,6 +32,7 @@ internal static class ExplorerIntegrationChecks
         try
         {
             using var test = Registry.CurrentUser.CreateSubKey(fixture);
+            CheckFolderAction(test, executable, secondCopy, check);
             using var classes = test.CreateSubKey(@"Software\Classes");
             using var shell = classes.CreateSubKey(@"Directory\shell");
             using var openCommand = shell.CreateSubKey(@"open\command");
@@ -73,6 +75,62 @@ internal static class ExplorerIntegrationChecks
                 "registration refuses to become the implicit default folder action");
         }
         finally { Registry.CurrentUser.DeleteSubKeyTree(fixture, throwOnMissingSubKey: false); }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void CheckFolderAction(RegistryKey test, string exe, string other, Action<bool, string> check)
+    {
+        // Isolate the simulated profile and the effective Windows view from the real Classes hive.
+        using var user = test.CreateSubKey("TestProfile");
+        using var classes = user.CreateSubKey(@"Software\Classes");
+        using var effective = test.CreateSubKey("TestWindows");
+        using var stock = effective.CreateSubKey(@"Directory\shell");
+        using var explorer = effective.CreateSubKey(@"Folder\shell\open\command");
+        stock.SetValue("", "none");
+        const string verb = ExplorerFolderIntegration.DefaultVerb;
+        check(ExplorerFolderIntegration.ReadFolderAction(user, effective, exe) == FolderAction.Available &&
+            classes.SubKeyCount == 0, "reading the folder option never creates a registration");
+
+        // The simulated effective view never sees the write, forcing the post-write check to fail.
+        check(Refuses(() => ExplorerFolderIntegration.EnableFolderDefault(user, effective, exe)) &&
+            classes.SubKeyCount == 0, "failed folder activation rolls back the command, default and empty parent keys");
+
+        using var shell = classes.CreateSubKey(@"Directory\shell");
+        using var open = classes.CreateSubKey(@"Folder\shell\open\command");
+        using var menu = shell.CreateSubKey(ExplorerFolderIntegration.Verb);
+        menu.SetValue(ExplorerFolderIntegration.OwnerValue, ExplorerFolderIntegration.Owner);
+        menu.SetValue("SectorSystem.Executable", exe);
+        shell.SetValue("", "custom");
+        check(Refuses(() => ExplorerFolderIntegration.EnableFolderDefault(user, effective, exe)) &&
+            Equals(shell.GetValue(""), "custom") && shell.SubKeyCount == 1,
+            "folder activation refuses a pre-existing per-user default");
+
+        using (var key = shell.CreateSubKey(verb))
+        {
+            check(Refuses(() => ExplorerFolderIntegration.RestoreFolderDefault(user)) && shell.SubKeyCount == 2,
+                "restore refuses a command without Sector ownership");
+            key.SetValue(ExplorerFolderIntegration.OwnerValue, ExplorerFolderIntegration.Owner);
+            using var command = key.CreateSubKey("command");
+            command.SetValue("", $"\"{exe}\" --open-folder \"%1\\.\"");
+        }
+        shell.SetValue("", verb);
+        check(ExplorerFolderIntegration.ReadFolderAction(user, classes, exe) == FolderAction.CurrentCopy &&
+            ExplorerFolderIntegration.ReadFolderAction(user, classes, other) == FolderAction.OtherCopy,
+            "folder settings distinguish the active copy from another development build");
+        ExplorerFolderIntegration.RestoreFolderDefault(user);
+        check(shell.GetValue("") is null && shell.SubKeyCount == 1 &&
+            ExplorerFolderIntegration.ReadRegistration(shell) == exe,
+            "restore leaves the independent Open in Sector command intact");
+
+        using (var key = shell.CreateSubKey(verb))
+            key.SetValue(ExplorerFolderIntegration.OwnerValue, ExplorerFolderIntegration.Owner);
+        shell.SetValue("", "replacement");
+        check(ExplorerFolderIntegration.ReadFolderAction(user, classes, exe) == FolderAction.Superseded,
+            "a later default is not reported as an active Sector registration");
+        ExplorerFolderIntegration.RestoreFolderDefault(user);
+        ExplorerFolderIntegration.RestoreFolderDefault(user);
+        check(Equals(shell.GetValue(""), "replacement") && shell.SubKeyCount == 1,
+            "repeat restoration preserves a later third-party folder action");
     }
 
     private static bool Refuses(Action action)
