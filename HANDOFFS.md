@@ -624,3 +624,11 @@ Resume at application commit d495bdb or the later documentation commit on this b
 ## 0.6.7-dev.3 on feature/sector-067-stabilization
 
 Resume from application commit c4241ee and its documentation follow-up. The Windows build supports folder-background menus, selection-aware result menus across directories, merged Properties and dark popups. Both GitHub workflows passed. Direct dual-pane checks passed locally while the automated right-sidebar focus assertion failed twice here. Follow up on the first-open delay, keyboard focus and the theme compatibility decision. Check the original 7-Zip workload. Leave the folder-default experiment isolated and stable v0.6.6 unchanged. [Test details](TESTING.md#067-dev3-windows-context-menus)
+
+## 0.6.7-dev.4 on feature/sector-067-stabilization
+
+Resume at e09c078 and the documentation follow-up. ExplorerFolderIntegration and SettingsWindow now support user-initiated folder activation and restoration. See ExplorerIntegrationChecks, Test-FolderDoubleClick.ps1, the Windows release ZIP workflow and [verification](TESTING.md#067-dev4-folder-double-click). No test flag is needed. The user will enable the option personally. Never opt in for them during development checks.
+
+For this PC, deploy future verified builds into separate versioned folders under %LOCALAPPDATA%\Programs\SectorSystemDev and update the existing Sector System Dev desktop shortcut after checking the payload. Leave the stable installation, Win+E and older registered copies intact. A folder override refers to its executable directly and stays with that build until restored. The user can choose Restore File Explorer before enabling the next build.
+
+Pending checks include a physical desktop double-click, the original 7-Zip workload, first-open menu latency and the optional theme functions. The Settings title has a pre-existing stray character before the separator. Signing, 150% DPI and 32:9 checks remain deferred. Keep main on v0.6.6 until explicit promotion approval.
