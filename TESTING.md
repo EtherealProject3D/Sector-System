@@ -1026,4 +1026,34 @@ On December 19, 2026, the clean Windows x64 application e09c078e1ab6e8f3fcc1be52
 - scripts/Pack-WindowsRelease.ps1 -Smoke verified the local ZIP, all 523 files, and startup and clean exit at normal and 240-character executable paths. The local ZIP SHA-256 was ae0e6741acf2fa90e46657ab220f67204cad6b549e6777ac5258bc5b42221452. GitHub also [verified the portable build and compared the MSI](https://github.com/EtherealProject3D/Sector-System/actions/runs/50547883142/job/155970111204).
 - Rechecked the ZIP payload against the separate versioned dev folder. Launched through the updated Sector System Dev shortcut, opened Settings > File operations, and confirmed the off status, enabled opt-in button and disabled restore button. Opening the page left the per-user and effective Directory, Folder and Drive defaults unchanged. No Sector folder override was present. The stable executable remained at 0.6.6. The earlier dev.3 build and a backup of its shortcut remain available.
 - The [disposable Windows 11 acceptance job](https://github.com/EtherealProject3D/Sector-System/actions/runs/50547883142/job/155971410635) used the verified x64 CI archive. Opening File operations left defaults unchanged. After explicit opt-in, Explorer item activation opened a second Sector window with the file unique to the selected folder. Restore File Explorer recovered the original per-user and effective values. Shell default activation and a second Explorer item invocation opened the folder in File Explorer.
-- The hosted check uses UI Automation to activate an Explorer folder. Physical mouse double-click on a desktop folder remains a user check after opt-in. No new personal test profile was created.
+- The hosted check uses UI Automation to activate an Explorer folder. The user subsequently confirmed desktop folder double-click opened Sector and Restore File Explorer worked. No new personal test profile was created.
+
+## 0.6.7-dev.5 first right-click
+
+The Windows x64 build at 80dffda12ab46a64e15e4448dbe149ae5bb04997 passed scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on December 19, 2026. SourceRevisionId came from git rev-parse HEAD in the clean linked checkout. All 292 checks passed, as did launch, rendered preview, 40 navigation/recycling cycles and window persistence. scripts/Pack-WindowsRelease.ps1 -Smoke verified all 523 files, the extracted launch and exit, and the 240-character launch. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/50561800331) and [package, installer comparison and disposable folder activation and restoration](https://github.com/EtherealProject3D/Sector-System/actions/runs/50561800324) passed on GitHub. Local archive SHA-256 was 19148f2b88613e1a2122eb87dd8486256dd06ce5084af7ab46895da04c986ae5.
+
+The menu benchmark used the same packaged binary with preparation disabled and enabled, alternating the order. Each sample starts a fresh process with isolated settings, renders one temporary item, waits 1.5 seconds and measures from item selection through native menu construction, stopping before TrackPopupMenuEx. It repeats after 200 ms. This excludes input delivery and popup painting. Each sample checks selection and a nonempty menu. Numbers are milliseconds.
+
+| Target | Pairs | First disabled median (range) | First prepared median (range) | Median reduction | Repeat disabled / prepared medians |
+|---|---:|---:|---:|---:|---:|
+| TXT file | 15 | 309.5 (289.5–625.6) | 104.4 (92.8–442.8) | 66% | 54.3 / 54.9 |
+| Folder | 5 | 297.2 (282.4–314.8) | 107.9 (98.7–186.5) | 64% | 142.9 / 46.7 |
+
+The first five file pairs varied considerably (prepared median 267.5 ms). Ten further pairs are included in the combined result above. Twelve of 15 prepared file requests finished below 113 ms. All file samples had 29 top-level entries. The unprepared first folder menu had 32 and the prepared and repeat folder menus had 36. Counts include separators and vary with extensions. No command was invoked. Two additional immediate requests reached the normal menu while preparation was pending (file 519.3 ms, folder 311.3 ms). Very early clicks can still pay the full first-use cost.
+
+To reproduce in PowerShell 7, supply the extracted executable path in $exe. Run each target in fresh processes and inspect Warmup, FirstMenuMs, RepeatMenuMs and both command counts. Use -ImmediateMenu with -FirstMenu to omit the wait.
+
+```powershell
+$saved = $env:SECTOR_DISABLE_MENU_WARMUP
+try {
+    foreach ($mode in '1','0') {
+        $env:SECTOR_DISABLE_MENU_WARMUP = $mode
+        ./scripts/Measure-Performance.ps1 -Executable $exe -FirstMenu File -Trials 5
+        ./scripts/Measure-Performance.ps1 -Executable $exe -FirstMenu Folder -Trials 5
+    }
+} finally { $env:SECTOR_DISABLE_MENU_WARMUP = $saved }
+```
+
+Five alternating pairs using -StartupOnly measured median process start to first usable item at 583.7 ms on dev.4 and 561.4 ms on dev.5. Ranges overlap. The background work occurs after initial navigation. These measurements do not establish lower total CPU usage.
+
+Revalidated the versioned folder against the ZIP, backed up the dev.4 shortcut, then launched dev.5 through Sector System Dev. In the visible Assets folder, right-clicking SectorFolder.png showed the dark native menu with 7-Zip and Properties. Escape left the same PNG selected. No archive action was attempted. The per-user folder command still points to dev.4 and the stable executable remains v0.6.6.

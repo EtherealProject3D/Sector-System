@@ -167,7 +167,9 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.5-dev.2 adds explicit folder commands in both directions. **Open in Sector** is opt-in from Settings > File operations. **Open in File Explorer** is in the folder command bar's More menu. Disposable Windows 11 profiles verified add, invoke, and remove for the ZIP and MSI and confirmed the default folder action still opened File Explorer. SD-012 verified native full-menu placement, multi-selection and Escape in both panes. The documented Explorer extension API adds commands to Explorer's modern menu. Sector retains the native full menu. [Explorer acceptance](TESTING.md#explorer-folder-commands--065-dev2) · [SD-012 verification](TESTING.md#sd-012-native-context-menu-acceptance--065-dev2)
 
-0.6.7-dev.4 brings the experimental per-account filesystem folder action and **Restore File Explorer** into Settings > File operations. Verify an actual mouse double-click on a desktop folder after the user opts in. Check restoring before switching copies or uninstalling. [Design](DECISIONS.md#2026-12-19--folder-double-click) · [Tests](TESTING.md#067-dev4-folder-double-click)
+0.6.7-dev.4 brings the experimental per-account filesystem folder action and **Restore File Explorer** into Settings > File operations. The user verified a desktop folder double-click and restoration. Restore before switching registered copies or uninstalling. [Design](DECISIONS.md#2026-12-19--folder-double-click) · [Tests](TESTING.md#067-dev4-folder-double-click)
+
+0.6.7-dev.5 prepares the Shell after opening the first tab. Check the first file and folder right-click in the user's normal workflow and repeat the original 7-Zip workload. [Menu benchmark](TESTING.md#067-dev5-first-right-click)
 
 ## Windows release signing
 

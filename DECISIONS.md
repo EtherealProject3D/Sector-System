@@ -107,3 +107,9 @@ Keep the full native popup and user-installed extensions. Request [asynchronous 
 The user approved bringing the dev.1 prototype into dev.4 as a visible opt-in. Settings reads the current state. Only an explicit button press changes it, immediately and independently of Apply or Cancel. Keep the ordinary right-click command separate. Launch the registered executable with a quoted folder argument. Moving the desktop shortcut alone never redirects an existing registration.
 
 Register a dedicated, owned verb in the per-user Directory class only when there is no per-user default and the effective default is the stock “none” with Explorer's open command available. Verify the merged default and command after writing. On failure, roll back. Restore removes the override if it still names Sector and cleans up only Sector's registration and empty parent keys it created. Respect other applications' defaults and existing Explorer commands. This is a workaround for opening filesystem folders, with no change to Windows file pickers, virtual folders, drives or Win+E.
+
+## 2026-12-19 — First native menu
+
+After initial navigation, give rendering a 250 ms head start, then build and discard one menu for the application's own Assets folder on a dedicated Windows STA dispatcher. Lightweight default-command queries left most of the first request cost in the UI path. Skip UNC paths, non-fixed drives and a reparse point at Assets. A real request or window close cancels pending preparation. Once a query starts it can finish independently. Never wait for it on the UI thread or reuse commands, selection or COM objects across requests.
+
+This moves some Shell extension work earlier in each process, including sessions with no right-click. Extension performance varies. Launch with SECTOR_DISABLE_MENU_WARMUP=1 for comparison or to bypass preparation when troubleshooting an extension. No persistent setting or registration is involved.

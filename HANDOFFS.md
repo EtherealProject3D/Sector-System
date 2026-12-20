@@ -632,3 +632,11 @@ Resume at e09c078 and the documentation follow-up. ExplorerFolderIntegration and
 For this PC, deploy future verified builds into separate versioned folders under %LOCALAPPDATA%\Programs\SectorSystemDev and update the existing Sector System Dev desktop shortcut after checking the payload. Leave the stable installation, Win+E and older registered copies intact. A folder override refers to its executable directly and stays with that build until restored. The user can choose Restore File Explorer before enabling the next build.
 
 Pending checks include a physical desktop double-click, the original 7-Zip workload, first-open menu latency and the optional theme functions. The Settings title has a pre-existing stray character before the separator. Signing, 150% DPI and 32:9 checks remain deferred. Keep main on v0.6.6 until explicit promotion approval.
+
+## 0.6.7-dev.5 on feature/sector-067-stabilization
+
+Resume from application 80dffda and its docs follow-up. The user confirmed dev.4 desktop double-click and Restore File Explorer. MainWindow starts ShellMenuWarmup after initial navigation. BrowserPane and ShellContextMenu share the production request path with PerformanceBaseline through the popup boundary. See [the benchmark and rollback switch](TESTING.md#067-dev5-first-right-click) and [design](DECISIONS.md#2026-12-19--first-native-menu).
+
+Sector System Dev launches the verified 0.6.7-dev.5-80dffda folder. The previous shortcut is backed up under %LOCALAPPDATA%\Programs\SectorSystemDev as 0.6.7-dev.4-e09c078-desktop-link.backup. Keep dev.4, which still owns the user's folder activation. Changing copies is an explicit user choice via Restore File Explorer followed by Use Sector to open folders in the desired copy. Leave stable v0.6.6 and Win+E alone.
+
+Next collect the user's first right-click experience through the dev shortcut and retest the original 7-Zip archive workload. For a slow case, record type and time since launch. Immediate right-click can preempt preparation. Signing, physical 150% DPI and 32:9 remain deferred.

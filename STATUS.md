@@ -5,9 +5,15 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.5 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns first context menu latency, startup comparison and development shortcut verification. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.7-dev.5 first right-click
+
+Clean application 80dffda prepares the Windows Shell on a separate thread after initial navigation. Median first menu preparation fell from 310 to 104 ms for TXT files and from 297 to 108 ms for folders in the same build. Immediate clicks and individual extensions can still be slow. All 292 checks, rendered desktop smoke, x64 packaging, both Windows CI workflows and the live shortcut/menu check passed. [Method and results](TESTING.md#067-dev5-first-right-click)
+
+The desktop dev shortcut opens dev.5. The existing folder double-click command still points to dev.4. Keep that copy intact. User feedback on first-click responsiveness and the original 7-Zip workload remains open.
+
 ## 0.6.7-dev.4 folder double-click
 
-Clean application e09c078 integrates the dev.1 prototype on top of the dev.3 search and menu changes. The option is visible in Settings > File operations and starts off. Local Windows and CI verification passed, including 292 checks, the rendered UI, packaging and disposable Windows 11 activation and restoration. The development shortcut targets the verified dev.4 copy. Personal folder defaults stayed unchanged. The user confirmed desktop folder double-click and Restore File Explorer both work. [Results](TESTING.md#067-dev4-folder-double-click)
+Clean application e09c078 integrates the dev.1 prototype on top of the dev.3 search and menu changes. The option is visible in Settings > File operations and starts off. Local Windows and CI verification passed, including 292 checks, the rendered UI, packaging and disposable Windows 11 activation and restoration. The user confirmed desktop folder double-click and Restore File Explorer both work. [Results](TESTING.md#067-dev4-folder-double-click)
 
 ## 0.6.7-dev.3 Windows context menus
 
