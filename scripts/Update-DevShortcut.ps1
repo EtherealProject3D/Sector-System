@@ -4,7 +4,8 @@
 param(
     [Parameter(Mandatory)][string]$Executable,
     # For a one-time catch-up when the shortcut was already updated independently.
-    [string]$PreviousRegisteredExecutable
+    [string]$PreviousRegisteredExecutable,
+    [string]$PreviousContextExecutable
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/DevShortcut.ps1"
@@ -36,14 +37,16 @@ try {
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
     $old = Resolve-SectorDevBuild $link.TargetPath
     $registered = $old
-    if ($PreviousRegisteredExecutable) {
+    if ($PreviousRegisteredExecutable -or $PreviousContextExecutable) {
         if ($target -ne $old) { throw 'Catch-up requires an already updated shortcut.' }
-        $registered = Resolve-SectorDevBuild $PreviousRegisteredExecutable
     }
+    $context = $old
+    if ($PreviousRegisteredExecutable) { $registered = Resolve-SectorDevBuild $PreviousRegisteredExecutable }
+    if ($PreviousContextExecutable) { $context = Resolve-SectorDevBuild $PreviousContextExecutable }
     $user = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Classes\Directory\shell')
     $effective = [Microsoft.Win32.Registry]::ClassesRoot.OpenSubKey('Directory\shell')
-    $result = Set-SectorDevTargets $shortcut $target $old $registered $user $effective
-    if ($result.FolderCommandUpdated) { [SectorDevNotify]::SHChangeNotify(0x08000000, 0, $null, [IntPtr]::Zero) }
+    $result = Set-SectorDevTargets $shortcut $target $old $registered $user $effective $context
+    if ($result.FolderCommandUpdated -or $result.ContextCommandUpdated) { [SectorDevNotify]::SHChangeNotify(0x08000000, 0, $null, [IntPtr]::Zero) }
     if ($result.ShortcutBackup) { [SectorDevNotify]::SHChangeNotify(0x2000, 0x1005, $shortcut, [IntPtr]::Zero) }
     $result
 } finally {

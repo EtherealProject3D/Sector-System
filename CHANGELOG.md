@@ -2,7 +2,7 @@
 
 ## Development tooling
 
-- Updating the dev shortcut through scripts/Update-DevShortcut.ps1 also moves its active folder double-click command. Other defaults and restored Explorer settings are preserved. The application remains 0.6.7-dev.5.
+- Updating the dev shortcut through scripts/Update-DevShortcut.ps1 also moves the active folder double-click and Open in Sector right-click commands. Each follows the development copy only while enabled for that copy. Other defaults and restored Explorer settings are preserved. The application remains 0.6.7-dev.5.
 
 ## 0.6.7-dev.5 — First right-click
 
