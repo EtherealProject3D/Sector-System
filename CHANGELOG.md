@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.7-dev.6 — Dual-pane focus verification
+
+- The rendered keyboard test now waits for WinUI to deliver focus through the intended pane and checks the focused control, command owner, accent and status before and after resizing. This fixes intermittent failures when the UI thread is busy.
+
 ## Development tooling
 
 - Updating the dev shortcut through scripts/Update-DevShortcut.ps1 also moves the active folder double-click and Open in Sector right-click commands. Each follows the development copy only while enabled for that copy. Other defaults and restored Explorer settings are preserved. The application remains 0.6.7-dev.5.

@@ -433,15 +433,12 @@ public sealed partial class MainWindow : Window
             VerifyToolbarAlignment();
 
             var leftAddressButton = (Button)pair.Left.FindName("EditAddressSpace");
-            if (!leftAddressButton.Focus(FocusState.Keyboard))
-                throw new InvalidOperationException("Could not focus the left pane address button.");
-            await Task.Delay(80);
+            var rightLocations = rightSidebars[tab.Right].Locations;
+            await FocusForCheckAsync(leftAddressButton, "left pane address button");
             VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
             VerifyStatusViews(tab.Left);
 
-            if (!rightSidebars[tab.Right].Locations.Focus(FocusState.Keyboard))
-                throw new InvalidOperationException("Could not focus the right pane sidebar.");
-            await Task.Delay(80);
+            await FocusForCheckAsync(rightLocations, "right pane sidebar");
             VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
             if (StatusDetailsButton.IsEnabled || StatusIconSize.IsEnabled)
                 throw new InvalidOperationException("This PC should not offer folder view shortcuts.");
@@ -458,17 +455,52 @@ public sealed partial class MainWindow : Window
             Root.UpdateLayout();
             VerifyToolbarAlignment();
 
-            leftAddressButton.Focus(FocusState.Keyboard);
-            await Task.Delay(80);
+            await FocusForCheckAsync(leftAddressButton, "left pane address button");
             VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
-            rightSidebars[tab.Right].Locations.Focus(FocusState.Keyboard);
-            await Task.Delay(80);
+            await FocusForCheckAsync(rightLocations, "right pane sidebar");
             VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
         }
         finally
         {
             pair.Divider.ResizeTo(leftWidth);
             await Task.WhenAll(tab.Left.NavigateAsync(leftPath), tab.Right.NavigateAsync(rightPath));
+        }
+
+        // WinUI can move keyboard focus before it routes GotFocus to the pane.
+        // Observe it at the root after the pane handlers, including when a ListView focuses a row.
+        async Task FocusForCheckAsync(Control target, string name)
+        {
+            bool HasKeyboardFocus(object? source = null)
+            {
+                var focused = FocusManager.GetFocusedElement(target.XamlRoot) as UIElement;
+                if (focused?.FocusState != FocusState.Keyboard ||
+                    (source is not null && !ReferenceEquals(source, focused))) return false;
+                for (DependencyObject? node = focused; node is not null; node = VisualTreeHelper.GetParent(node))
+                    if (ReferenceEquals(node, target)) return true;
+                return false;
+            }
+
+            if (HasKeyboardFocus()) return;
+            var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnFocus(object sender, RoutedEventArgs args)
+            {
+                if (HasKeyboardFocus(args.OriginalSource)) received.TrySetResult();
+            }
+            Root.GotFocus += OnFocus;
+            try
+            {
+                if (!target.Focus(FocusState.Keyboard))
+                    throw new InvalidOperationException($"Could not focus the {name}.");
+                await received.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            }
+            catch (TimeoutException ex)
+            {
+                throw new InvalidOperationException($"The {name} did not receive GotFocus.", ex);
+            }
+            finally { Root.GotFocus -= OnFocus; }
+
+            if (!HasKeyboardFocus())
+                throw new InvalidOperationException($"Keyboard focus moved outside the {name}.");
         }
 
         void VerifyToolbarAlignment()
@@ -490,11 +522,15 @@ public sealed partial class MainWindow : Window
         void VerifyIndicator(PaneViewModel expected, BrowserPane active, BrowserPane inactive, string side)
         {
             var marker = PaneAccent(active);
+            bool statusMatches = SelectionStatus.Text.StartsWith(side + "  ·", StringComparison.Ordinal);
             if (!ReferenceEquals(tab.ActivePane, expected) || marker.Visibility != Visibility.Visible ||
                 marker.Background is not SolidColorBrush brush || brush.Color != accent ||
                 PaneAccent(inactive).Visibility != Visibility.Collapsed ||
-                !SelectionStatus.Text.StartsWith(side + "  ·", StringComparison.Ordinal))
-                throw new InvalidOperationException($"The {side.ToLowerInvariant()} pane must own the accent and keyboard commands.");
+                !statusMatches)
+                throw new InvalidOperationException(
+                    $"The {side.ToLowerInvariant()} pane must own the accent and keyboard commands. " +
+                    $"Expected pane active={ReferenceEquals(tab.ActivePane, expected)}, marker={marker.Visibility}, " +
+                    $"inactive marker={PaneAccent(inactive).Visibility}, status matches={statusMatches}.");
         }
     }
 

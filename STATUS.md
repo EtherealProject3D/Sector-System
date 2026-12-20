@@ -2,8 +2,8 @@
 
 Updated: 2026-12-19 (America/Los_Angeles).
 Owner: Sector desktop development.
-Development: 0.6.7-dev.5 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Sector desktop development owns verified dev shortcut, folder double-click and Open in Sector synchronization, keeping application version 0.6.7-dev.5. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Development: 0.6.7-dev.6 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Sector desktop development owns dual-pane keyboard focus diagnosis and regression testing. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
 ## 0.6.7-dev.5 first right-click
 
