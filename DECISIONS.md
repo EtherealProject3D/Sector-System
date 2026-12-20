@@ -119,3 +119,9 @@ This moves some Shell extension work earlier in each process, including sessions
 The user requested that the active dev folder double-click registration follow each verified dev shortcut deployment. Keep the direct executable command used by Settings and Restore File Explorer. Update it during deployment under the same mutex as Settings. Only change the existing per-user command when Sector owns it, both the user and effective defaults still select it, and the command matches the outgoing dev copy. Preserve registration metadata, stock Explorer, stable, Win+E and the separate **Open in Sector** context command.
 
 The deployment script backs up the outgoing shortcut, validates the new shortcut and merged registration and rolls back on failure. No resident watcher, automatic re-enrollment, app version change or stable update is needed. Manual shortcut edits outside the script do not change Windows registrations.
+
+## 2026-12-19 — Include Open in Sector in dev deployments
+
+The user extended the dev shortcut workflow to the independent right-click command. Move its launch command and SectorSystem.Executable together only if the per-user and merged registrations identify the same outgoing copy and are owned by Sector. Keep the verb and its removal metadata intact. Verify both registrations and roll back changed values and the shortcut on failure.
+
+Evaluate each opt-in independently. Restoring File Explorer leaves the right-click command available if selected. Removing the right-click command leaves the folder default alone. A deployment must never enable an absent command. Manual shortcut edits outside the deployment script do not update Windows.

@@ -648,3 +648,9 @@ Deployment tooling 5d8b451 supersedes the earlier instruction to leave folder ac
 Windows CI passed. The local rendered check again stopped at right-pane keyboard focus, including on the existing dev.5 executable. Track separately.
 
 On every requested shortcut update verify the versioned payload first, then run `./scripts/Update-DevShortcut.ps1 -Executable $verifiedDevExe` from PowerShell 7. Check FolderCommandMatches for the active opt-in and verify a test folder opens in the new copy. A false result after restoration or another user choice means leave their default alone. Never change the shortcut first. The optional PreviousRegisteredExecutable parameter was only needed to reconcile the pre-existing dev.4 to dev.5 mismatch. [Checks](TESTING.md#dev-shortcut-and-folder-activation)
+
+## 0.6.7-dev.5 — Both Explorer commands follow verified dev deployments
+
+Tooling 87f037a supersedes the previous instruction to leave Open in Sector on dev.4. The desktop shortcut, double-click and Open in Sector now use the verified 80dffda build. Keep the older copy for rollback. The application code and version are unchanged.
+
+For the next verified build use PowerShell 7 and run `./scripts/Update-DevShortcut.ps1 -Executable $verifiedDevExe` before any manual shortcut edit. Check FolderCommandMatches and ContextCommandMatches for the respective enabled commands. Respect either opt-out and any different registered copy. The one-time PreviousContextExecutable argument was only for the pre-existing mismatch. Verify the registered verbs and Settings after deployment. [Test evidence](TESTING.md#open-in-sector-dev-shortcut-migration)
