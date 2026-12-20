@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.7-dev.5 — First right-click
+
+- Prepare the Windows Shell in the background after opening the first tab. Each right-click still builds a fresh native menu for the actual selection.
+
 ## 0.6.7-dev.4 — Opt-in folder double-click
 
 - In Settings > File operations, choose **Use Sector to open folders** to open ordinary desktop and File Explorer folders in a new Sector window. This experimental, per-account option starts off.

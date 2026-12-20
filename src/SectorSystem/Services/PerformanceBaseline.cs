@@ -52,6 +52,32 @@ internal sealed class PerformanceBaseline(string root)
                 ? readyPane : throw new TimeoutException("The initial browser contents did not render.");
             double startupReadyMs = (DateTime.UtcNow - started).TotalMilliseconds;
             var stagesMs = startupStages.ToDictionary(entry => entry.Key, entry => (entry.Value - started).TotalMilliseconds);
+            string menuRoot = Path.Combine(root, "Menu");
+            if (Directory.Exists(menuRoot))
+            {
+                await pane.ViewModel.NavigateAsync(menuRoot);
+                deadline.Restart();
+                while (!pane.HasBenchmarkItem && deadline.Elapsed < LayoutTimeout) await NextFrameAsync();
+                if (!pane.HasBenchmarkItem || pane.ViewModel.Location != menuRoot)
+                    throw new InvalidOperationException("The menu fixture did not render.");
+                bool immediate = File.Exists(Path.Combine(root, "immediate"));
+                if (!immediate) await Task.Delay(1500);
+                string warmup = ShellMenuWarmup.Status;
+                var first = await pane.MeasureItemMenuAsync();
+                await Task.Delay(200);
+                var repeat = await pane.MeasureItemMenuAsync();
+                WriteReport(new
+                {
+                    Build = BuildInformation.Current.Identity,
+                    FirstFrameMs = firstFrameMs, StartupReadyMs = startupReadyMs,
+                    MenuTarget = pane.ViewModel.Entries.Single().IsDirectory ? "Folder" : "File",
+                    Warmup = warmup, Immediate = immediate,
+                    FirstMenuMs = first.Ms, FirstCommands = first.Commands,
+                    RepeatMenuMs = repeat.Ms, RepeatCommands = repeat.Commands
+                });
+                return;
+            }
+
             if (StartupOnly)
             {
                 WriteReport(new

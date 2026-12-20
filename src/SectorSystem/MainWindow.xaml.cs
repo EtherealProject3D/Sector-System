@@ -198,6 +198,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             browserClosing = true;
+            ShellMenuWarmup.CancelPending();
             settingsWindow?.CloseFromBrowser();
             Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged;
             statusTimer.Stop();
@@ -220,7 +221,7 @@ public sealed partial class MainWindow : Window
         // Building the first tab fills both sidebars before activation.
         startupStage?.Invoke("SidebarCommandsReady");
         _ = RefreshDriveLabelsAsync();
-        AddTab(startupStage, explorerStartup);
+        OpenInitialTab(startupStage, explorerStartup);
     }
     private Task FocusActivePaneAddress()
     {
@@ -801,9 +802,13 @@ public sealed partial class MainWindow : Window
         model.Left.PropertyChanged -= PaneLocationChanged; model.Right.PropertyChanged -= PaneLocationChanged;
         model.PropertyChanged -= TabStateChanged;
     }
-    private void AddTab() => AddTab(null);
-    private async void AddTab(Action<string>? startupStage, StartupLocation? explorerStartup = null) =>
+    private async void OpenInitialTab(Action<string>? startupStage, StartupLocation? explorerStartup)
+    {
         await OpenTabAsync(startupStage: startupStage, explorerStartup: explorerStartup);
+        if (!browserClosing) await ShellMenuWarmup.AfterNavigationAsync();
+    }
+
+    private async void AddTab() => await OpenTabAsync();
 
     private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null,
         string? backgroundFolder = null, Action<string>? startupStage = null, string? revealPath = null,

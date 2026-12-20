@@ -19,7 +19,7 @@ public static class ShellContextMenu
     private const uint FirstPaneCommand = 0x8000;
 
     internal static ShellMenuResult Show(nint owner, IReadOnlyList<string> paths, int clientX, int clientY,
-        bool interceptRename, bool background, PaneMenuItem[] paneItems)
+        bool interceptRename, bool background, PaneMenuItem[] paneItems, Action<int>? measureReady = null)
     {
         List<Action> actions = [];
         Action? selected = null;
@@ -31,6 +31,12 @@ public static class ShellContextMenu
             if (!ClientToScreen(owner, ref point))
                 throw new InvalidOperationException("Windows could not position the context menu.");
 
+            // In benchmark mode stop at the native popup boundary. Never track or invoke a command.
+            if (measureReady is not null)
+            {
+                measureReady(GetMenuItemCount(menu));
+                return ShellMenuResult.Dismissed;
+            }
             var command = TrackCommand(owner, context, menu, point);
             if (command == 0) return ShellMenuResult.Dismissed;
             if (command >= FirstPaneCommand)

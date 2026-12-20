@@ -5,9 +5,12 @@ param(
     [int[]]$ItemCounts = @(325, 5000),
     [int]$PhotoCount = 48,
     [string]$OutputPath,
-    [switch]$StartupOnly
+    [switch]$StartupOnly,
+    [ValidateSet('File', 'Folder')][string]$FirstMenu,
+    [switch]$ImmediateMenu
 )
 $ErrorActionPreference = 'Stop'
+if (($FirstMenu -and $StartupOnly) -or ($ImmediateMenu -and !$FirstMenu)) { throw 'Invalid benchmark mode.' }
 if ($Trials -lt 1 -or (!$StartupOnly -and
     (!$ItemCounts.Count -or @($ItemCounts | Where-Object { $_ -lt 1 }).Count -or $PhotoCount -lt 1))) {
     throw 'The benchmark requires positive trial and fixture counts.'
@@ -20,7 +23,12 @@ if (!$StartupOnly -and !(Test-Path -LiteralPath $asset -PathType Leaf)) { throw 
 $fixture = [IO.Directory]::CreateTempSubdirectory('SectorSystem-Perf-')
 $previous = $env:SECTOR_PERF_ROOT
 try {
-    if ($StartupOnly) {
+    if ($FirstMenu) {
+        $menu = $fixture.CreateSubdirectory('Menu')
+        if ($FirstMenu -eq 'File') { [IO.File]::WriteAllText((Join-Path $menu.FullName 'sample.txt'), '') }
+        else { $null = $menu.CreateSubdirectory('SampleFolder') }
+        if ($ImmediateMenu) { [IO.File]::WriteAllText((Join-Path $fixture.FullName 'immediate'), '') }
+    } elseif ($StartupOnly) {
         [IO.File]::WriteAllText((Join-Path $fixture.FullName 'startup-only'), '')
     } else {
         foreach ($count in ($ItemCounts | Select-Object -Unique)) {
@@ -56,7 +64,12 @@ try {
                 if ($process.ExitCode -ne 0 -or $sample.Build -cne $exe.VersionInfo.ProductVersion) {
                     throw "Benchmark trial $trial exited abnormally or used a different build."
                 }
-                if ($StartupOnly) {
+                if ($FirstMenu) {
+                    if ($sample.MenuTarget -ne $FirstMenu -or $sample.FirstCommands -lt 1 -or $sample.RepeatCommands -lt 1 -or
+                        $sample.FirstMenuMs -le 0 -or $sample.RepeatMenuMs -le 0 -or !$sample.Warmup) {
+                        throw "Benchmark trial $trial did not prepare both native menus."
+                    }
+                } elseif ($StartupOnly) {
                     if (!$sample.StartupStagesMs -or $sample.StartupReadyMs -lt $sample.FirstFrameMs) {
                         throw "Benchmark trial $trial did not report the initial rendered drive view."
                     }

@@ -294,6 +294,7 @@ public sealed partial class BrowserPane : UserControl
     {
         if (sender is not ListViewBase list) return;
         e.Handled = true;
+        ShellMenuWarmup.CancelPending();
         var pointerRequest = e.TryGetPosition(list, out var position);
         var entry = pointerRequest ? Entry(e.OriginalSource)
             : Entry(FocusManager.GetFocusedElement(list.XamlRoot)) ?? Entry(e.OriginalSource) ?? list.SelectedItem as FileEntry;
@@ -314,10 +315,29 @@ public sealed partial class BrowserPane : UserControl
             return;
         }
 
+        await ShowShellMenuAsync(list, entry, pointerRequest ? position : null, search);
+    }
+
+    internal async Task<(double Ms, int Commands)> MeasureItemMenuAsync()
+    {
+        var entry = ViewModel.Entries.Single();
+        int commands = 0;
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        ShellMenuWarmup.CancelPending();
+        await ShowShellMenuAsync(ActiveList, entry, new Windows.Foundation.Point(10, 10), false,
+            count => { timer.Stop(); commands = count; });
+        if (commands <= 0 || !ActiveList.SelectedItems.Contains(entry))
+            throw new InvalidOperationException("The selected item did not produce a native menu.");
+        return (timer.Elapsed.TotalMilliseconds, commands);
+    }
+
+    private async Task ShowShellMenuAsync(ListViewBase list, FileEntry? entry, Windows.Foundation.Point? position,
+        bool search, Action<int>? measureReady = null)
+    {
         var location = ViewModel.Location;
         var selection = entry is null ? [] : ContextItems(list, entry);
         var paths = entry is null ? [location] : selection.Select(item => item.FullPath).ToArray();
-        var anchor = ContextMenuPoint(list, entry, pointerRequest ? position : null);
+        var anchor = ContextMenuPoint(list, entry, position);
 
         // Let WinUI finish dispatching ContextRequested before the native nested message loop.
         await Task.Yield();
@@ -331,7 +351,7 @@ public sealed partial class BrowserPane : UserControl
                 search && selection.Length == 1 ? [new("Open file location", () => _ = OpenSelectedSearchLocationAsync())] : [];
             NativeMenuTheme.Apply(ActualTheme == ElementTheme.Dark, new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast);
             bool rename = entry is not null && (CanChooseFolderView || (search && selection.Length == 1));
-            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra);
+            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra, measureReady);
             if (result == ShellMenuResult.Rename)
             {
                 if (search) await RenameEntryAsync(selection[0]);
@@ -349,8 +369,8 @@ public sealed partial class BrowserPane : UserControl
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or
-            System.Runtime.InteropServices.COMException or InvalidOperationException) { await Error(ex.Message); }
+        catch (Exception ex) when (measureReady is null && (ex is IOException or UnauthorizedAccessException or ArgumentException or
+            System.Runtime.InteropServices.COMException or InvalidOperationException)) { await Error(ex.Message); }
         finally { modal?.Invoke(false); }
     }
 
