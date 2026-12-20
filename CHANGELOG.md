@@ -1,5 +1,9 @@
 # Changelog
 
+## Development tooling
+
+- Updating the dev shortcut through scripts/Update-DevShortcut.ps1 also moves its active folder double-click command. Other defaults and restored Explorer settings are preserved. The application remains 0.6.7-dev.5.
+
 ## 0.6.7-dev.5 — First right-click
 
 - Prepare the Windows Shell in the background after opening the first tab. Each right-click still builds a fresh native menu for the actual selection.
