@@ -654,3 +654,9 @@ On every requested shortcut update verify the versioned payload first, then run 
 Tooling 87f037a supersedes the previous instruction to leave Open in Sector on dev.4. The desktop shortcut, double-click and Open in Sector now use the verified 80dffda build. Keep the older copy for rollback. The application code and version are unchanged.
 
 For the next verified build use PowerShell 7 and run `./scripts/Update-DevShortcut.ps1 -Executable $verifiedDevExe` before any manual shortcut edit. Check FolderCommandMatches and ContextCommandMatches for the respective enabled commands. Respect either opt-out and any different registered copy. The one-time PreviousContextExecutable argument was only for the pre-existing mismatch. Verify the registered verbs and Settings after deployment. [Test evidence](TESTING.md#open-in-sector-dev-shortcut-migration)
+
+## 0.6.7-dev.6 on feature/sector-067-stabilization
+
+Resume at 35d8f6e and the documentation follow-up. VerifyPaneChromeAsync in MainWindow.xaml.cs now synchronizes the four keyboard focus transitions with the routed event before checking ownership. The dev.5 failure was reproduced and traced to assertion timing. Retain the three-second failure bound, descendant check, pre/post-resize checks and command routing assertions. [Verification](TESTING.md#067-dev6-dual-pane-focus-verification)
+
+Sector System Dev and both enabled Explorer commands now use 0.6.7-dev.6-35d8f6e. Keep earlier copies for rollback. For subsequent verified dev updates use scripts/Update-DevShortcut.ps1 with the new executable. Respect both independent opt-ins. Stable remains v0.6.6. Signing, physical 150% DPI and 32:9 checks remain deferred.

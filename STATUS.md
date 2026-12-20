@@ -5,11 +5,15 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.6 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns dual-pane keyboard focus diagnosis and regression testing. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.7-dev.6 dual-pane focus verification
+
+Clean build 35d8f6e fixes the intermittent right-pane test. WinUI could deliver GotFocus after the old 80 ms check. The test now waits for the actual routed event and checks where keyboard focus landed. Runtime keyboard behavior is unchanged. All 292 core checks and full desktop verification passed locally and in Windows CI. The packaged copy passed three additional desktop runs. The development shortcut and both enabled Explorer commands now open dev.6. [Evidence](TESTING.md#067-dev6-dual-pane-focus-verification)
+
 ## 0.6.7-dev.5 first right-click
 
 Clean application 80dffda prepares the Windows Shell on a separate thread after initial navigation. Median first menu preparation fell from 310 to 104 ms for TXT files and from 297 to 108 ms for folders in the same build. Immediate clicks and individual extensions can still be slow. All 292 checks, rendered desktop smoke, x64 packaging, both Windows CI workflows and the live shortcut/menu check passed. [Method and results](TESTING.md#067-dev5-first-right-click)
 
-The desktop dev shortcut, Windows folder double-click and Open in Sector right-click command now target dev.5. Use scripts/Update-DevShortcut.ps1 for every future verified dev shortcut update. An existing opt-in for the previous dev target follows the shortcut. Restore File Explorer stays in effect if selected. The right-click command follows independently, including its registered path in Settings. Windows CI passed at tooling commit 87f037a, including all 18 deployment checks. The local right-pane focus failure remains open. [Deployment checks](TESTING.md#open-in-sector-dev-shortcut-migration) User feedback on first-click responsiveness and the original 7-Zip workload remains open.
+Use scripts/Update-DevShortcut.ps1 for every future verified dev shortcut update. An existing opt-in for the previous dev target follows the shortcut. Restore File Explorer stays in effect if selected. The right-click command follows independently, including its registered path in Settings. Windows CI passed at tooling commit 87f037a, including all 18 deployment checks. [Deployment checks](TESTING.md#open-in-sector-dev-shortcut-migration) User feedback on first-click responsiveness and the original 7-Zip workload remains open.
 
 ## 0.6.7-dev.4 folder double-click
 
