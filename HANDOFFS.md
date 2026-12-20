@@ -640,3 +640,11 @@ Resume from application 80dffda and its docs follow-up. The user confirmed dev.4
 Sector System Dev launches the verified 0.6.7-dev.5-80dffda folder. The previous shortcut is backed up under %LOCALAPPDATA%\Programs\SectorSystemDev as 0.6.7-dev.4-e09c078-desktop-link.backup. Keep dev.4, which still owns the user's folder activation. Changing copies is an explicit user choice via Restore File Explorer followed by Use Sector to open folders in the desired copy. Leave stable v0.6.6 and Win+E alone.
 
 Next collect the user's first right-click experience through the dev shortcut and retest the original 7-Zip archive workload. For a slow case, record type and time since launch. Immediate right-click can preempt preparation. Signing, physical 150% DPI and 32:9 remain deferred.
+
+## 0.6.7-dev.5 — Dev shortcut and folder activation
+
+Deployment tooling 5d8b451 supersedes the earlier instruction to leave folder activation on dev.4. Both the desktop shortcut and active folder default now point to the verified dev.5 executable from 80dffda. Keep dev.4 available for rollback and for the separate right-click Open in Sector command, which still points there.
+
+Windows CI passed. The local rendered check again stopped at right-pane keyboard focus, including on the existing dev.5 executable. Track separately.
+
+On every requested shortcut update verify the versioned payload first, then run `./scripts/Update-DevShortcut.ps1 -Executable $verifiedDevExe` from PowerShell 7. Check FolderCommandMatches for the active opt-in and verify a test folder opens in the new copy. A false result after restoration or another user choice means leave their default alone. Never change the shortcut first. The optional PreviousRegisteredExecutable parameter was only needed to reconcile the pre-existing dev.4 to dev.5 mismatch. [Checks](TESTING.md#dev-shortcut-and-folder-activation)

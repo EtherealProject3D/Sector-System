@@ -9,7 +9,7 @@ Scope: Sector desktop development owns verified dev shortcut and folder command 
 
 Clean application 80dffda prepares the Windows Shell on a separate thread after initial navigation. Median first menu preparation fell from 310 to 104 ms for TXT files and from 297 to 108 ms for folders in the same build. Immediate clicks and individual extensions can still be slow. All 292 checks, rendered desktop smoke, x64 packaging, both Windows CI workflows and the live shortcut/menu check passed. [Method and results](TESTING.md#067-dev5-first-right-click)
 
-The desktop dev shortcut and Windows folder double-click both open dev.5. Use scripts/Update-DevShortcut.ps1 for every future verified dev shortcut update. An existing opt-in for the previous dev target follows the shortcut. Restore File Explorer stays in effect if selected. User feedback on first-click responsiveness and the original 7-Zip workload remains open.
+The desktop dev shortcut and Windows folder double-click both open dev.5. Use scripts/Update-DevShortcut.ps1 for every future verified dev shortcut update. An existing opt-in for the previous dev target follows the shortcut. Restore File Explorer stays in effect if selected. The independent Open in Sector right-click command still uses dev.4. Windows CI passed on tooling commit 5d8b451. The local right-pane keyboard focus assertion recurred during verification. [Deployment checks](TESTING.md#dev-shortcut-and-folder-activation) User feedback on first-click responsiveness and the original 7-Zip workload remains open.
 
 ## 0.6.7-dev.4 folder double-click
 

@@ -113,3 +113,9 @@ Register a dedicated, owned verb in the per-user Directory class only when there
 After initial navigation, give rendering a 250 ms head start, then build and discard one menu for the application's own Assets folder on a dedicated Windows STA dispatcher. Lightweight default-command queries left most of the first request cost in the UI path. Skip UNC paths, non-fixed drives and a reparse point at Assets. A real request or window close cancels pending preparation. Once a query starts it can finish independently. Never wait for it on the UI thread or reuse commands, selection or COM objects across requests.
 
 This moves some Shell extension work earlier in each process, including sessions with no right-click. Extension performance varies. Launch with SECTOR_DISABLE_MENU_WARMUP=1 for comparison or to bypass preparation when troubleshooting an extension. No persistent setting or registration is involved.
+
+## 2026-12-19 — Keep folder activation with the dev shortcut
+
+The user requested that the active dev folder double-click registration follow each verified dev shortcut deployment. Keep the direct executable command used by Settings and Restore File Explorer. Update it during deployment under the same mutex as Settings. Only change the existing per-user command when Sector owns it, both the user and effective defaults still select it, and the command matches the outgoing dev copy. Preserve registration metadata, stock Explorer, stable, Win+E and the separate **Open in Sector** context command.
+
+The deployment script backs up the outgoing shortcut, validates the new shortcut and merged registration and rolls back on failure. No resident watcher, automatic re-enrollment, app version change or stable update is needed. Manual shortcut edits outside the script do not change Windows registrations.
