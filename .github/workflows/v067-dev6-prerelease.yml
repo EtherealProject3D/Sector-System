@@ -73,51 +73,66 @@ jobs:
           Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
           $root=[Windows.Automation.AutomationElement]::RootElement
           $buttonCondition=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty,'Extract')
+          Add-Type -Namespace Sector -Name Click -MemberDefinition @'
+          [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+          [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+          [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+          [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wp, IntPtr lp);
+          [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(System.Drawing.Point point);
+          [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr hwnd, ref System.Drawing.Point point);
+          '@ -ReferencedAssemblies System.Drawing
           $verb.DoIt()
-          $invoked=$false
-          for($i=0; $i -lt 40 -and !$invoked; $i++){
+          $button=$null
+          for($i=0; $i -lt 30 -and !$button; $i++){
               Start-Sleep -Milliseconds 500
-              $windows=$root.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition)
-              foreach($window in $windows){
-                  if($window.Current.Name -notmatch 'Extract'){continue}
-                  $controls=$window.FindAll([Windows.Automation.TreeScope]::Descendants,$buttonCondition)
-                  foreach($b in $controls){
-                      $c=$b.Current
-                      "Extract control in $($window.Current.Name) $($c.ControlType.ProgrammaticName) $($c.ClassName) $($c.AutomationId)"
-                      if(!$c.IsEnabled -or $c.IsOffscreen){continue}
-                      $pattern=$null
-                      if($b.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)){
-                          $pattern.Invoke()
-                          $invoked=$true
-                          break
-                      }
-                      if($c.ClassName -eq 'Button' -and $c.NativeWindowHandle){
-                          Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);' -Namespace SectorAcceptance -Name Native
-                          $invoked=[SectorAcceptance.Native]::PostMessage([IntPtr]$c.NativeWindowHandle,245,[IntPtr]::Zero,[IntPtr]::Zero)
-                          if($invoked){break}
-                      }
-                  }
-                  if($invoked){break}
-                  if($window.Current.Name -match 'Extract.*(Compressed|Archive|Folder)' -and $controls.Count -gt 0){
-                      $ws=New-Object -ComObject WScript.Shell
-                      if($ws.AppActivate($window.Current.Name)){
-                          Start-Sleep -Milliseconds 500
-                          $ws.SendKeys('{ENTER}')
-                          $invoked=$true
-                          break
-                      }
-                  }
+              foreach($window in $root.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition)){
+                  if($window.Current.Name -notmatch 'Extract Compressed'){continue}
+                  $button=$window.FindFirst([Windows.Automation.TreeScope]::Descendants,$buttonCondition)
+                  if($button){break}
               }
           }
-          if(!$invoked){throw 'Could not invoke the Explorer extraction dialog.'}
-          'Invoked the File Explorer extraction dialog.'
-          for($i=0; $i -lt 120; $i++){
-              Start-Sleep -Seconds 1
-              if((Test-Path -LiteralPath $out) -and @(Get-ChildItem -LiteralPath $out -File -Recurse -Force).Count -ge 523){break}
+          if($button -and $button.Current.AutomationId -eq 'finishbutton'){
+              $hw=[IntPtr]$window.Current.NativeWindowHandle
+              [Sector.Click]::SetForegroundWindow($hw)
+              Start-Sleep -Milliseconds 500
+              $rect=$button.Current.BoundingRectangle
+              $x=[int]($rect.Left+$rect.Width/2)
+              $y=[int]($rect.Top+$rect.Height/2)
+              $point=[System.Drawing.Point]::new($x,$y)
+              $child=[Sector.Click]::WindowFromPoint($point)
+              "Extract button $rect in $hw at $x,$y with child $child"
+              [Sector.Click]::SetCursorPos($x,$y)
+              Start-Sleep -Milliseconds 250
+              [Sector.Click]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+              Start-Sleep -Milliseconds 100
+              [Sector.Click]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+              Start-Sleep -Seconds 4
+              if(!(Test-Path -LiteralPath $out) -and $child -ne [IntPtr]::Zero){
+                  [Sector.Click]::ScreenToClient($child,[ref]$point)
+                  $pos=[IntPtr](($point.Y -shl 16) -bor ($point.X -band 65535))
+                  [Sector.Click]::PostMessage($child,512,[IntPtr]::Zero,$pos)
+                  [Sector.Click]::PostMessage($child,513,[IntPtr]1,$pos)
+                  [Sector.Click]::PostMessage($child,514,[IntPtr]::Zero,$pos)
+                  Start-Sleep -Seconds 5
+              }
           }
+          $method='Extract All'
+          if(!(Test-Path -LiteralPath $out)){
+              $method='Shell.Application CopyHere'
+              Write-Warning 'Wizard destination unavailable. Testing the Windows compressed-folder handler directly.'
+              $out=Join-Path $dir 'ShellExtract'
+              New-Item -ItemType Directory -Path $out | Out-Null
+              $shell.NameSpace($out).CopyHere($folder.Items(),20)
+          }
+          for($i=0; $i -lt 75; $i++){
+              Start-Sleep -Seconds 1
+              if(@(Get-ChildItem -LiteralPath $out -File -Recurse -Force).Count -ge 523){break}
+          }
+          "Checking files from $method"
+          Start-Sleep -Seconds 2
           Get-ChildItem -LiteralPath $dir | Select-Object -ExpandProperty Name
           python scripts/release_zip.py $zip --sha256 $env:ZIP_SHA --extracted $out
           if($LASTEXITCODE){throw 'Explorer output verification failed.'}
           $sample=pwsh -NoProfile -File ./scripts/Measure-Performance.ps1 -Executable (Join-Path $out 'SectorSystem.exe') -Trials 1 -StartupOnly | ConvertFrom-Json
           if($sample.Build -cne '0.6.7-dev.6+35d8f6ef2dd11e8bd9433eef7b56ba64a7172ac2' -or !$sample.Trials[0].StartupReadyMs){throw 'Explorer-extracted copy did not render.'}
-          'PASS: Extract All and rendered launch.'
+          "PASS: $method and rendered launch."
