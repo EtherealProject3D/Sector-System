@@ -1,109 +1,9 @@
-name: Publish v0.6.7-dev.6 prerelease
+name: Verify v0.6.7-dev.6 public downloads
 on:
   push:
     branches: [test/v067-dev6-prerelease]
 jobs:
-  publish:
-    runs-on: windows-2022
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    outputs:
-      zip: ${{ steps.publish.outputs.zip }}
-      msi: ${{ steps.publish.outputs.msi }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 50587863129
-          name: SectorSystem-windows-x64-candidate
-          path: accepted/zip
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 50587863129
-          name: SectorSystem-windows-x64-installer
-          path: accepted/msi
-      - id: publish
-        name: Verify dev.6 and publish the prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'
-          $repo='EtherealProject3D/Sector-System'
-          if($env:GITHUB_REPOSITORY -cne $repo){throw 'Unexpected publication repository.'}
-          $tag='v0.6.7-dev.6'
-          $target='35d8f6ef2dd11e8bd9433eef7b56ba64a7172ac2'
-          $api="https://api.github.com/repos/$repo/releases"
-          $h=@{Authorization=('Bearer '+$env:GH_TOKEN);Accept='application/vnd.github+json';'User-Agent'='SectorRelease';'X-GitHub-Api-Version'='2022-11-28'}
-          $latest=Invoke-RestMethod -Uri "$api/latest" -Headers $h
-          if($latest.tag_name -cne 'v0.6.6'){throw 'The latest release changed unexpectedly.'}
-          foreach($id in 50587863129,50587863134){
-              $run=Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/runs/$id" -Headers $h
-              if($run.head_sha -cne $target -or $run.conclusion -cne 'success'){throw 'Candidate CI mismatch.'}
-          }
-          $refs=git ls-remote "https://github.com/$repo.git" "refs/tags/$tag"
-          if($LASTEXITCODE -ne 0 -or ($refs -and $refs -cne ($target+[char]9+"refs/tags/$tag"))){throw 'Could not verify the tag or it already targets another commit.'}
-          $files=foreach($type in 'zip','msi'){
-              $base="SectorSystem-$tag-win-x64.$type"
-              $asset=Get-Item -LiteralPath (Join-Path "accepted/$type" $base)
-              $sum=Get-Item -LiteralPath ($asset.FullName+'.sha256')
-              $hash=(Get-FileHash -LiteralPath $asset.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-              if((Get-Content -LiteralPath $sum.FullName -Raw).Trim() -cne ($hash+'  '+$base)){throw "Original Actions checksum failed for $base."}
-              if($type -eq 'zip' -and $hash -cne '715788dfb8b8e33d9ef8350819f4a03244f15b3b2bfa89909fb7a44e6296e634'){throw 'ZIP differs from packaging log.'}
-              "$type=$hash"|Add-Content -LiteralPath $env:GITHUB_OUTPUT
-              $asset
-              $sum
-          }
-          $notes=(
-           'Windows 11 x64 test build from commit 35d8f6e. The stable release remains v0.6.6.','',
-           '## What to try','',
-           '- Select and drag multiple search results, then open a result location in a background tab with both panes preserved.',
-           '- Try the native right-click menu on files, search results and empty folder space. Sector now prepares the Windows Shell after startup to speed up the first menu.',
-           '- Settings → File operations offers an experimental folder double-click option. It starts off. If you enable it, choose Restore File Explorer before removing the registered copy. Win+E stays unchanged.','',
-           '## Downloads','',
-           '- **Portable ZIP** is recommended for testing. Use File Explorer → Extract All into a new folder and launch SectorSystem.exe.',
-           '- **MSI** installs per user and can upgrade your installed copy. Both editions share Sector settings for the current user.',
-           '- Both packages are unsigned. SHA-256 checksums are included alongside the downloads.'
-          ) -join [char]10
-          $list=Invoke-RestMethod -Uri ($api+'?per_page=100') -Headers $h
-          $release=$list|Where-Object tag_name -ceq $tag|Select-Object -First 1
-          if(!$release){
-              $draft=@{tag_name=$tag;target_commitish=$target;name="Sector System $tag";body=$notes;draft=$true;prerelease=$true;make_latest='false'}|ConvertTo-Json -Depth 5
-              $release=Invoke-RestMethod -Uri $api -Method Post -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($draft))
-          }
-          if(!$release.prerelease -or $release.target_commitish -cne $target -or $release.tag_name -cne $tag){throw 'Unexpected release version or target.'}
-          $upload=($release.upload_url -split '\{')[0]
-          if(([Uri]$upload).Host -cne 'uploads.github.com'){throw 'Unexpected asset upload host.'}
-          $existing=Invoke-RestMethod -Uri $release.assets_url -Headers $h
-          foreach($file in $files){
-              $digest='sha256:'+(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-              $entry=$existing|Where-Object name -ceq $file.Name|Select-Object -First 1
-              if(!$entry){
-                  if(!$release.draft){throw 'A public download would be modified.'}
-                  $type=switch($file.Extension){'.zip'{'application/zip'} '.msi'{'application/octet-stream'} default{'text/plain'}}
-                  $uri=$upload+'?name='+[Uri]::EscapeDataString($file.Name)
-                  $entry=Invoke-RestMethod -Uri $uri -Headers $h -Method Post -ContentType $type -InFile $file.FullName -TimeoutSec 150
-              }
-              if($entry.digest -cne $digest -or $entry.state -cne 'uploaded' -or $entry.size -ne $file.Length){throw "GitHub did not receive $($file.Name) intact."}
-              "Verified $($file.Name) $digest"
-          }
-          $current=Invoke-RestMethod -Uri $release.assets_url -Headers $h
-          if($current.Count -ne 4){throw 'The release does not have exactly four verified assets.'}
-          if($release.draft){
-              $body=@{draft=$false;prerelease=$true;make_latest='false'}|ConvertTo-Json -Compress
-              $release=Invoke-RestMethod -Uri "$api/$($release.id)" -Method Patch -Headers $h -ContentType 'application/json' -Body $body
-          }
-          if($release.draft -or !$release.prerelease -or !$release.published_at){throw 'Publication did not return a public prerelease.'}
-          "Published $($release.html_url)"
-          $latest=Invoke-RestMethod -Uri "$api/latest" -Headers $h
-          if($latest.tag_name -cne 'v0.6.6'){throw 'Latest stable changed.'}
-          $ref=Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/git/ref/tags/$tag" -Headers $h
-          if($ref.object.sha -cne $target){throw 'Prerelease tag mismatch.'}
   public-smoke:
-    needs: publish
     runs-on: windows-11-arm
     timeout-minutes: 12
     permissions:
@@ -116,8 +16,8 @@ jobs:
       - name: Verify fresh public downloads and launch both packages
         shell: pwsh
         env:
-          ZIP_SHA: ${{ needs.publish.outputs.zip }}
-          MSI_SHA: ${{ needs.publish.outputs.msi }}
+          ZIP_SHA: 715788dfb8b8e33d9ef8350819f4a03244f15b3b2bfa89909fb7a44e6296e634
+          MSI_SHA: 8b0500699843f2d1a3108d5c2c3ed722ae7c6694132810ac2e9e24ecc7f91bd4
         run: |
           $ErrorActionPreference='Stop'
           $base='https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.7-dev.6'
@@ -154,7 +54,7 @@ jobs:
       - name: Check File Explorer and exercise Extract All
         shell: powershell
         env:
-          ZIP_SHA: ${{ needs.publish.outputs.zip }}
+          ZIP_SHA: 715788dfb8b8e33d9ef8350819f4a03244f15b3b2bfa89909fb7a44e6296e634
         run: |
           $ErrorActionPreference='Stop'
           $dir=Join-Path $env:RUNNER_TEMP 'Dev6Assets'
@@ -174,25 +74,50 @@ jobs:
           $root=[Windows.Automation.AutomationElement]::RootElement
           $buttonCondition=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty,'Extract')
           $verb.DoIt()
-          $button=$null
-          for($i=0; $i -lt 40 -and !$button; $i++){
+          $invoked=$false
+          for($i=0; $i -lt 40 -and !$invoked; $i++){
               Start-Sleep -Milliseconds 500
               $windows=$root.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition)
               foreach($window in $windows){
-                  if($window.Current.Name -match 'Extract'){
-                      $button=$window.FindFirst([Windows.Automation.TreeScope]::Descendants,$buttonCondition)
-                      if($button){break}
+                  if($window.Current.Name -notmatch 'Extract'){continue}
+                  $controls=$window.FindAll([Windows.Automation.TreeScope]::Descendants,$buttonCondition)
+                  foreach($b in $controls){
+                      $c=$b.Current
+                      "Extract control in $($window.Current.Name) $($c.ControlType.ProgrammaticName) $($c.ClassName) $($c.AutomationId)"
+                      if(!$c.IsEnabled -or $c.IsOffscreen){continue}
+                      $pattern=$null
+                      if($b.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$pattern)){
+                          $pattern.Invoke()
+                          $invoked=$true
+                          break
+                      }
+                      if($c.ClassName -eq 'Button' -and $c.NativeWindowHandle){
+                          Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);' -Namespace SectorAcceptance -Name Native
+                          $invoked=[SectorAcceptance.Native]::PostMessage([IntPtr]$c.NativeWindowHandle,245,[IntPtr]::Zero,[IntPtr]::Zero)
+                          if($invoked){break}
+                      }
+                  }
+                  if($invoked){break}
+                  if($window.Current.Name -match 'Extract.*(Compressed|Archive|Folder)' -and $controls.Count -gt 0){
+                      $ws=New-Object -ComObject WScript.Shell
+                      if($ws.AppActivate($window.Current.Name)){
+                          Start-Sleep -Milliseconds 500
+                          $ws.SendKeys('{ENTER}')
+                          $invoked=$true
+                          break
+                      }
                   }
               }
           }
-          if(!$button){throw 'Could not automate the Extract All dialog.'}
-          $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          if(!$invoked){throw 'Could not invoke the Explorer extraction dialog.'}
+          'Invoked the File Explorer extraction dialog.'
           for($i=0; $i -lt 120; $i++){
               Start-Sleep -Seconds 1
               if((Test-Path -LiteralPath $out) -and @(Get-ChildItem -LiteralPath $out -File -Recurse -Force).Count -ge 523){break}
           }
+          Get-ChildItem -LiteralPath $dir | Select-Object -ExpandProperty Name
           python scripts/release_zip.py $zip --sha256 $env:ZIP_SHA --extracted $out
           if($LASTEXITCODE){throw 'Explorer output verification failed.'}
-          $sample=./scripts/Measure-Performance.ps1 -Executable (Join-Path $out 'SectorSystem.exe') -Trials 1 -StartupOnly | ConvertFrom-Json
+          $sample=pwsh -NoProfile -File ./scripts/Measure-Performance.ps1 -Executable (Join-Path $out 'SectorSystem.exe') -Trials 1 -StartupOnly | ConvertFrom-Json
           if($sample.Build -cne '0.6.7-dev.6+35d8f6ef2dd11e8bd9433eef7b56ba64a7172ac2' -or !$sample.Trials[0].StartupReadyMs){throw 'Explorer-extracted copy did not render.'}
           'PASS: Extract All and rendered launch.'
