@@ -76,3 +76,6 @@ jobs:
           $output = Join-Path $env:RUNNER_TEMP 'SectorFolderCheck'
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath $output
           ./scripts/Test-FolderDoubleClick.ps1 -Executable (Join-Path $output 'SectorSystem.exe')
+      - name: Check native menu contrast and restoration on the disposable desktop
+        shell: pwsh
+        run: ./scripts/Test-MenuContrast.ps1 -Executable (Join-Path $env:RUNNER_TEMP 'SectorFolderCheck/SectorSystem.exe')

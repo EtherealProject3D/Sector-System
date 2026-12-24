@@ -2,7 +2,7 @@ using Windows.System;
 
 namespace SectorSystem.Services;
 
-// Build and discard one folder menu after initial navigation. No menu handles,
+// Build and discard one folder menu and one file menu after initial navigation. No menu handles,
 // item identifiers or extension objects move between apartments.
 internal static class ShellMenuWarmup
 {
@@ -48,7 +48,20 @@ internal static class ShellMenuWarmup
                         if (cancelled || Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
                             complete.TrySetResult("Skipped");
                         else
-                            complete.TrySetResult(ShellContextMenu.CountCommands(assets) > 0 ? "Ready" : "Empty");
+                        {
+                            // Folder and file extensions have different first-use costs. Never
+                            // query the user's selection or reuse a command on the UI thread.
+                            var folderCount = ShellContextMenu.CountCommands(assets);
+                            if (cancelled) { complete.TrySetResult("Skipped"); return; }
+                            var sample = Path.Combine(assets, "SectorFolder.png");
+                            if ((File.GetAttributes(sample) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                            {
+                                complete.TrySetResult("Skipped");
+                                return;
+                            }
+                            var fileCount = ShellContextMenu.CountCommands(sample);
+                            complete.TrySetResult(folderCount > 0 && fileCount > 0 ? "Ready" : "Empty");
+                        }
                     }
                     catch (Exception ex) { complete.TrySetException(ex); }
                 })) { status = "Skipped"; return; }

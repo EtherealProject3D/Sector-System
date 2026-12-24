@@ -7,20 +7,20 @@ namespace SectorSystem.Services;
 // process-local, restrict it to Windows 11 and leave high contrast to Windows.
 internal static class NativeMenuTheme
 {
-    private enum Mode { Default, AllowDark, ForceDark, ForceLight }
-    private static Mode? applied;
+    internal enum Mode { Default, AllowDark, ForceDark, ForceLight }
+    internal static Mode? Applied { get; private set; }
     private static bool unavailable;
 
     internal static void Apply(bool dark, bool highContrast)
     {
         if (unavailable || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
         var mode = highContrast ? Mode.Default : dark ? Mode.ForceDark : Mode.ForceLight;
-        if (applied == mode) return;
+        if (Applied == mode) return;
         try
         {
             SetPreferredAppMode(mode);
             FlushMenuThemes();
-            applied = mode;
+            Applied = mode;
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7-dev.7 — First file menu and desktop polish
+
+- Prepare file-specific Shell commands using a bundled image after the existing background folder query. Right-click still builds a new native menu for the current selection.
+- Correct the Settings title separator. Check native menu theme transitions and high-contrast fallback.
+- Wait for all five test tabs to finish opening before checking duplicate-tab state.
+
 ## 0.6.7-dev.6 — Dual-pane focus verification
 
 - The rendered keyboard test now waits for WinUI to deliver focus through the intended pane and checks the focused control, command owner, accent and status before and after resizing. This fixes intermittent failures when the UI thread is busy.

@@ -96,14 +96,39 @@ public sealed partial class MainWindow : Window
         try
         {
             await Task.Delay(120);
-            if (!ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id) ||
+            if (window.Title != "Settings · Sector System" || !ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id) ||
                 !await window.VerifyFolderVisibilityAsync()) return false;
             window.ShowCategory(8);
             if (!window.VerifyAboutVersion()) return false;
             var draft = settings.Appearance.Clone();
             var originalAccent = ((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color;
             draft.Accent = originalAccent == AppearanceSettingsPage.Parse("#337755") ? "#224477" : "#337755";
-            window.PreviewForVerification(draft);
+            var accessibility = new Windows.UI.ViewManagement.AccessibilitySettings();
+            try
+            {
+                foreach (var theme in new[] { ThemeMode.Light, ThemeMode.Dark, ThemeMode.Light })
+                {
+                    draft.Theme = theme;
+                    window.PreviewForVerification(draft);
+                    Root.UpdateLayout();
+                    bool dark = theme == ThemeMode.Dark;
+                    bool contrast = accessibility.HighContrast;
+                    if (!contrast && (Root.ActualTheme == ElementTheme.Dark) != dark) return false;
+                    NativeMenuTheme.Apply(Root.ActualTheme == ElementTheme.Dark, contrast);
+                    var expected = contrast ? NativeMenuTheme.Mode.Default :
+                        dark ? NativeMenuTheme.Mode.ForceDark : NativeMenuTheme.Mode.ForceLight;
+                    if (NativeMenuTheme.Applied is { } mode && mode != expected) return false;
+                    // Exercise the fallback without changing the desktop's accessibility settings.
+                    NativeMenuTheme.Apply(dark, highContrast: true);
+                    if (NativeMenuTheme.Applied is not (null or NativeMenuTheme.Mode.Default)) return false;
+                }
+            }
+            finally
+            {
+                draft.Theme = settings.Appearance.Theme;
+                window.PreviewForVerification(draft);
+                NativeMenuTheme.Apply(Root.ActualTheme == ElementTheme.Dark, accessibility.HighContrast);
+            }
             if (((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color != AppearanceSettingsPage.Parse(draft.Accent))
                 return false;
 

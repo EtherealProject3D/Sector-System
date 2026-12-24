@@ -51,7 +51,7 @@ internal sealed class SettingsWindow : Window
         this.restartForUpdate = restartForUpdate;
         Closed += (_, _) => updaterLifetime.Cancel();
         draft = new SettingsDraft(settings);
-        Title = "Settings Â· Sector System";
+        Title = "Settings \u00b7 Sector System";
         handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         Content = root;
         root.Background = (Brush)Application.Current.Resources["SectorBackgroundBrush"];

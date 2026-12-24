@@ -72,6 +72,8 @@ internal sealed class PerformanceBaseline(string root)
                     FirstFrameMs = firstFrameMs, StartupReadyMs = startupReadyMs,
                     MenuTarget = pane.ViewModel.Entries.Single().IsDirectory ? "Folder" : "File",
                     Warmup = warmup, Immediate = immediate,
+                    HighContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast,
+                    MenuTheme = NativeMenuTheme.Applied?.ToString() ?? "System",
                     FirstMenuMs = first.Ms, FirstCommands = first.Commands,
                     RepeatMenuMs = repeat.Ms, RepeatCommands = repeat.Commands
                 });

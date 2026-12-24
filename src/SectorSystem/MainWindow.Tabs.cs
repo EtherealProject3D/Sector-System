@@ -183,7 +183,11 @@ public sealed partial class MainWindow
             copy.Left.Location != source.Left.Location || copy.Right.Location != source.Right.Location ||
             copy.Left.View != source.Left.View || copy.Left.CanGoBack ||
             duplicate.Header is not TabTitleVisual { LocationIcon.Path: FileSystemBrowser.ThisPc })
-            throw new InvalidOperationException("The duplicated tab did not preserve its independent pane state, title, and icon.");
+            throw new InvalidOperationException(
+                $"Duplicate tab mismatch. Dual={copy.DualPane}, right active={ReferenceEquals(copy.ActivePane, copy.Right)}, " +
+                $"title matches={copy.Title == source.Title}, left matches={copy.Left.Location == source.Left.Location}, " +
+                $"right matches={copy.Right.Location == source.Right.Location}, view matches={copy.Left.View == source.Left.View}, " +
+                $"history={copy.Left.CanGoBack}, expected icon={duplicate.Header is TabTitleVisual { LocationIcon.Path: FileSystemBrowser.ThisPc }}.");
 
         int index = Tabs.TabItems.IndexOf(duplicate);
         var content = duplicate.Content;
