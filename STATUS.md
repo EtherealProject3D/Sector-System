@@ -5,15 +5,23 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.7 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns visible menu latency, menu themes, Settings title and duplicate-tab regression checks. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.7-dev.7 visible first menu
+
+Clean x64 app e07f158 prepares a bundled file after the folder query. Across three fresh processes per target on this desktop, median click-to-visible time fell from 500 to 172 ms for TXT and from 437 to 297 ms for folders. File Explorer measured 719 and 297 ms respectively. Immediate clicks, changes of theme and different extensions can still be slower. The user confirmed the 7-Zip fix on dev.6.
+
+All 292 local checks, rendered desktop checks, packaged preview, ZIP and long-path smoke passed. Verified light preview, dark restoration, the Settings title and duplicate-tab checks. Both Windows workflows passed at 8c993e6, including real high-contrast fallback and restoration on the disposable runner. [Timings and validation](TESTING.md#067-dev7-visible-first-menu)
+
+Sector System Dev and both previously enabled Explorer commands now open 0.6.7-dev.7-e07f158. The separate MSI on this PC already reports dev.6. It and Win+E were left alone. The public release remains v0.6.6. Next, compare responsiveness in everyday use before checkpoint approval.
+
 ## 0.6.7-dev.6 dual-pane focus verification
 
-Clean build 35d8f6e fixes the intermittent right-pane test. WinUI could deliver GotFocus after the old 80 ms check. The test now waits for the actual routed event and checks where keyboard focus landed. Runtime keyboard behavior is unchanged. All 292 core checks and full desktop verification passed locally and in Windows CI. The packaged copy passed three additional desktop runs. The development shortcut and both enabled Explorer commands now open dev.6. [Evidence](TESTING.md#067-dev6-dual-pane-focus-verification)
+Clean build 35d8f6e fixes the intermittent right-pane test. WinUI could deliver GotFocus after the old 80 ms check. The test now waits for the actual routed event and checks where keyboard focus landed. Runtime keyboard behavior is unchanged. All 292 core checks and full desktop verification passed locally and in Windows CI. The packaged copy passed three additional desktop runs. [Evidence](TESTING.md#067-dev6-dual-pane-focus-verification)
 
 ## 0.6.7-dev.5 first right-click
 
 Clean application 80dffda prepares the Windows Shell on a separate thread after initial navigation. Median first menu preparation fell from 310 to 104 ms for TXT files and from 297 to 108 ms for folders in the same build. Immediate clicks and individual extensions can still be slow. All 292 checks, rendered desktop smoke, x64 packaging, both Windows CI workflows and the live shortcut/menu check passed. [Method and results](TESTING.md#067-dev5-first-right-click)
 
-Use scripts/Update-DevShortcut.ps1 for every future verified dev shortcut update. An existing opt-in for the previous dev target follows the shortcut. Restore File Explorer stays in effect if selected. The right-click command follows independently, including its registered path in Settings. Windows CI passed at tooling commit 87f037a, including all 18 deployment checks. [Deployment checks](TESTING.md#open-in-sector-dev-shortcut-migration) The user confirms the 7-Zip crash is fixed and reports the first right-click still feels slow.
+Use scripts/Update-DevShortcut.ps1 for every future verified dev shortcut update. An existing opt-in for the previous dev target follows the shortcut. Restore File Explorer stays in effect if selected. The right-click command follows independently, including its registered path in Settings. Windows CI passed at tooling commit 87f037a, including all 18 deployment checks. [Deployment checks](TESTING.md#open-in-sector-dev-shortcut-migration)
 
 ## 0.6.7-dev.4 folder double-click
 
@@ -21,11 +29,11 @@ Clean application e09c078 integrates the dev.1 prototype on top of the dev.3 sea
 
 ## 0.6.7-dev.3 Windows context menus
 
-Clean application c4241ee passed 284 core checks, Windows CI, ZIP and MSI CI, and direct dual-pane menu tests. Search selections across folders now support native actions and combined Properties. Empty folder space hosts Shell extensions and pane actions. Dark popups worked on the test PC. The optional theme functions are undocumented. First-open latency and the recurring local right-sidebar focus assertion remain open. [Verification](TESTING.md#067-dev3-windows-context-menus)
+Clean application c4241ee passed 284 core checks, Windows CI, ZIP and MSI CI, and direct dual-pane menu tests. Search selections across folders now support native actions and combined Properties. Empty folder space hosts Shell extensions and pane actions. Dark popups worked on the test PC. The optional theme functions are undocumented. See dev.6 for focus and dev.7 for first-menu timings. [Verification](TESTING.md#067-dev3-windows-context-menus)
 
 ## 0.6.7-dev.2 search and native menu stabilization
 
-Clean Windows x64 application commit d495bdb passed local core checks, Windows CI and packaging. Desktop tests covered both drag directions, copying to Explorer, both search-tab directions, native Properties, Escape and 7-Zip. The reported Add to archive crash did not reproduce on either build. Confirmation with the original workload remains open. The folder default experiment is on its separate branch. [Verification](TESTING.md#067-dev2-search-and-native-menu-stabilization)
+Clean Windows x64 application commit d495bdb passed local core checks, Windows CI and packaging. Desktop tests covered both drag directions, copying to Explorer, both search-tab directions, native Properties, Escape and 7-Zip. The reported Add to archive crash did not reproduce on either build. The user later confirmed the 7-Zip fix. The folder experiment was integrated in dev.4. [Verification](TESTING.md#067-dev2-search-and-native-menu-stabilization)
 
 ## 0.6.6 stable release
 

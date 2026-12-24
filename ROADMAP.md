@@ -169,7 +169,7 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.7-dev.4 brings the experimental per-account filesystem folder action and **Restore File Explorer** into Settings > File operations. The user verified a desktop folder double-click and restoration. Verified dev shortcut updates carry forward each enabled Explorer command independently. Restore before uninstalling a registered copy. [Deployment checks](TESTING.md#open-in-sector-dev-shortcut-migration) [Design](DECISIONS.md#2026-12-19--folder-double-click) · [Tests](TESTING.md#067-dev4-folder-double-click)
 
-0.6.7-dev.5 prepares the Shell after opening the first tab. Check the first file and folder right-click in the user's normal workflow and repeat the original 7-Zip workload. [Menu benchmark](TESTING.md#067-dev5-first-right-click)
+0.6.7-dev.7 extends the [dev.5 Shell preparation](TESTING.md#067-dev5-first-right-click) to files. The user confirmed the 7-Zip fix. Visible menus improved on the test machine. Confirm responsiveness in normal use, particularly immediately after launch. [Explorer comparison](TESTING.md#067-dev7-visible-first-menu)
 
 ## Windows release signing
 
