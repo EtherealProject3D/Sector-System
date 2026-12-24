@@ -684,3 +684,11 @@ Resume at the feature branch head. Application commit c1e231a adds ViewFilter, P
 SidebarPanel.QuickAccess and SidebarEditor handle folder-only pinning, deduplication, restoring hidden entries and ordering. Drop on the Quick access heading in either sidebar. Folder rows remain file transfer targets. Use Pin to Quick access in Sector in the native menu to distinguish it from the Shell's own pin command.
 
 [Verification and open check](TESTING.md#067-dev9-view-filters-and-quick-access) cover 313 checks, Windows UI and ZIP, both CI workflows and desktop deployment. Sector System Dev and both enabled Explorer commands point to 0.6.7-dev.9-c1e231a. Retain the dev.8 directory and backup shortcut. The separate installed copy still reports dev.6. Leave Win+E unchanged. Next check a physical drag from File Explorer onto the heading. Signing remains deferred. No tag, integration merge or release was requested.
+
+## 0.6.7-dev.10 on feature/sector-067-stabilization
+
+Continue at the feature head. Clean application 4437f25 supersedes both intermediate dev.10 revisions. Review [performance notes](PERFORMANCE.md) and [timings and tests](TESTING.md#067-dev10-selection-and-quick-access). Selection no longer runs full clipboard, view and history updates. BrowserPane keeps the existing item menu, and exposes a new changed-target benchmark. Shell diagnostics are optional via a callback. Keep the shared Shell code independent of the desktop logger.
+
+DragDropSupport identifies the current local drag. SidebarPanel applies ordinary pins and reorder requests after completion. MainWindow.QuickAccess handles very fast mouse movement across a pane with an explicit release over the same target. Do not restore the old cursor-on-cancel heuristic. Drop files on actual folder rows for transfers and folders on the Quick access heading to pin.
+
+Keep the dev.9 copy and shortcut backup. Ask for everyday feedback on selection and repeated folder menus, including a fresh launch, and the ease of hitting the heading. A physical hover and an external Explorer drag are still unconfirmed. If a long delay returns, compare request and Shell timings using local opt-in diagnostics. No release or checkpoint was requested. Keep signing deferred and leave dev, main, the separate installation and Win+E alone.

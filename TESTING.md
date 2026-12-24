@@ -1195,3 +1195,40 @@ The clearest gains over dev.7 were in early preparation and the folder result. M
 - scripts/Pack-WindowsRelease.ps1 -Smoke verified 523 files and normal and 240-character launches. Local ZIP SHA-256 was 8bc8b7683dae1e419bef0250eb33acb33f97d088b232c65ec6c5163484b9e1d2. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51675987906) and [Windows packaging](https://github.com/EtherealProject3D/Sector-System/actions/runs/51675987910) passed, including the MSI comparison, disposable folder activation and restoration and high contrast transition.
 - Verified the ZIP hash, dev extraction and product metadata. Repeated the rendered suite on the extracted copy before running scripts/Update-DevShortcut.ps1. The dev.8 shortcut was backed up. Both enabled commands matched dev.9 and a second run changed neither. Launched This PC from the shortcut, the package directory by default activation, and Assets via Open in Sector. Confirmed both registrations in Settings and canceled. Closed only the verification windows.
 - In the packaged copy, an initial automated typing attempt did not populate the extension field. Selecting Include for Extensions and typing zip showed the single archive. Setting .zip via the editor also worked. Exclude showed the folder and checksum, and Clear filters restored all three. No folder preference was saved. No public download or manual Extract All test was part of this pass.
+
+## 0.6.7-dev.10 selection and Quick access
+
+[Architecture and performance review](PERFORMANCE.md) · [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/51682227126)
+
+### Comparison
+
+The user saw slow highlighting and roughly one second for repeated folder menus on dev.9, even in a fresh window. The full slowdown did not reproduce here. Timing layers are distinct. Do not subtract one test's result from another.
+
+- Use scripts/Measure-Performance.ps1 -Executable <exe> -Interactions -Trials 2. An isolated 1,000-folder listing uses the last two visible rows in Details. Each of 24 samples selects the penultimate folder by index, waits for the next composition callback, then prepares the menu on the last folder. Next-frame includes the selection work and ends before display presentation. No menu commands run.
+- For dev.8 and dev.9, extracted the original sources with git archive and added the same benchmark entry point and timing method. The original item membership test was wrapped unchanged. Timings are local x64 Release runs. Baselines for the other tests used the existing clean versioned binaries. A first attempt to scroll before layout failed to realize the target rows. All reported runs waited for layout and validated both rows.
+- Run -FirstMenu Folder -Trials 6 separately. Each process warms up for 1.5 seconds and prepares the same menu twice without displaying it. Dev.8 and dev.9 alternated in blocks of three in ABBA order. Dev.10 followed separately. Visible menus used a fresh normal process with four sibling folders, one right-click per folder and Escape between them. See the [desktop timing method](#067-dev7-visible-first-menu). These are local samples and shared Windows caches may affect the first menu.
+
+| Measurement in ms | dev.8 342dcc3 | dev.9 c1e231a | dev.10 4437f25 |
+| --- | ---: | ---: | ---: |
+| Selection median / p95 | 2.04 / 3.41 | 1.98 / 3.16 | 0.48 / 1.70 |
+| Next composition callback median / p95 | 3.64 / 7.98 | 3.44 / 8.43 | 1.80 / 6.22 |
+| Changed-folder menu readiness median / p95 | 46.42 / 86.74 | 45.94 / 123.73 | 47.98 / 135.24 |
+| Same-folder repeat readiness median | 56.42 | 58.65 | 60.23 |
+| First visible menu | 422 | 391 | 140 |
+| Next three visible menus | 109, 94, 94 | 110, 94, 94 | 94, 94, 94 |
+
+Median selection work fell by 76% versus dev.9. Changed-target menu preparation was slightly slower in this sample, with a higher p95. None of these runs reproduced the reported one-second repeat delay. The difference in first-visible samples cannot be attributed to the code from one launch each.
+
+The default benchmark (-Trials 1) also passed List and Medium icons interaction at 325 and 5,000 files. At 5,000 items the listing / first item frame took 56 / 255 ms in List and 57 / 187 ms in Medium icons. The 48-thumbnail pass took 1,267 ms with an empty process cache and 30 ms on repeat.
+
+### Dragging
+
+- In the dev.9 implementation the sidebar borders could change layout and both targets lit up. The old fallback could also confuse a canceled drag with a release. With that fallback removed, a fast drag sometimes arrived at the destination before WinUI started its drag loop. The isolated trace showed no routed Drop. Capturing that case and confirming release on the same target restored pinning and reordering. No prototype trace or temporary manual mode is in the committed app.
+- In temporary settings, tested pinning, reordering and persistence, dropping two selected folders from the left Details view onto the right heading, duplicate rejection and a mixed file/folder drop. Source contents and the two selected rows survived. Checked both headings and the target dimensions at all three densities in the rendered suite. The automated gesture is a fast mouse drag. A slow physical hover and a drag from a separate File Explorer window remain manual checks.
+
+### Build and deployment
+
+- Initial 3ab0c80 failed local and CI core compilation because the shared Shell code referred directly to the desktop diagnostic logger. The follow-up c27fac3 passed after routing timings through an optional callback. The temporary manual benchmark session initially exited via automatic cleanup. Moving the temporary marker check before cleanup allowed isolated drag tests. An initial sizing change also left the standard heading at its old height. Final 4437f25 centers the label and tests a minimum 46-unit target with unchanged width and height during hover. An unpin and a left-to-right drag to the lower edge of the new target passed on an isolated copy of this revision.
+- scripts/Verify.ps1 -Launch -CloseAfterSmokeTest reported clean Windows x64 0.6.7-dev.10 at 4437f254165e0732e57412c6bb8fee5fd2dadc65, all 313 core checks, launch, preview, navigation stress and normal window persistence passed. The linked core harness still emits Windows-only API warnings. scripts/Pack-WindowsRelease.ps1 -Smoke matched all 523 files, tested launch and close and rendered at a 240-character executable path. Local SHA-256 9f2420f016785c670b509e4547d43bcb29f93996410faa56c7011d974719962a.
+- The [CI packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/51681134550) was for the earlier version bump 3ab0c80. It passed separately from the failed core compilation. The workflow path filter did not trigger for the subsequent source-only fixes. The 4437f25 ZIP was built and verified locally. No public release or Explorer Extract All acceptance was requested.
+- Windows foundation CI passed at 4437f25. Reverified the SHA-256, extracted payload and product version and repeated the desktop suite on the versioned dev copy. scripts/Update-DevShortcut.ps1 backed up the dev.9 shortcut and updated both enabled Explorer registrations. On repeat both matched and neither changed. Desktop shortcut opened This PC, default folder activation opened the verified folder, and Open in Sector opened Assets. Selected the ZIP, included Compressed, and cleared the filter. The count changed from three to one and back with one selection throughout. The flyout still appeared in the accessibility tree after automated Escape in this check. Physical dismissal should be checked if it persists. Closed the test windows. No changes to the separate installed copy or Win+E.

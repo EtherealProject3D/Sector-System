@@ -5,6 +5,12 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.10 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns selection and context menu performance, Quick access drag reliability and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
+## 0.6.7-dev.10 selection and Quick access
+
+Clean Windows x64 build 4437f25 is on Sector System Dev and both previously enabled Explorer commands. Retain dev.9 for rollback. All 313 core checks, rendered suite, packaged launch and Windows foundation CI passed. [Review](PERFORMANCE.md) · [Timings, test results and open checks](TESTING.md#067-dev10-selection-and-quick-access)
+
+Median selection work fell from 1.98 to 0.48 ms. Repeated visible folder menus took 94 ms here. The user's roughly one-second repeat delay in fresh windows remains unconfirmed. Fast pinning, reordering and two-pane drops passed. Check sustained pointer feedback and dragging from a separate Explorer window. No stable changes, release or tag.
+
 ## 0.6.7-dev.9 view filters and Quick access
 
 Clean x64 application c1e231a adds Include and Exclude for ten categories and custom extensions in folders and search. Filters are independent in each pane and can be remembered per folder. Drop folders on the Quick access heading to pin them. Pins can be reordered or removed without changing the folders.
