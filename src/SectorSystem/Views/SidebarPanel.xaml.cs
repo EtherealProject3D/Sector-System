@@ -185,6 +185,22 @@ public sealed partial class SidebarPanel : UserControl
                     row.MinHeight != spacing.RowHeight || row.ActualHeight < spacing.RowHeight - 0.5 ||
                     CollapseButton.ActualHeight < spacing.SidebarButtonHeight - 0.5)
                     throw new InvalidOperationException($"The sidebar did not apply {preset} spacing.");
+
+                var heading = headings.Single(entry => entry.Group == SidebarGroup.QuickAccess);
+                Items.ScrollIntoView(heading);
+                Items.UpdateLayout();
+                if (Items.ContainerFromItem(heading) is not ListViewItem target || target.ActualHeight < 46)
+                    throw new InvalidOperationException($"The {preset} Quick access drop zone was too small.");
+                var size = (target.ActualWidth, target.ActualHeight);
+                try
+                {
+                    SetPinHint(true);
+                    Highlight(target);
+                    Items.UpdateLayout();
+                    if (size != (target.ActualWidth, target.ActualHeight) || heading.HeadingText != "Drop to pin")
+                        throw new InvalidOperationException("Quick access resized while hovering a folder.");
+                }
+                finally { SetPinHint(false); }
             }
         }
         finally { ApplyDensity(original); }
@@ -489,7 +505,7 @@ public sealed partial class SidebarPanel : UserControl
         public Visibility LabelVisibility => labelVisibility;
         public Visibility TreeVisibility => treeVisibility;
         private bool pinHint;
-        public double HeadingHeight => Group == SidebarGroup.QuickAccess ? 32 : 0;
+        public double HeadingHeight => Group == SidebarGroup.QuickAccess ? 42 : 0;
         public string HeadingText => pinHint ? "Drop to pin" : Name;
         public string Chevron => pinHint ? "\uE718" : expanded ? "\uE70D" : "\uE76C";
 
