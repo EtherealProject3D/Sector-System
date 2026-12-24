@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -11,11 +10,9 @@ namespace SectorSystem.Views;
 
 public sealed partial class SidebarPanel
 {
-    // Reordering uses a process-local payload, never file paths or a move of storage items.
-    private static readonly string PinFormat = "Sector.QuickAccess." + Guid.NewGuid().ToString("N");
     private ListViewItem? highlightedPin;
 
-    internal void EnablePinning(nint owner, Action<string[]> pin, Action<Guid, Guid, bool> reorder,
+    internal void EnablePinning(Func<DragDropSupport.LocalDrag, bool> quickDrop, Action<string[]> pin, Action<Guid, Guid, bool> reorder,
         DragEventHandler transferOver, DragEventHandler transferDrop)
     {
         Items.CanDragItems = true;
@@ -26,41 +23,43 @@ public sealed partial class SidebarPanel
                 args.Cancel = true;
                 return;
             }
-            args.Data.SetData(PinFormat, source.Id.ToString());
+            var drag = new DragDropSupport.LocalDrag([], false, source.Id);
+            if (quickDrop(drag)) { args.Cancel = true; return; }
             args.Data.RequestedOperation = DataPackageOperation.Move;
+            DragDropSupport.Begin(args.Data, drag);
         };
         Items.DragItemsCompleted += (_, args) =>
         {
             Highlight(null);
-            try
-            {
-                if (args.DropResult == DataPackageOperation.None && args.Items.Count == 1 &&
-                    GetLocation(args.Items[0])?.Folder is { } source &&
-                    ReleasedRow(owner, out bool after)?.Location?.Folder is { } target)
-                    reorder(source.Id, target.Id, after);
-            }
-            catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { StatusChanged?.Invoke(ex.Message); }
+            DragDropSupport.Complete(args.DropResult, DispatcherQueue);
         };
-        Items.DragLeave += (_, _) => Highlight(null);
+        Items.DragLeave += (_, args) =>
+        {
+            if (highlightedPin is not { } tile) return;
+            // Moving between the label and chevron must not flash the highlight.
+            var point = args.GetPosition(tile);
+            if (point.X < 0 || point.X >= tile.ActualWidth || point.Y < 0 || point.Y >= tile.ActualHeight)
+                Highlight(null);
+        };
         Items.DragEnter += Feedback;
         Items.DragOver += Feedback;
         void Feedback(object sender, DragEventArgs args)
         {
             var (row, container) = Target(args);
-            if (args.DataView.Contains(PinFormat))
+            var local = DragDropSupport.Local(args.DataView);
+            if (local?.Pin is { } id)
             {
                 args.Handled = true;
-                bool valid = row?.Location?.Folder is not null;
+                bool valid = row?.Location?.Folder is { } target && target.Id != id;
                 Highlight(valid ? container : null);
                 args.AcceptedOperation = valid ? DataPackageOperation.Move : DataPackageOperation.None;
-                if (valid)
-                    Caption(args, (Below(args, container!) ? "Place after " : "Place before ") + row!.Name);
+                if (valid) Caption(args, (Below(args, container!) ? "Place after " : "Place before ") + row!.Name);
                 return;
             }
             if (row is { Group: SidebarGroup.QuickAccess, Location: null })
             {
                 args.Handled = true;
-                var action = PinOperation(args);
+                var action = PinOperation(args, local);
                 Highlight(action != DataPackageOperation.None ? container : null);
                 args.AcceptedOperation = action;
                 if (action != DataPackageOperation.None) Caption(args, "Pin to Quick access");
@@ -70,39 +69,51 @@ public sealed partial class SidebarPanel
             Highlight(null);
             transferOver(sender, args);
         }
+
+        void Apply(Action edit)
+        {
+            try { edit(); }
+            catch (Exception ex) when (ImageErrors.IsRecoverable(ex))
+            {
+                StatusChanged?.Invoke("Could not update Quick access. " + ex.Message);
+            }
+        }
+
         Items.Drop += async (sender, args) =>
         {
             var (row, container) = Target(args);
             Highlight(null);
-            bool movingPin = args.DataView.Contains(PinFormat);
-            if (!movingPin && row is not { Group: SidebarGroup.QuickAccess, Location: null })
+            var local = DragDropSupport.Local(args.DataView);
+            if (local?.Pin is null && row is not { Group: SidebarGroup.QuickAccess, Location: null })
             {
                 transferDrop(sender, args);
                 return;
             }
             args.Handled = true;
             args.AcceptedOperation = DataPackageOperation.None;
+            if (local?.Pin is { } source)
+            {
+                if (row?.Location?.Folder is not { } target || target.Id == source) return;
+                bool after = Below(args, container!);
+                local.Commit = () => Apply(() => reorder(source, target.Id, after));
+                args.AcceptedOperation = DataPackageOperation.Move;
+                return;
+            }
+
+            var action = PinOperation(args, local);
+            if (action == DataPackageOperation.None) return;
+            if (local is not null)
+            {
+                local.Commit = () => Apply(() => pin(local.Paths));
+                args.AcceptedOperation = action;
+                return;
+            }
             var deferral = args.GetDeferral();
             try
             {
-                if (movingPin)
-                {
-                    if (row?.Location?.Folder is not { } target) return;
-                    bool after = Below(args, container!);
-                    if (await args.DataView.GetDataAsync(PinFormat) is string value && Guid.TryParse(value, out var id))
-                    {
-                        reorder(id, target.Id, after);
-                        args.AcceptedOperation = DataPackageOperation.Move;
-                    }
-                    return;
-                }
-
-                var action = PinOperation(args);
-                if (action == DataPackageOperation.None) return;
                 var paths = await FolderPathsAsync(args.DataView);
-                if (paths.Length == 0) return;
-                pin(paths);
-                args.AcceptedOperation = action;
+                if (paths.Length > 0 && DispatcherQueue.TryEnqueue(() => Apply(() => pin(paths))))
+                    args.AcceptedOperation = action;
             }
             catch (Exception ex) when (ImageErrors.IsRecoverable(ex))
             {
@@ -120,8 +131,9 @@ public sealed partial class SidebarPanel
         return items.Select(item => item.Path).ToArray();
     }
 
-    private static DataPackageOperation PinOperation(DragEventArgs args)
+    private static DataPackageOperation PinOperation(DragEventArgs args, DragDropSupport.LocalDrag? local)
     {
+        if (local is { FoldersOnly: false }) return DataPackageOperation.None;
         if (!args.DataView.Contains(StandardDataFormats.StorageItems)) return DataPackageOperation.None;
         // Explorer can offer Link. A copy-only source may also supply a reference.
         // Never report Move to a filesystem source.
@@ -154,59 +166,34 @@ public sealed partial class SidebarPanel
         return (null, null);
     }
 
-    internal void ShowPinTarget(bool show)
+    internal bool TryQuickTarget(DragDropSupport.LocalDrag drag, UIElement root, Windows.Foundation.Point point,
+        out Guid? target, out bool after, out ListViewItem? hit)
     {
-        if (!show) { Highlight(null); return; }
-        var heading = headings.Single(row => row.Group == SidebarGroup.QuickAccess);
-        if (Items.ContainerFromItem(heading) is ListViewItem tile)
-        {
-            Highlight(tile);
-        }
-    }
-
-    internal bool ReleasedOnPinHeading(nint owner) =>
-        ReleasedRow(owner, out _) is { Group: SidebarGroup.QuickAccess, Location: null };
-
-    // Fast in-window drags can finish before WinUI routes a Drop. Only recover a
-    // mouse release on our own visible sidebar. Never route a transfer from here.
-    private Row? ReleasedRow(nint owner, out bool after)
-    {
+        hit = null;
+        target = null;
         after = false;
-        if (!IsLoaded || XamlRoot?.Content is not UIElement root || Items.ItemsPanelRoot is not Panel panel ||
-            owner == 0 || GetForegroundWindow() != owner || GetAsyncKeyState(1) < 0 || GetAsyncKeyState(27) < 0 ||
-            !GetCursorPos(out var cursor) || GetAncestor(WindowFromPoint(cursor), 2) != owner ||
-            !ScreenToClient(owner, ref cursor)) return null;
-        var point = new Windows.Foundation.Point(cursor.X / XamlRoot.RasterizationScale, cursor.Y / XamlRoot.RasterizationScale);
+        if (!IsLoaded || Items.ItemsPanelRoot is not Panel panel) return false;
         var local = root.TransformToVisual(Items).TransformPoint(point);
-        if (local.X < 0 || local.X >= Items.ActualWidth || local.Y < 0 || local.Y >= Items.ActualHeight) return null;
+        if (local.X < 0 || local.X >= Items.ActualWidth || local.Y < 0 || local.Y >= Items.ActualHeight) return false;
         foreach (var tile in panel.Children.OfType<ListViewItem>())
         {
+            if (tile.Content is not Row { Group: SidebarGroup.QuickAccess } row) continue;
             var p = root.TransformToVisual(tile).TransformPoint(point);
-            if (tile.Content is Row row && p.X >= 0 && p.X < tile.ActualWidth && p.Y >= 0 && p.Y < tile.ActualHeight)
-            {
-                after = p.Y >= tile.ActualHeight / 2;
-                return row;
-            }
+            if (p.X < 0 || p.X >= tile.ActualWidth || p.Y < 0 || p.Y >= tile.ActualHeight) continue;
+            hit = tile;
+            target = row.Location?.Folder?.Id;
+            after = p.Y >= tile.ActualHeight / 2;
+            return drag.FoldersOnly ? row.Location is null : target.HasValue && target != drag.Pin;
         }
-        return null;
+        return false;
     }
 
-    [StructLayout(LayoutKind.Sequential)] private struct CursorPoint { public int X, Y; }
-    [DllImport("user32.dll")] private static extern bool GetCursorPos(out CursorPoint point);
-    [DllImport("user32.dll")] private static extern bool ScreenToClient(nint hwnd, ref CursorPoint point);
-    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern nint WindowFromPoint(CursorPoint point);
-    [DllImport("user32.dll")] private static extern nint GetAncestor(nint hwnd, uint flags);
-    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
-
-    private void Highlight(ListViewItem? target)
+    internal void Highlight(ListViewItem? target)
     {
         if (target == highlightedPin) return;
-        highlightedPin?.ClearValue(Control.BorderBrushProperty);
-        highlightedPin?.ClearValue(Control.BorderThicknessProperty);
+        highlightedPin?.ClearValue(Control.BackgroundProperty);
         highlightedPin = target;
-        if (target is null) return;
-        target.BorderBrush = (Brush)Application.Current.Resources["SectorAccentBrush"];
-        target.BorderThickness = new Thickness(2);
+        if (target is not null && Application.Current.Resources["SectorAccentBrush"] is SolidColorBrush brush)
+            target.Background = new SolidColorBrush(brush.Color) { Opacity = 0.32 };
     }
 }

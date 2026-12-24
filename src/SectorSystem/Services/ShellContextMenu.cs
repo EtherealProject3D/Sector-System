@@ -164,6 +164,7 @@ public static class ShellContextMenu
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         if (paths.Count == 0) throw new ArgumentException("Select at least one item.", nameof(paths));
+        var timing = DiagnosticLog.Capturing && owner != 0 ? System.Diagnostics.Stopwatch.StartNew() : null;
         var identifiers = new nint[paths.Count];
         nint parent = 0;
         nint menu = 0, pointer = 0;
@@ -213,7 +214,10 @@ public static class ShellContextMenu
             if (menu == 0) throw new InvalidOperationException("Windows could not create the context menu.");
             const uint asyncVerbState = 0x400, allowRename = 0x10;
             var flags = (owner != 0 ? asyncVerbState : 0) | (canRename ? allowRename : 0);
+            long binding = timing?.ElapsedMilliseconds ?? 0;
             Marshal.ThrowExceptionForHR(context.QueryContextMenu(menu, 0, 1, FirstPaneCommand - 1, flags));
+            if (timing is not null)
+                DiagnosticLog.Capture("menu-ready", $"items={paths.Count}; bindMs={binding}; queryMs={timing.ElapsedMilliseconds - binding}");
             return action(context, menu, mergedProperties);
         }
         finally

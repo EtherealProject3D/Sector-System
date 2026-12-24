@@ -19,6 +19,7 @@ public sealed partial class BrowserPane
     private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultsView : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
     public event Action? SummaryChanged;
+    internal event Action? SelectionSummaryChanged;
     public event Action<string>? OperationMessage;
 
     public string Summary
@@ -99,7 +100,11 @@ public sealed partial class BrowserPane
         foreach (var list in new ListViewBase[] { DriveGrid, ClassicDriveList, IconGrid, ItemsList })
             list.SelectionChanged += (_, _) =>
             {
-                if (!updatingMarqueeSelection) UpdateFileControls();
+                if (updatingMarqueeSelection || list != ActiveList) return;
+                // No clipboard, history, layout or filesystem queries on selection.
+                UpdateSelectionCommands();
+                if (options.ShowPreviewPane || options.ShowMetadataPane) UpdateInspector();
+                SelectionSummaryChanged?.Invoke();
             };
         UpdateBreadcrumbs();
         UpdateFileControls();
@@ -130,21 +135,26 @@ public sealed partial class BrowserPane
 
     internal void UpdateFileControls()
     {
-        bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
-        UpdateSelectedItemCommands();
-        PasteButton.IsEnabled = ready && CanPasteItems();
+        UpdateSelectionCommands();
+        UpdateBatchRenameCommands();
+        UpdateTransferHistoryCommands();
+        UpdatePasteCommand();
         UpdateInspector();
         SummaryChanged?.Invoke();
     }
 
-    private void UpdateSelectedItemCommands()
+    internal void UpdatePasteCommand() =>
+        PasteButton.IsEnabled = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring && CanPasteItems();
+
+    private void UpdateSelectionCommands()
     {
         bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
-        int count = ActiveList.SelectedItems.Count;
-        CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
-        RenameButton.IsEnabled = PropertiesButton.IsEnabled = ready && count > 0;
-        UpdateBatchRenameCommands();
-        UpdateTransferHistoryCommands();
+        bool enabled = ready && ActiveList.SelectedIndex >= 0;
+        if (CutButton.IsEnabled != enabled) CutButton.IsEnabled = enabled;
+        if (CopyButton.IsEnabled != enabled) CopyButton.IsEnabled = enabled;
+        if (DeleteButton.IsEnabled != enabled) DeleteButton.IsEnabled = enabled;
+        if (RenameButton.IsEnabled != enabled) RenameButton.IsEnabled = enabled;
+        if (PropertiesButton.IsEnabled != enabled) PropertiesButton.IsEnabled = enabled;
         UpdateOtherPaneCommands();
     }
 

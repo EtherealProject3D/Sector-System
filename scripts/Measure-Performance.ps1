@@ -6,11 +6,13 @@ param(
     [int]$PhotoCount = 48,
     [string]$OutputPath,
     [switch]$StartupOnly,
+    [switch]$Interactions,
     [ValidateSet('File', 'Folder')][string]$FirstMenu,
     [switch]$ImmediateMenu,
     [ValidateSet('txt', 'pdf', 'zip', 'png', 'exe')][string]$MenuFileType = 'txt'
 )
 $ErrorActionPreference = 'Stop'
+if ($Interactions -and ($StartupOnly -or $FirstMenu)) { throw 'Choose just one benchmark.' }
 if (($FirstMenu -and $StartupOnly) -or ($ImmediateMenu -and !$FirstMenu)) { throw 'Invalid benchmark mode.' }
 if ($PSBoundParameters.ContainsKey('MenuFileType') -and $FirstMenu -ne 'File') { throw 'Choose -FirstMenu File to select a file type.' }
 if ($Trials -lt 1 -or (!$StartupOnly -and
@@ -25,7 +27,12 @@ if (!$StartupOnly -and !(Test-Path -LiteralPath $asset -PathType Leaf)) { throw 
 $fixture = [IO.Directory]::CreateTempSubdirectory('SectorSystem-Perf-')
 $previous = $env:SECTOR_PERF_ROOT
 try {
-    if ($FirstMenu) {
+    if ($Interactions) {
+        $directory = $fixture.CreateSubdirectory('Interactions')
+        for ($i = 0; $i -lt 1000; $i++) {
+            $null = $directory.CreateSubdirectory(('Folder-{0:D4}' -f $i))
+        }
+    } elseif ($FirstMenu) {
         $menu = $fixture.CreateSubdirectory('Menu')
         if ($FirstMenu -eq 'Folder') {
             $null = $menu.CreateSubdirectory('SampleFolder')
@@ -93,7 +100,11 @@ try {
                 if ($process.ExitCode -ne 0 -or $sample.Build -cne $exe.VersionInfo.ProductVersion) {
                     throw "Benchmark trial $trial exited abnormally or used a different build."
                 }
-                if ($FirstMenu) {
+                if ($Interactions) {
+                    if ($sample.Count -ne 1000 -or @($sample.Samples).Count -ne 12) {
+                        throw "Incomplete interaction trial $trial."
+                    }
+                } elseif ($FirstMenu) {
                     if ($sample.MenuTarget -ne $FirstMenu -or $sample.FirstCommands -lt 1 -or $sample.RepeatCommands -lt 1 -or
                         $sample.FirstMenuMs -le 0 -or $sample.RepeatMenuMs -le 0 -or !$sample.Warmup) {
                         throw "Benchmark trial $trial did not prepare both native menus."
@@ -110,7 +121,21 @@ try {
             } finally { $process.Dispose() }
         }
     )
-    $json = [pscustomobject]@{ SchemaVersion = 1; Build = $exe.VersionInfo.ProductVersion; Trials = $samples } |
+    $result = [ordered]@{ SchemaVersion = 1; Build = $exe.VersionInfo.ProductVersion; Trials = $samples }
+    if ($Interactions) {
+        $summary = [ordered]@{}
+        foreach ($metric in 'SelectionMs', 'NextFrameMs', 'ChangedMenuMs') {
+            $values = @($samples.Samples.$metric | Sort-Object)
+            $mid = [int]($values.Count / 2)
+            $summary[$metric] = [ordered]@{
+                Median = ($values[$mid - 1] + $values[$mid]) / 2
+                P95 = $values[[Math]::Ceiling($values.Count * .95) - 1]
+                Max = $values[-1]
+            }
+        }
+        $result['Interactions'] = $summary
+    }
+    $json = [pscustomobject]$result |
         ConvertTo-Json -Depth 8
     if ($OutputPath) { Set-Content -LiteralPath $OutputPath -Value $json -Encoding utf8 }
     $json

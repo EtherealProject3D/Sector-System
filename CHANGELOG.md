@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7-dev.10 — Selection speed and Quick access dragging
+
+- Update the selection without checking the clipboard, history and view layout on every click. Keep multi-selection intact when opening the native menu.
+- Highlight only the hovered Quick access target without moving rows. Pin or reorder on a confirmed drop or matching fast mouse release. Avoid repeated storage lookups on local drags.
+- Measure changed selections and folder menus in a 1,000-folder listing. Existing opt-in diagnostic captures can distinguish dispatch, Shell binding and menu query times.
+
 ## 0.6.7-dev.9 — View filters and Quick access
 
 - Include or exclude folders, common file types and custom extensions in each pane. Combine with search, see the visible count and optionally remember a filter for a folder.

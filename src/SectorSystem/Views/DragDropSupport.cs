@@ -15,11 +15,49 @@ public static class DragDropSupport
             if(node is FrameworkElement {DataContext:FileEntry entry})return entry.IsDirectory?entry.FullPath:null;
         return null;
     }
-    public static void Starting(object sender,DragItemsStartingEventArgs args)
+    // WinUI owns the drag loop on this UI thread. Only a package bearing our
+    // process marker may read the current drag. No paths are encoded in the marker.
+    internal sealed record LocalDrag(string[] Paths, bool FoldersOnly, Guid? Pin = null)
     {
-        var paths=args.Items.OfType<FileEntry>().Select(e=>e.FullPath).ToArray();
-        if(paths.Length==0||paths.Any(path=>Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path)) is null)){args.Cancel=true;return;}
+        public Action? Commit { get; set; }
+    }
+
+    private static readonly string LocalFormat = "Sector.LocalDrag." + Guid.NewGuid().ToString("N");
+    [ThreadStatic] private static LocalDrag? active;
+
+    internal static void Begin(DataPackage data, LocalDrag drag)
+    {
+        data.SetData(LocalFormat, "Sector");
+        active = drag;
+    }
+
+    internal static LocalDrag? Local(DataPackageView data) =>
+        active is not null && data.Contains(LocalFormat) ? active : null;
+
+    internal static bool Complete(DataPackageOperation result, Microsoft.UI.Dispatching.DispatcherQueue queue)
+    {
+        var drag = active;
+        active = null;
+        if (drag?.Commit is not { } commit) return false;
+        // Never replace the source/target rows inside WinUI's drag loop.
+        if (result != DataPackageOperation.None) queue.TryEnqueue(() => commit());
+        return true;
+    }
+
+    internal static void Starting(DragItemsStartingEventArgs args, Func<LocalDrag, bool>? quickDrop)
+    {
+        var entries = args.Items.OfType<FileEntry>().ToArray();
+        var paths = entries.Select(e => e.FullPath).ToArray();
+        if (paths.Length == 0 || paths.Length != args.Items.Count ||
+            paths.Any(path => Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path)) is null))
+        {
+            args.Cancel = true;
+            return;
+        }
+        var drag = new LocalDrag(paths, entries.All(e => e.IsDirectory && !e.IsDrive));
+        if (quickDrop?.Invoke(drag) == true) { args.Cancel = true; return; }
         Configure(args.Data, paths, DataPackageOperation.Copy | DataPackageOperation.Move | DataPackageOperation.Link);
+        Begin(args.Data, drag);
     }
     internal static void Configure(DataPackage data,string[] paths,DataPackageOperation operation=DataPackageOperation.Copy|DataPackageOperation.Move)
     {
@@ -39,6 +77,26 @@ public static class DragDropSupport
     }
     public static async Task<bool> VerifyStorageDataAsync(string file)
     {
+        // Local drag metadata must not leak into another package or cause a
+        // canceled drag to commit. One delivered pin must only be applied once.
+        var localPackage = new DataPackage();
+        var other = new DataPackage();
+        var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        int pins = 0;
+        var applied = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var drag = new LocalDrag([Path.GetDirectoryName(file)!], true)
+        {
+            Commit = () => { pins++; applied.TrySetResult(); }
+        };
+        Begin(localPackage, drag);
+        bool isolated = Local(localPackage.GetView()) == drag && Local(other.GetView()) is null;
+        Complete(DataPackageOperation.None, queue);
+        if (!isolated || Local(localPackage.GetView()) is not null) return false;
+        Begin(new DataPackage(), drag);
+        if (!Complete(DataPackageOperation.Link, queue) || Complete(DataPackageOperation.Link, queue)) return false;
+        await applied.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        if (pins != 1) return false;
+
         var package = new DataPackage();
         Configure(package, new[] {file, Path.GetDirectoryName(file)!}, DataPackageOperation.Move);
         var view = package.GetView();
@@ -60,15 +118,38 @@ public static class DragDropSupport
         if((args.Modifiers&DragDropModifiers.Shift)!=0)return DataPackageOperation.Move;
         return sources is not null&&destination is not null&&TransferService.DefaultMove(sources,destination)?DataPackageOperation.Move:DataPackageOperation.Copy;
     }
-    public static async void Over(DragEventArgs args,string? destination)
+    // A drag can generate hundreds of Over events. Resolve an external data
+    // view once, and never fetch Windows storage objects for a local hover.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DataPackageView, Task<string[]>> External = new();
+    private static async Task<string[]> ReadPathsAsync(DataPackageView data) =>
+        (await data.GetStorageItemsAsync()).Select(item => item.Path).ToArray();
+
+    public static async void Over(DragEventArgs args, string? destination)
     {
-        args.Handled=true;
-        args.AcceptedOperation=DataPackageOperation.None;
-        if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc||!args.DataView.Contains(StandardDataFormats.StorageItems))return;
-        var deferral=args.GetDeferral();
-        try{var items=await args.DataView.GetStorageItemsAsync();args.AcceptedOperation=Operation(args,items.Select(item=>item.Path),destination);if(args.AcceptedOperation!=DataPackageOperation.None){var name=Path.GetFileName(Path.TrimEndingDirectorySeparator(destination));args.DragUIOverride.Caption=(args.AcceptedOperation==DataPackageOperation.Move?"Move to ":"Copy to ")+(name.Length==0?destination:name);args.DragUIOverride.IsCaptionVisible=true;}}
-        catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
-        finally{deferral.Complete();}
+        args.Handled = true;
+        args.AcceptedOperation = DataPackageOperation.None;
+        if (string.IsNullOrEmpty(destination) || destination == FileSystemBrowser.ThisPc ||
+            !args.DataView.Contains(StandardDataFormats.StorageItems)) return;
+
+        var local = Local(args.DataView);
+        var deferral = local is null ? args.GetDeferral() : null;
+        try
+        {
+            var paths = local?.Paths;
+            if (paths is null)
+            {
+                paths = await External.GetValue(args.DataView, ReadPathsAsync);
+            }
+            if (paths.Length == 0) return;
+            args.AcceptedOperation = Operation(args, paths, destination);
+            if (args.AcceptedOperation == DataPackageOperation.None) return;
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(destination));
+            args.DragUIOverride.Caption = (args.AcceptedOperation == DataPackageOperation.Move ? "Move to " : "Copy to ") +
+                (name.Length == 0 ? destination : name);
+            args.DragUIOverride.IsCaptionVisible = true;
+        }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
+        finally { deferral?.Complete(); }
     }
     internal static async Task<bool> Drop(DragEventArgs args,string destination,nint owner,Action<bool>? modal,
         Action<TransferOutcome, bool, int> record)

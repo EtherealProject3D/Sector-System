@@ -188,9 +188,9 @@ public sealed partial class BrowserPane
     private void SearchResults_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
         if (updatingMarqueeSelection || !ReferenceEquals(sender, SearchResultsView)) return;
-        SummaryChanged?.Invoke();
+        SelectionSummaryChanged?.Invoke();
         UpdateSearchLocationButton();
-        UpdateInspector();
+        if (options.ShowPreviewPane || options.ShowMetadataPane) UpdateInspector();
     }
 
     private void UpdateSearchLocationButton() =>

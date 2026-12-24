@@ -2,8 +2,8 @@
 
 Updated: 2026-12-24 (America/Los_Angeles).
 Owner: Sector desktop development.
-Development: 0.6.7-dev.9 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Sector desktop development owns pane-local view filters, Quick Access pinning and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
+Development: 0.6.7-dev.10 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Sector desktop development owns selection and context menu performance, Quick access drag reliability and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
 ## 0.6.7-dev.9 view filters and Quick access
 

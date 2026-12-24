@@ -34,7 +34,10 @@ public sealed partial class BrowserPane : UserControl
         InitializeItemAppearance();
         PaneLayout.SizeChanged += (_, _) => SizeInspector();
         RefreshOptions();
-        IconGrid.LayoutUpdated+=(_,_)=>SizeIconPanel();
+        IconGrid.LayoutUpdated += (_, _) =>
+        {
+            if (IconGrid.Visibility == Visibility.Visible) SizeIconPanel();
+        };
         SearchResultGrid.LayoutUpdated += (_, _) =>
         {
             if (SearchResultGrid.Visibility == Visibility.Visible) SizeIconPanel(SearchResultGrid, searchView);
@@ -233,31 +236,20 @@ public sealed partial class BrowserPane : UserControl
     private static DataTemplate LoadItemTemplate(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;
-    internal event Action<bool, string[]?>? LocalFolderDrag;
-    private string[]? draggingFolders;
-
     private void Items_DragCompleted(object sender, DragItemsCompletedEventArgs args)
     {
-        if (draggingFolders is { } folders)
-        {
-            draggingFolders = null;
-            LocalFolderDrag?.Invoke(false, args.DropResult == Windows.ApplicationModel.DataTransfer.DataPackageOperation.None ? folders : null);
-        }
+        if (DragDropSupport.Complete(args.DropResult, DispatcherQueue)) return;
         if (args.DropResult is Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move or Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy)
         {
             if (FilesTransferred is not null) FilesTransferred.Invoke();
             else _ = ViewModel.RefreshAsync();
         }
     }
+    internal Func<DragDropSupport.LocalDrag, bool>? TryQuickDrop { get; set; }
     private void Items_DragStarting(object sender, DragItemsStartingEventArgs args)
     {
         if (marquee is not null) { args.Cancel = true; return; }
-        DragDropSupport.Starting(sender, args);
-        if (!args.Cancel && args.Items.All(item => item is FileEntry { IsDirectory: true, IsDrive: false }))
-        {
-            draggingFolders = args.Items.Cast<FileEntry>().Select(item => item.FullPath).ToArray();
-            LocalFolderDrag?.Invoke(true, null);
-        }
+        DragDropSupport.Starting(args, TryQuickDrop);
     }
     private void Items_DragOver(object sender,DragEventArgs args)=>DragDropSupport.Over(args,DragDropSupport.Folder(args.OriginalSource)??(ViewModel.IsThisPc?null:ViewModel.Location));
     private async void Items_Drop(object sender,DragEventArgs args)
@@ -325,7 +317,7 @@ public sealed partial class BrowserPane : UserControl
         var pointerRequest = e.TryGetPosition(list, out var position);
         var entry = pointerRequest ? Entry(e.OriginalSource)
             : Entry(FocusManager.GetFocusedElement(list.XamlRoot)) ?? Entry(e.OriginalSource) ?? list.SelectedItem as FileEntry;
-        if (entry is not null && !list.Items.Contains(entry)) entry = null;
+        if (entry is not null && !IsContextTarget(list, entry)) entry = null;
         bool search = ViewModel.IsSearchOpen;
         if (entry is null && !CanChooseFolderView)
         {
@@ -345,6 +337,14 @@ public sealed partial class BrowserPane : UserControl
         await ShowShellMenuAsync(list, entry, pointerRequest ? position : null, search);
     }
 
+    private bool IsContextTarget(ListViewBase list, FileEntry entry)
+    {
+        if (list != ActiveList) return false;
+        if (ReferenceEquals(list.SelectedItem, entry)) return true;
+        // Consult the managed listing instead of walking a projected XAML collection.
+        return ViewModel.IsSearchOpen ? ViewModel.SearchResults.Contains(entry) : ViewModel.Entries.Contains(entry);
+    }
+
     internal async Task<(double Ms, int Commands)> MeasureItemMenuAsync()
     {
         var entry = ViewModel.Entries.Single();
@@ -362,14 +362,16 @@ public sealed partial class BrowserPane : UserControl
         bool search, Action<int>? measureReady = null)
     {
         var location = ViewModel.Location;
+        var timing = DiagnosticLog.Capturing ? System.Diagnostics.Stopwatch.StartNew() : null;
         var selection = entry is null ? [] : ContextItems(list, entry);
         var paths = entry is null ? [location] : selection.Select(item => item.FullPath).ToArray();
         var anchor = ContextMenuPoint(list, entry, position);
 
+        long selectionMs = timing?.ElapsedMilliseconds ?? 0;
         // Let WinUI finish dispatching ContextRequested before the native nested message loop.
         await Task.Yield();
         if (!list.IsLoaded || list.Visibility != Visibility.Visible || ViewModel.Location != location ||
-            list != ActiveList || (entry is not null && !list.Items.Contains(entry))) return;
+            list != ActiveList || (entry is not null && !list.SelectedItems.Contains(entry))) return;
 
         modal?.Invoke(true);
         try
@@ -380,6 +382,8 @@ public sealed partial class BrowserPane : UserControl
                 extra = [.. extra, new("Pin to Quick access in Sector", () => PinFolders?.Invoke(paths))];
             NativeMenuTheme.Apply(ActualTheme == ElementTheme.Dark, new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast);
             bool rename = entry is not null && (CanChooseFolderView || (search && selection.Length == 1));
+            if (timing is not null)
+                DiagnosticLog.Capture("menu-request", $"selectionMs={selectionMs}; dispatchMs={timing.ElapsedMilliseconds - selectionMs}");
             var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra, measureReady);
             if (result == ShellMenuResult.Rename)
             {
@@ -434,7 +438,7 @@ public sealed partial class BrowserPane : UserControl
     private static FileEntry[] ContextItems(ListViewBase list, FileEntry entry)
     {
         if (list.SelectedItems.Contains(entry)) return list.SelectedItems.OfType<FileEntry>().ToArray();
-        if (list.SelectionMode != ListViewSelectionMode.Single) list.SelectedItems.Clear();
+        // Replace the selection directly, without a transient empty selection.
         list.SelectedItem = entry;
         return [entry];
     }

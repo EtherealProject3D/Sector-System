@@ -52,6 +52,15 @@ internal sealed class PerformanceBaseline(string root)
                 ? readyPane : throw new TimeoutException("The initial browser contents did not render.");
             double startupReadyMs = (DateTime.UtcNow - started).TotalMilliseconds;
             var stagesMs = startupStages.ToDictionary(entry => entry.Key, entry => (entry.Value - started).TotalMilliseconds);
+            string interactionRoot = Path.Combine(root, "Interactions");
+            if (Directory.Exists(interactionRoot))
+            {
+                await pane.ViewModel.NavigateAsync(interactionRoot);
+                if (pane.ViewModel.Location != interactionRoot) throw new IOException("Interaction listing failed.");
+                var samples = await pane.MeasureInteractionsAsync();
+                WriteReport(new { Build = BuildInformation.Current.Identity, Count = pane.ViewModel.Entries.Count, Samples = samples });
+                return;
+            }
             string menuRoot = Path.Combine(root, "Menu");
             if (Directory.Exists(menuRoot))
             {
@@ -167,7 +176,7 @@ internal sealed class PerformanceBaseline(string root)
         }
     }
 
-    private static async Task NextFrameAsync()
+    internal static async Task NextFrameAsync()
     {
         var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnRendering(object? sender, object args) => rendered.TrySetResult();

@@ -24,9 +24,16 @@ public sealed partial class BrowserPane
         ItemsList.ContainerContentChanging += UpdateHiddenItemStatus;
         IconGrid.ContainerContentChanging += UpdateHiddenItemStatus;
         SearchResultList.ContainerContentChanging += UpdateHiddenItemStatus;
-        ItemsList.SelectionChanged += (_, _) =>
+        ItemsList.SelectionChanged += (_, changes) =>
         {
-            if (!updatingMarqueeSelection) UpdateDetailsSelectionShading();
+            if (updatingMarqueeSelection || !alternateDetailsRows || ViewModel.View != ItemView.Details) return;
+            if (changes.AddedItems.Count + changes.RemovedItems.Count > 8)
+            {
+                UpdateDetailsSelectionShading();
+                return;
+            }
+            foreach (var item in changes.AddedItems.Concat(changes.RemovedItems))
+                if (ItemsList.ContainerFromItem(item) is SelectorItem row) ShadeDetailsRow(row);
         };
     }
 

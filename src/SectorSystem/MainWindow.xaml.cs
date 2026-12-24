@@ -160,8 +160,8 @@ public sealed partial class MainWindow : Window
         Root.DispatcherQueue.TryEnqueue(() =>
         {
             if (SelectedTab is not {} tab || !paneViews.TryGetValue(tab, out var pair)) return;
-            pair.Left.UpdateFileControls();
-            pair.Right.UpdateFileControls();
+            pair.Left.UpdatePasteCommand();
+            pair.Right.UpdatePasteCommand();
         });
     }
     private readonly WindowStateService windowState;
@@ -235,6 +235,8 @@ public sealed partial class MainWindow : Window
             paneViews.Clear();
         };
         LeftSidebar.LabelModeChanged += () => BrandLabel.Visibility = LeftSidebar.ShowsLabels ? Visibility.Visible : Visibility.Collapsed;
+        Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
+            pressedMouse = e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse ? e.Pointer : null), true);
         ConfigureSidebar(LeftSidebar, settings.LeftSidebar, BrowserWorkspace, LeftSidebarColumn);
         LeftSidebar.ShowWindowCommands(DualPane_Click, Settings_Click);
         LeftSidebar.GotFocus += (_, args) => ActivateLeftSidebar(args.OriginalSource);
@@ -803,7 +805,7 @@ public sealed partial class MainWindow : Window
         list.ItemClick += Sidebar_Click;
         list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Sidebar_PointerPressed), true);
         list.ContextRequested += Sidebar_ContextRequested;
-        sidebar.EnablePinning(WinRT.Interop.WindowNative.GetWindowHandle(this), PinFolders, ReorderPin, Sidebar_DragOver, Sidebar_Drop);
+        sidebar.EnablePinning(TryQuickDrop, PinFolders, ReorderPin, Sidebar_DragOver, Sidebar_Drop);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, pane is null ? "Left sidebar" : "Right sidebar");
         sidebar.Configure(layout, host, column, pane is not null);
         sidebar.SetRoundedSelection((appearancePreview ?? settings.Appearance).RoundedSelection);
@@ -987,20 +989,9 @@ public sealed partial class MainWindow : Window
                 catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { SetStatus("Could not save view filters. " + ex.Message); }
             };
             browser.PinFolders += PinFolders;
-            browser.LocalFolderDrag += (started, paths) =>
-            {
-                try
-                {
-                    if (SelectedTab != model) return;
-                    var sidebar = model.DualPane ? rightSidebars.GetValueOrDefault(model.Right) : null;
-                    LeftSidebar.ShowPinTarget(started);
-                    sidebar?.ShowPinTarget(started);
-                    if (paths is not null && (LeftSidebar.ReleasedOnPinHeading(owner) || sidebar?.ReleasedOnPinHeading(owner) == true))
-                        PinFolders(paths);
-                }
-                catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { SetStatus(ex.Message); }
-            };
+            browser.TryQuickDrop = TryQuickDrop;
             browser.SummaryChanged += UpdateSelectionStatus;
+            browser.SelectionSummaryChanged += UpdateSelectionText;
             browser.OperationMessage += SetStatus;
             browser.OpenFolderInBackground += OpenBackgroundFolder;
             browser.OpenSearchResultLocation += entry => OpenSearchResultLocationAsync(model, browser.ViewModel, entry);
