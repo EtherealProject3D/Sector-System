@@ -2,36 +2,34 @@ using Windows.System;
 
 namespace SectorSystem.Services;
 
-// Build and discard one folder menu and one file menu after initial navigation. No menu handles,
-// item identifiers or extension objects move between apartments.
+// Prepare shared Shell handlers on one STA while the first window is being built.
+// Only query bundled items. No menu, extension or PIDL crosses apartments.
 internal static class ShellMenuWarmup
 {
-    private static int started;
     private static volatile bool cancelled;
     private static volatile string status = "Pending";
     internal static string Status => status;
 
     internal static void CancelPending() => cancelled = true;
 
-    internal static async Task AfterNavigationAsync()
+    internal static void Start()
     {
-        if (Interlocked.Exchange(ref started, 1) != 0) return;
         if (Environment.GetEnvironmentVariable("SECTOR_DISABLE_MENU_WARMUP") == "1")
         {
             status = "Disabled";
             return;
         }
+        _ = Task.Run(PrepareAsync);
+    }
 
-        // Give first render and initial icon loading a head start. A real menu
-        // request always proceeds immediately, even if preparation is underway.
-        await Task.Delay(250).ConfigureAwait(false);
-        if (cancelled) { status = "Skipped"; return; }
+    private static async Task PrepareAsync()
+    {
         try
         {
-            string assets = Path.Combine(AppContext.BaseDirectory, "Assets");
-            if (assets.StartsWith(@"\\", StringComparison.Ordinal) ||
-                new DriveInfo(Path.GetPathRoot(assets)!).DriveType != DriveType.Fixed ||
-                (File.GetAttributes(assets) & FileAttributes.ReparsePoint) != 0)
+            string root = AppContext.BaseDirectory;
+            if (cancelled || root.StartsWith(@"\\", StringComparison.Ordinal) ||
+                new DriveInfo(Path.GetPathRoot(root)!).DriveType != DriveType.Fixed ||
+                (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
             {
                 status = "Skipped";
                 return;
@@ -43,26 +41,7 @@ internal static class ShellMenuWarmup
                 var complete = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
                 if (!queue.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
                 {
-                    try
-                    {
-                        if (cancelled || Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
-                            complete.TrySetResult("Skipped");
-                        else
-                        {
-                            // Folder and file extensions have different first-use costs. Never
-                            // query the user's selection or reuse a command on the UI thread.
-                            var folderCount = ShellContextMenu.CountCommands(assets);
-                            if (cancelled) { complete.TrySetResult("Skipped"); return; }
-                            var sample = Path.Combine(assets, "SectorFolder.png");
-                            if ((File.GetAttributes(sample) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
-                            {
-                                complete.TrySetResult("Skipped");
-                                return;
-                            }
-                            var fileCount = ShellContextMenu.CountCommands(sample);
-                            complete.TrySetResult(folderCount > 0 && fileCount > 0 ? "Ready" : "Empty");
-                        }
-                    }
+                    try { complete.TrySetResult(PrepareMenus(root)); }
                     catch (Exception ex) { complete.TrySetException(ex); }
                 })) { status = "Skipped"; return; }
                 status = await complete.Task.ConfigureAwait(false);
@@ -71,8 +50,34 @@ internal static class ShellMenuWarmup
         }
         catch (Exception ex)
         {
-            // Preparation is optional. A failed query must not disable the real menu.
+            // A failing extension must not disable the real menu.
             status = ex.GetType().Name;
         }
+    }
+
+    private static string PrepareMenus(string root)
+    {
+        if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA) return "Skipped";
+        var assets = Path.Combine(root, "Assets");
+        if (cancelled || (File.GetAttributes(assets) & (FileAttributes.Directory | FileAttributes.ReparsePoint))
+            != FileAttributes.Directory) return "Skipped";
+
+        // The executable reaches common file handlers before the more expensive
+        // image extensions. Run the folder query last, after shared handlers load.
+        string[] samples = [Path.Combine(root, "SectorSystem.exe"), Path.Combine(assets, "SectorFolder.png"), assets];
+        foreach (var path in samples)
+        {
+            if (cancelled) return "Skipped";
+            var attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReparsePoint) != 0 ||
+                attributes.HasFlag(FileAttributes.Directory) != (path == assets)) return "Skipped";
+
+            // A real request never waits for this STA. Stop between queries, since
+            // interrupting an extension already inside QueryContextMenu is unsafe.
+            if (cancelled) return "Skipped";
+            status = Path.GetFileName(path);
+            if (ShellContextMenu.CountCommands(path) <= 0) return "Empty";
+        }
+        return "Ready";
     }
 }

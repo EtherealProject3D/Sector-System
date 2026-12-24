@@ -62,6 +62,7 @@ internal sealed class PerformanceBaseline(string root)
                     throw new InvalidOperationException("The menu fixture did not render.");
                 bool immediate = File.Exists(Path.Combine(root, "immediate"));
                 if (!immediate) await Task.Delay(1500);
+                double requestMs = (DateTime.UtcNow - started).TotalMilliseconds;
                 string warmup = ShellMenuWarmup.Status;
                 var first = await pane.MeasureItemMenuAsync();
                 await Task.Delay(200);
@@ -71,7 +72,8 @@ internal sealed class PerformanceBaseline(string root)
                     Build = BuildInformation.Current.Identity,
                     FirstFrameMs = firstFrameMs, StartupReadyMs = startupReadyMs,
                     MenuTarget = pane.ViewModel.Entries.Single().IsDirectory ? "Folder" : "File",
-                    Warmup = warmup, Immediate = immediate,
+                    Warmup = warmup, Immediate = immediate, RequestMs = requestMs,
+                    MenuExtension = Path.GetExtension(pane.ViewModel.Entries.Single().FullPath),
                     HighContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast,
                     MenuTheme = NativeMenuTheme.Applied?.ToString() ?? "System",
                     FirstMenuMs = first.Ms, FirstCommands = first.Commands,

@@ -866,7 +866,6 @@ public sealed partial class MainWindow : Window
     private async void OpenInitialTab(Action<string>? startupStage, StartupLocation? explorerStartup)
     {
         await OpenTabAsync(startupStage: startupStage, explorerStartup: explorerStartup);
-        if (!browserClosing) await ShellMenuWarmup.AfterNavigationAsync();
     }
 
     private async void AddTab() => await OpenTabAsync();

@@ -7,10 +7,12 @@ param(
     [string]$OutputPath,
     [switch]$StartupOnly,
     [ValidateSet('File', 'Folder')][string]$FirstMenu,
-    [switch]$ImmediateMenu
+    [switch]$ImmediateMenu,
+    [ValidateSet('txt', 'pdf', 'zip', 'png', 'exe')][string]$MenuFileType = 'txt'
 )
 $ErrorActionPreference = 'Stop'
 if (($FirstMenu -and $StartupOnly) -or ($ImmediateMenu -and !$FirstMenu)) { throw 'Invalid benchmark mode.' }
+if ($PSBoundParameters.ContainsKey('MenuFileType') -and $FirstMenu -ne 'File') { throw 'Choose -FirstMenu File to select a file type.' }
 if ($Trials -lt 1 -or (!$StartupOnly -and
     (!$ItemCounts.Count -or @($ItemCounts | Where-Object { $_ -lt 1 }).Count -or $PhotoCount -lt 1))) {
     throw 'The benchmark requires positive trial and fixture counts.'
@@ -25,8 +27,35 @@ $previous = $env:SECTOR_PERF_ROOT
 try {
     if ($FirstMenu) {
         $menu = $fixture.CreateSubdirectory('Menu')
-        if ($FirstMenu -eq 'File') { [IO.File]::WriteAllText((Join-Path $menu.FullName 'sample.txt'), '') }
-        else { $null = $menu.CreateSubdirectory('SampleFolder') }
+        if ($FirstMenu -eq 'Folder') {
+            $null = $menu.CreateSubdirectory('SampleFolder')
+        } else {
+            $file = Join-Path $menu.FullName "sample.$MenuFileType"
+            switch ($MenuFileType) {
+                'txt' { [IO.File]::WriteAllText($file, 'Sample for right-clicking.') }
+                'exe' { [IO.File]::Copy($exe.FullName, $file) }
+                'png' { [IO.File]::Copy($asset, $file) }
+                'zip' {
+                    $archive = [IO.Compression.ZipFile]::Open($file, 'Create')
+                    try { $null = $archive.CreateEntry('sample.txt') }
+                    finally { $archive.Dispose() }
+                }
+                'pdf' {
+                    # One blank page. All characters are ASCII, so indices are byte offsets.
+                    $pdf = "%PDF-1.4`n"
+                    $objects = @('<< /Type /Catalog /Pages 2 0 R >>',
+                        '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+                        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> >>')
+                    $xref = "xref`n0 4`n0000000000 65535 f `n"
+                    for ($n = 0; $n -lt $objects.Length; $n++) {
+                        $xref += $pdf.Length.ToString('D10') + " 00000 n `n"
+                        $pdf += "$($n + 1) 0 obj`n$($objects[$n])`nendobj`n"
+                    }
+                    $pdf += $xref + "trailer`n<< /Root 1 0 R /Size 4 >>`nstartxref`n$($pdf.Length)`n%%EOF`n"
+                    [IO.File]::WriteAllText($file, $pdf, [Text.Encoding]::ASCII)
+                }
+            }
+        }
         if ($ImmediateMenu) { [IO.File]::WriteAllText((Join-Path $fixture.FullName 'immediate'), '') }
     } elseif ($StartupOnly) {
         [IO.File]::WriteAllText((Join-Path $fixture.FullName 'startup-only'), '')

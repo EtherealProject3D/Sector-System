@@ -1,9 +1,9 @@
 # Current status
 
-Updated: 2026-12-23 (America/Los_Angeles).
+Updated: 2026-12-24 (America/Los_Angeles).
 Owner: Sector desktop development.
-Development: 0.6.7-dev.7 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Sector desktop development owns visible menu latency, menu themes, Settings title and duplicate-tab regression checks. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Development: 0.6.7-dev.8 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Sector desktop development owns first right-click after startup, file-type comparisons with Explorer and verified dev deployment. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
 ## 0.6.7-dev.7 visible first menu
 

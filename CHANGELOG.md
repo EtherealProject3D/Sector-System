@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.7-dev.8 — First right-click after startup
+
+- Prepare common file, image and folder commands while the first window opens. Only the local Sector executable and bundled assets are queried. Each real menu still uses the current selection and Windows Shell extensions.
+- Extend first-menu benchmarks to TXT, PDF, ZIP, PNG and EXE files and report when the request arrived during startup.
+
 ## 0.6.7-dev.7 — First file menu and desktop polish
 
 - Prepare file-specific Shell commands using a bundled image after the existing background folder query. Right-click still builds a new native menu for the current selection.
