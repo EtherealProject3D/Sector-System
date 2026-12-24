@@ -13,6 +13,17 @@ public sealed partial class PaneViewModel
     private FolderSearchOptions activeSearchOptions = new();
     private IReadOnlyList<FileEntry> searchResults = [];
 
+    private IReadOnlyList<FileEntry> rawSearchResults = [];
+    private string searchWarning = "";
+
+    private void ApplyResultFilter()
+    {
+        SearchResults = Filter.Active ? Filter.Apply(rawSearchResults).ToArray() : rawSearchResults;
+        int total = SearchResults.Count;
+        SearchStatus = (Filter.Active ? $"{total:N0} of {rawSearchResults.Count:N0} matches." :
+            total == 0 ? "No matches." : $"{total:N0} {(total == 1 ? "match" : "matches")}.") + searchWarning;
+    }
+
     public bool CanSearch => !disposed && !IsBusy && IsFileSystem && Location.Length > 0;
     public string SearchQuery { get; private set; } = "";
     public bool IsSearchOpen
@@ -49,7 +60,7 @@ public sealed partial class PaneViewModel
         var folder = Location;
         SearchQuery = query;
         activeSearchOptions = options;
-        SearchResults = [];
+        rawSearchResults = SearchResults = [];
         SearchStatus = options.IncludeSubfolders ? "Searching folder and subfolders…" : "Searching this folder…";
         IsSearchOpen = true;
         IsSearchRunning = true;
@@ -59,11 +70,11 @@ public sealed partial class PaneViewModel
             var found = await searchIndex.SearchAsync(scope, query, options, refresh, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(pendingSearch, cancellation)) return;
-            SearchResults = found.Entries;
-            var total = SearchResults.Count;
-            SearchStatus = total == 0 ? "No matches." : $"{total:N0} {(total == 1 ? "match" : "matches")}.";
-            if (found.SkippedFolders > 0)
-                SearchStatus += $" Skipped {found.SkippedFolders:N0} linked, offline, or inaccessible {(found.SkippedFolders == 1 ? "folder" : "folders")}.";
+            rawSearchResults = found.Entries;
+            searchWarning = found.SkippedFolders > 0
+                ? $" Skipped {found.SkippedFolders:N0} linked, offline, or inaccessible {(found.SkippedFolders == 1 ? "folder" : "folders")}."
+                : "";
+            ApplyResultFilter();
         }
         catch (OperationCanceledException)
         {
@@ -100,7 +111,7 @@ public sealed partial class PaneViewModel
         searchIndex.Clear();
         SearchQuery = "";
         activeSearchOptions = new();
-        SearchResults = [];
+        rawSearchResults = SearchResults = [];
         SearchStatus = "";
         IsSearchOpen = false;
     }

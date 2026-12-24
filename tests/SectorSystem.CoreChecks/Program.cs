@@ -43,6 +43,7 @@ File.WriteAllText(Path.Combine(root, "one", "sample.txt"), "test");
 var checks = 0;
 try
 {
+    await FilterPinChecks.RunAsync(root, Check);
     using var tabA = new TabViewModel();
     using var tabB = new TabViewModel();
     await tabA.Left.NavigateAsync(Path.Combine(root, "one"));

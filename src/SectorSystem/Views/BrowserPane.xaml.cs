@@ -26,6 +26,7 @@ public sealed partial class BrowserPane : UserControl
         InitializeComponent(); ViewModel=model;DataContext=model;this.owner=owner;this.rememberView=rememberView;this.modal=modal;
         InitializeFileControls();
         InitializeSearchViews();
+        InitializeViewFilters();
         InitializeMarquee();
         DialogAccent.Apply(SearchBox);
         foreach (var list in new ListViewBase[] { ItemsList, IconGrid, DriveGrid, ClassicDriveList, SearchResultList, SearchResultGrid })
@@ -42,7 +43,7 @@ public sealed partial class BrowserPane : UserControl
         ItemsList.Loaded += (_, _) => TryRevealSearchEntry();
         model.PropertyChanged+=ModelChanged;
         Unloaded+=(_,_)=>model.PropertyChanged-=ModelChanged;
-        Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;ApplyView();UpdateDriveLayout();UpdateBreadcrumbs();UpdateFileControls();};
+        Loaded+=(_,_)=>{model.PropertyChanged-=ModelChanged;model.PropertyChanged+=ModelChanged;UpdateFilterIndicator();ApplyView();UpdateDriveLayout();UpdateBreadcrumbs();UpdateFileControls();};
     }
     internal void SetActivePane(bool active)
     {
@@ -128,6 +129,12 @@ public sealed partial class BrowserPane : UserControl
         if (e.PropertyName == nameof(PaneViewModel.IsSearchOpen))
         {
             ShowSearchEditor(ViewModel.IsSearchOpen);
+            UpdateFileControls();
+        }
+        if (e.PropertyName == nameof(PaneViewModel.Filter))
+        {
+            UpdateFilterIndicator();
+            UpdateSearchLocationButton();
             UpdateFileControls();
         }
         if (e.PropertyName == nameof(PaneViewModel.SearchStatus)) SummaryChanged?.Invoke();
@@ -226,11 +233,31 @@ public sealed partial class BrowserPane : UserControl
     private static DataTemplate LoadItemTemplate(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;
-    private void Items_DragCompleted(object sender,DragItemsCompletedEventArgs args){if(args.DropResult!=Windows.ApplicationModel.DataTransfer.DataPackageOperation.None){if(FilesTransferred is not null)FilesTransferred.Invoke();else _=ViewModel.RefreshAsync();}}
+    internal event Action<bool, string[]?>? LocalFolderDrag;
+    private string[]? draggingFolders;
+
+    private void Items_DragCompleted(object sender, DragItemsCompletedEventArgs args)
+    {
+        if (draggingFolders is { } folders)
+        {
+            draggingFolders = null;
+            LocalFolderDrag?.Invoke(false, args.DropResult == Windows.ApplicationModel.DataTransfer.DataPackageOperation.None ? folders : null);
+        }
+        if (args.DropResult is Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move or Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy)
+        {
+            if (FilesTransferred is not null) FilesTransferred.Invoke();
+            else _ = ViewModel.RefreshAsync();
+        }
+    }
     private void Items_DragStarting(object sender, DragItemsStartingEventArgs args)
     {
         if (marquee is not null) { args.Cancel = true; return; }
         DragDropSupport.Starting(sender, args);
+        if (!args.Cancel && args.Items.All(item => item is FileEntry { IsDirectory: true, IsDrive: false }))
+        {
+            draggingFolders = args.Items.Cast<FileEntry>().Select(item => item.FullPath).ToArray();
+            LocalFolderDrag?.Invoke(true, null);
+        }
     }
     private void Items_DragOver(object sender,DragEventArgs args)=>DragDropSupport.Over(args,DragDropSupport.Folder(args.OriginalSource)??(ViewModel.IsThisPc?null:ViewModel.Location));
     private async void Items_Drop(object sender,DragEventArgs args)
@@ -349,6 +376,8 @@ public sealed partial class BrowserPane : UserControl
         {
             PaneMenuItem[] extra = entry is null ? FolderMenuItems() :
                 search && selection.Length == 1 ? [new("Open file location", () => _ = OpenSelectedSearchLocationAsync())] : [];
+            if (PinFolders is not null && selection.Length > 0 && selection.All(item => item.IsDirectory && !item.IsDrive))
+                extra = [.. extra, new("Pin to Quick access in Sector", () => PinFolders?.Invoke(paths))];
             NativeMenuTheme.Apply(ActualTheme == ElementTheme.Dark, new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast);
             bool rename = entry is not null && (CanChooseFolderView || (search && selection.Length == 1));
             var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra, measureReady);

@@ -206,6 +206,11 @@ public sealed partial class BrowserPane
 
     internal void RevealSearchEntry(string path)
     {
+        // An explicitly requested hit should be visible in its new tab, even
+        // when that folder has a saved filter. Leave the saved preference intact.
+        if (ViewModel.Filter.Active && !ViewModel.Entries.Any(entry =>
+                string.Equals(entry.FullPath, path, StringComparison.OrdinalIgnoreCase)))
+            ViewModel.SetFilter(ViewFilter.All);
         pendingSearchReveal = ViewModel.Entries.FirstOrDefault(entry =>
             string.Equals(entry.FullPath, path, StringComparison.OrdinalIgnoreCase));
         if (pendingSearchReveal is null)
@@ -346,6 +351,10 @@ public sealed partial class BrowserPane
                     !Selection.Select(item => item.FullPath).ToHashSet().SetEquals([expected, added]))
                     throw new InvalidOperationException($"Search lost the multi-selection or drag support in {layout}.");
             }
+            ViewModel.SetFilter(new(FileGroup.Documents));
+            if (Selection.Length != 2 || !Summary.StartsWith("2 of 2 matches", StringComparison.Ordinal))
+                throw new InvalidOperationException("View filtering did not preserve the selected search hits.");
+            ViewModel.SetFilter(ViewFilter.All);
             var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
             DragDropSupport.Configure(package, Selection.Select(entry => entry.FullPath).ToArray());
             var dragged = await package.GetView().GetStorageItemsAsync();

@@ -803,8 +803,7 @@ public sealed partial class MainWindow : Window
         list.ItemClick += Sidebar_Click;
         list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Sidebar_PointerPressed), true);
         list.ContextRequested += Sidebar_ContextRequested;
-        list.DragOver += Sidebar_DragOver;
-        list.Drop += Sidebar_Drop;
+        sidebar.EnablePinning(WinRT.Interop.WindowNative.GetWindowHandle(this), PinFolders, ReorderPin, Sidebar_DragOver, Sidebar_Drop);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, pane is null ? "Left sidebar" : "Right sidebar");
         sidebar.Configure(layout, host, column, pane is not null);
         sidebar.SetRoundedSelection((appearancePreview ?? settings.Appearance).RoundedSelection);
@@ -882,6 +881,7 @@ public sealed partial class MainWindow : Window
         model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = (appearancePreview ?? settings.Appearance).PhotoThumbnails;
         model.Left.View = model.Right.View = settings.DefaultFolderView;
         model.Left.FolderView = model.Right.FolderView = settings.ViewFor;
+        model.Left.SavedFilter = model.Right.SavedFilter = settings.FilterFor;
         model.Left.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         model.Right.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         if (openOnRight || (backgroundFolder is null && source is not null && ReferenceEquals(source.ActivePane, source.Right)))
@@ -939,7 +939,10 @@ public sealed partial class MainWindow : Window
             var view = original?.View;
             await OpenStartupAsync(model, pane, path);
             if (view.HasValue && paneViews.ContainsKey(model) && pane.Location == path)
+            {
                 pane.View = view.Value;
+                if (original is not null) pane.SetFilter(original.Filter);
+            }
         }
     }
     private async Task OpenStartupAsync(TabViewModel tab, PaneViewModel pane, string location)
@@ -978,6 +981,25 @@ public sealed partial class MainWindow : Window
             browser.ConfigureOptions(settings);
             browser.SetItemAppearance(appearancePreview ?? settings.Appearance);
             browser.OptionsChanged += ApplyBrowserOptions;
+            browser.SaveViewFilter += (path, filter) =>
+            {
+                try { settingsService.SaveFilter(settings, path, filter); }
+                catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { SetStatus("Could not save view filters. " + ex.Message); }
+            };
+            browser.PinFolders += PinFolders;
+            browser.LocalFolderDrag += (started, paths) =>
+            {
+                try
+                {
+                    if (SelectedTab != model) return;
+                    var sidebar = model.DualPane ? rightSidebars.GetValueOrDefault(model.Right) : null;
+                    LeftSidebar.ShowPinTarget(started);
+                    sidebar?.ShowPinTarget(started);
+                    if (paths is not null && (LeftSidebar.ReleasedOnPinHeading(owner) || sidebar?.ReleasedOnPinHeading(owner) == true))
+                        PinFolders(paths);
+                }
+                catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { SetStatus(ex.Message); }
+            };
             browser.SummaryChanged += UpdateSelectionStatus;
             browser.OperationMessage += SetStatus;
             browser.OpenFolderInBackground += OpenBackgroundFolder;
@@ -1159,17 +1181,40 @@ public sealed partial class MainWindow : Window
             Command("Move up",()=>Edit((draft,selected)=>draft.Move(selected,-1)));
             Command("Move down",()=>Edit((draft,selected)=>draft.Move(selected,1)));
             Command("Hide from sidebar",()=>Edit((_,selected)=>selected.Visible=false));
-            if(folder.IsCustomShortcut)Command("Remove shortcut",()=>Edit((draft,selected)=>draft.RemoveCustom(selected)));
-            else Command("Follow Windows location",()=>Edit((draft,selected)=>draft.FollowWindows(selected)));
+            if (folder.IsCustomShortcut)
+                Command("Unpin from Quick access", () => Edit((draft, selected) => draft.RemoveCustom(selected)));
+            else
+                Command("Follow Windows location",()=>Edit((draft,selected)=>draft.FollowWindows(selected)));
         }
         else
         {
-            if (item.Path != FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{if (settingsWindow is {} window) window.EditShortcut(editor => editor.AddCustom(item.Name, item.Path));
-                else { var editor = new SidebarEditor(settings.Folders); editor.AddCustom(item.Name, item.Path); editor.Commit(settings, settingsService.Save); RefreshSidebar(); }});
+            if (item.Path != FileSystemBrowser.ThisPc) Command("Pin to Quick access", () => PinFolders([item.Path]));
             Command("Sidebar folders...",()=>OpenSettings(2));
         }
         BrowserPane.ShowContextMenu(menu,(FrameworkElement)sender,args);
     }
+    private void PinFolders(string[] paths) =>
+        UpdatePins(editor => editor.PinFolders(paths) > 0, "Pinned to Quick access.", "Already in Quick access.");
+
+    private void ReorderPin(Guid source, Guid target, bool after) =>
+        UpdatePins(editor => editor.MovePin(source, target, after), "Quick access order saved.", "Order unchanged.");
+
+    private void UpdatePins(Func<SidebarEditor, bool> edit, string success, string unchanged)
+    {
+        if (settingsWindow is { } window)
+        {
+            window.EditShortcut(editor => edit(editor));
+            SetStatus("Apply Quick access changes in Settings.");
+            return;
+        }
+        var draft = new SidebarEditor(settings.Folders);
+        if (!edit(draft)) { SetStatus(unchanged); return; }
+        windowState.CaptureSafely();
+        draft.Commit(settings, settingsService.Save);
+        RefreshSidebar();
+        SetStatus(success);
+    }
+
     private void Sidebar_DragOver(object sender, DragEventArgs args)=>DragDropSupport.Over(args,SidebarLocation(args.OriginalSource)?.Path);
     private async void Sidebar_Drop(object sender, DragEventArgs args)
     {

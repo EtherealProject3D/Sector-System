@@ -30,7 +30,7 @@ public sealed partial class BrowserPane
             if (ViewModel.IsBusy || selected.Length == 0) return status;
             double bytes = selected.Sum(item => (double)(item.Bytes ?? 0));
             string size = selected.Any(item => item.Bytes.HasValue) ? $"  ·  {FormatSelectionSize(bytes)}" : "";
-            var total = ViewModel.IsSearchOpen ? status : $"{ViewModel.Entries.Count} items";
+            var total = ViewModel.IsSearchOpen || ViewModel.Filter.Active ? status : $"{ViewModel.Entries.Count} items";
             return $"{total}  ·  {selected.Length} selected{size}";
         }
     }
@@ -77,8 +77,13 @@ public sealed partial class BrowserPane
         DialogAccent.Apply(Address);
         IconGrid.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(IconGrid_Wheel), true);
 
-        ViewModel.BeforeListingRefresh += () => refreshSelection =
-            Selection.Select(item => item.FullPath).ToHashSet(StringComparer.Ordinal);
+        ViewModel.BeforeListingRefresh += () =>
+        {
+            refreshSelection = Selection.Select(item => item.FullPath).ToHashSet(StringComparer.Ordinal);
+            // WinUI may retain selected objects when a filter reuses the same entries.
+            // Clear the old indices before the reset, then restore only visible paths.
+            if (refreshSelection.Count != 0) ActiveList.SelectedIndex = -1;
+        };
         ViewModel.AfterListingRefresh += RestoreRefreshSelection;
 
         foreach (var button in new[] { ViewButton, DriveViewButton })
@@ -107,15 +112,20 @@ public sealed partial class BrowserPane
         if (saved is not { Count: > 0 }) return;
 
         var list = ActiveList;
-        foreach (var entry in ViewModel.Entries.Where(item => saved.Contains(item.FullPath)))
+        IEnumerable<FileEntry> visible = ViewModel.IsSearchOpen ? ViewModel.SearchResults : ViewModel.Entries;
+        if (list.SelectionMode == ListViewSelectionMode.Single)
         {
-            if (list.SelectionMode == ListViewSelectionMode.Single)
-            {
-                list.SelectedItem = entry;
-                break;
-            }
-            list.SelectedItems.Add(entry);
+            list.SelectedItem = visible.FirstOrDefault(item => saved.Contains(item.FullPath));
+            return;
         }
+        var desired = new HashSet<int>();
+        int index = 0;
+        foreach (var entry in visible)
+        {
+            if (saved.Contains(entry.FullPath)) desired.Add(index);
+            index++;
+        }
+        SetMarqueeSelection(list, desired);
     }
 
     internal void UpdateFileControls()
@@ -165,7 +175,7 @@ public sealed partial class BrowserPane
             await Task.Delay(100);
             UpdateLayout();
             if (Math.Abs(CommandToolbar.ActualWidth - narrowCommandWidth) > 1 ||
-                !SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
+                !SortButton.IsInOverflow || !ViewButton.IsInOverflow || !FilterButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
                 !FileCommands.HasVisibleOverflow)
                 throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, More visible={FileCommands.HasVisibleOverflow}.");
 
@@ -236,6 +246,10 @@ public sealed partial class BrowserPane
 
             ItemsList.SelectedItems.Add(first);
             ItemsList.SelectedItems.Add(second);
+            ViewModel.SetFilter(new(FileGroup.Documents));
+            if (Selection.Length != 2 || !Summary.StartsWith("3 of 3 items", StringComparison.Ordinal))
+                throw new InvalidOperationException("Filtering duplicated or lost the selected Details rows.");
+            ViewModel.SetFilter(ViewFilter.All);
             if (!ContextItems(ItemsList, second).Select(item => item.FullPath).ToHashSet().SetEquals([firstPath, secondPath]) ||
                 Selection.Length != 2)
                 throw new InvalidOperationException("Opening the context menu on a selected row must keep the whole selection.");
@@ -251,6 +265,17 @@ public sealed partial class BrowserPane
             if (Selection is not [var current] || current.FullPath != firstPath ||
                 current.Bytes != new FileInfo(firstPath).Length)
                 throw new InvalidOperationException("Refresh must preserve surviving selections with current metadata.");
+
+            ViewModel.View = ItemView.MediumIcons;
+            IconGrid.SelectedItem = current;
+            ViewModel.SetFilter(new(FileGroup.Documents));
+            if (Selection.Length != 1 || Selection[0].FullPath != firstPath)
+                throw new InvalidOperationException("A filtered icon must remain selected exactly once.");
+            ViewModel.SetFilter(new(FileGroup.Images));
+            if (Selection.Length != 0 || !Summary.StartsWith("0 of 2 items", StringComparison.Ordinal))
+                throw new InvalidOperationException("An excluded icon remained selected.");
+            ViewModel.SetFilter(ViewFilter.All);
+            ViewModel.View = ItemView.Details;
         }
         finally
         {

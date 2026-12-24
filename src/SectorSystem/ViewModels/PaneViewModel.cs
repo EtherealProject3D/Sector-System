@@ -44,6 +44,24 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
     public bool IsDetailsView => !IsSearchOpen && Location.Length > 0 && IsFileSystem && !ViewMetrics.IsGrid(View);
     private readonly ListingCollection entries = new();
     private IReadOnlyList<FileEntry> listedEntries = [];
+    public Func<string, ViewFilter>? SavedFilter { get; set; }
+    public ViewFilter Filter { get; private set; } = ViewFilter.All;
+    private int unfilteredCount;
+
+    public void SetFilter(ViewFilter value)
+    {
+        if (disposed || IsThisPc || Location.Length == 0) return;
+        value = value.Normalize();
+        if (Filter == value) return;
+        BeforeListingRefresh?.Invoke();
+        Filter = value;
+        RebuildVisibleEntries(false);
+        if (IsSearchOpen && !IsSearchRunning && rawSearchResults.Count > 0) ApplyResultFilter();
+        if (!IsBusy) Message = ListingMessage();
+        AfterListingRefresh?.Invoke();
+        Notify(nameof(Filter));
+    }
+
     private bool showHiddenItems;
     private bool showProtectedSystemItems;
     private string sortKey = "Name";
@@ -74,12 +92,19 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
 
     private void RebuildVisibleEntries(bool drives)
     {
-        var visible = drives ? listedEntries : listedEntries.Where(IsVisible);
+        IEnumerable<FileEntry> visible = drives ? listedEntries : listedEntries.Where(IsVisible);
+        if (!drives && Filter.Active)
+        {
+            var allowed = visible.ToArray();
+            unfilteredCount = allowed.Length;
+            visible = Filter.Apply(allowed);
+        }
         var ordered = drives || (sortKey == "Name" && !sortDescending) ? visible : OrderEntries(visible);
         entries.ReplaceWith(ordered);
     }
 
-    private string ListingMessage() => Entries.Count > 0 ? $"{Entries.Count} items" :
+    private string ListingMessage() => Filter.Active ? $"{Entries.Count:N0} of {unfilteredCount:N0} items" :
+        Entries.Count > 0 ? $"{Entries.Count} items" :
         listedEntries.Count == 0 ? "This folder is empty." : "No visible items.";
 
     private IEnumerable<FileEntry> OrderEntries(IEnumerable<FileEntry> entries)
@@ -150,6 +175,11 @@ public sealed partial class PaneViewModel : ObservableObject, IDisposable
                 if (historyIndex + 1 < history.Count) history.RemoveRange(historyIndex + 1, history.Count - historyIndex - 1);
                 history.Add(fullPath);
                 historyIndex = history.Count - 1;
+            }
+            if (!fullPath.Equals(Location, StringComparison.OrdinalIgnoreCase))
+            {
+                Filter = fullPath == FileSystemBrowser.ThisPc ? ViewFilter.All : SavedFilter?.Invoke(fullPath) ?? ViewFilter.All;
+                Notify(nameof(Filter));
             }
             listedEntries = entries;
             if (refresh) BeforeListingRefresh?.Invoke();

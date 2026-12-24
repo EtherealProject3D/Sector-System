@@ -216,7 +216,7 @@ internal sealed class SettingsWindow : Window
     private UIElement CommandBarPage()
     {
         var panel = new StackPanel { Spacing = 8 };
-        foreach (var label in new[] { "New folder", "Cut", "Copy", "Paste", "Rename", "Delete", "Sort", "View", "Other pane" })
+        foreach (var label in new[] { "New folder", "Cut", "Copy", "Paste", "Rename", "Delete", "Sort", "View", "Filter", "Other pane" })
         {
             panel.Children.Add(Check(label, !draft.Values.HiddenCommands.Contains(label), visible =>
                 draft.Values.HiddenCommands = visible

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.7-dev.9 — View filters and Quick access
+
+- Include or exclude folders, common file types and custom extensions in each pane. Combine with search, see the visible count and optionally remember a filter for a folder.
+- Drop one or more folders on the Quick access heading to pin them. Drag a pin above or below another to reorder. Right-click to pin in Sector or unpin a custom shortcut. Pinning leaves the original files in place.
+
 ## 0.6.7-dev.8 — First right-click after startup
 
 - Prepare common file, image and folder commands while the first window opens. Only the local Sector executable and bundled assets are queried. Each real menu still uses the current selection and Windows Shell extensions.

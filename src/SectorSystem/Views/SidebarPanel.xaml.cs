@@ -277,7 +277,7 @@ public sealed partial class SidebarPanel : UserControl
         foreach (var heading in headings)
         {
             var entries = roots.Where(row => row.Group == heading.Group).ToArray();
-            if (entries.Length == 0) continue;
+            if (entries.Length == 0 && heading.Group != SidebarGroup.QuickAccess) continue;
             heading.SetPresentation(labels, false, !settings.CollapsedGroups.Contains(heading.Group));
             rows.Add(heading);
             if (heading.Expanded)

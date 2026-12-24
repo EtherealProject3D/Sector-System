@@ -19,7 +19,7 @@ public static class DragDropSupport
     {
         var paths=args.Items.OfType<FileEntry>().Select(e=>e.FullPath).ToArray();
         if(paths.Length==0||paths.Any(path=>Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path)) is null)){args.Cancel=true;return;}
-        Configure(args.Data,paths);
+        Configure(args.Data, paths, DataPackageOperation.Copy | DataPackageOperation.Move | DataPackageOperation.Link);
     }
     internal static void Configure(DataPackage data,string[] paths,DataPackageOperation operation=DataPackageOperation.Copy|DataPackageOperation.Move)
     {
@@ -43,6 +43,13 @@ public static class DragDropSupport
         Configure(package, new[] {file, Path.GetDirectoryName(file)!}, DataPackageOperation.Move);
         var view = package.GetView();
         var items = await view.GetStorageItemsAsync();
+        // A standard Windows storage drop has no Sector-specific marker.
+        var external = new DataPackage();
+        external.SetStorageItems([items[1]]);
+        var paths = await SidebarPanel.FolderPathsAsync(external.GetView());
+        if (paths.Length != 1 || paths[0] != Path.GetDirectoryName(file)) return false;
+        try { await SidebarPanel.FolderPathsAsync(view); return false; }
+        catch (ArgumentException) { /* A mixed file/folder drop must not partially pin. */ }
         return view.RequestedOperation == DataPackageOperation.Move &&
             items.Count == 2 && items[0].Path == file && items[1].IsOfType(StorageItemTypes.Folder);
     }

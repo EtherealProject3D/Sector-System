@@ -147,6 +147,7 @@
         <AppBarSeparator x:Name="ViewSeparator" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="ViewButton" Icon="View" Label="View" DynamicOverflowOrder="1"/>
+        <AppBarButton x:Name="FilterButton" Label="Filter" DynamicOverflowOrder="1" IsEnabled="{Binding CanSearch}" AutomationProperties.Name="View filters"/>
         <AppBarButton x:Name="OtherPaneButton" Icon="Switch" Label="Other pane" Visibility="Collapsed" DynamicOverflowOrder="1">
           <AppBarButton.Flyout>
             <MenuFlyout>
@@ -249,7 +250,10 @@
           </Flyout>
         </Button.Flyout>
       </Button>
-      <Button x:Name="SearchViewButton" Grid.Column="3" Content="View" AutomationProperties.Name="Search results view"/>
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+        <Button x:Name="SearchViewButton" Content="View" AutomationProperties.Name="Search results view"/>
+        <Button x:Name="SearchTypeButton" Padding="7,4" AutomationProperties.Name="Filter search results by file type"/>
+      </StackPanel>
       <Button x:Name="SearchLocationButton" Grid.Column="4" Click="OpenSearchLocation_Click" IsEnabled="False"
               AutomationProperties.Name="Open file location in background tab"
               ToolTipService.ToolTip="Open file location in a background tab (Ctrl+Enter)">
