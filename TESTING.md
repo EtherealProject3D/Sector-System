@@ -790,11 +790,18 @@ The ZIP smoke checks the usual extracted launch and first render plus clean exit
 
 #### 32:9 ultrawide at 150% scaling
 
-- [ ] Open Sector at 150% Windows display scaling. Check the title bar, tab strip, command bars, file labels, and focus and selection in both windowed and maximized mode for clipping or misalignment.
-- [ ] Use both panes, move the divider to make each pane narrow in turn, and confirm command overflow remains reachable and List still scrolls horizontally. Switch between the populated tabs and verify focus and selection follow the active pane.
-- [ ] Move Sector between monitors with different scaling if both are available. Reopen it and confirm its saved bounds and pane layout are usable. Drag near a List edge to check pointer alignment and edge scrolling at 150%.
+**SD-023 passed.** The user confirmed both display checks on December 24, 2026 during the 0.6.7-dev.8 cycle. This closes the display portion of the earlier acceptance queue. The separate second-computer checks above are unchanged.
 
-These two sessions can run independently when the hardware is available. Record the Windows build, scale and display resolution where relevant, the exact candidate commit, and any failure or dialog text.
+- [x] 150% Windows display scaling
+- [x] 32:9 ultrawide layout
+
+For future display regressions, repeat these checks as applicable.
+
+- Open Sector at 150% Windows display scaling. Check the title bar, tab strip, command bars, file labels, and focus and selection in both windowed and maximized mode for clipping or misalignment.
+- Use both panes, move the divider to make each pane narrow in turn, and confirm command overflow remains reachable and List still scrolls horizontally. Switch between the populated tabs and verify focus and selection follow the active pane.
+- Move Sector between monitors with different scaling if both are available. Reopen it and confirm its saved bounds and pane layout are usable. Drag near a List edge to check pointer alignment and edge scrolling at 150%.
+
+For future runs, record the Windows build, scale, resolution, candidate commit and any failure or dialog text.
 
 ## Search filters and result location — 0.6.2-dev.1
 

@@ -3,7 +3,7 @@
 Updated: 2026-12-24 (America/Los_Angeles).
 Owner: Sector desktop development.
 Development: 0.6.7-dev.8 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Sector desktop development owns first right-click after startup, file-type comparisons with Explorer and verified dev deployment. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Scope: Sector desktop development owns first right-click after startup, file-type comparisons with Explorer and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
 ## 0.6.7-dev.8 first right-click after startup
 
@@ -11,7 +11,7 @@ Clean Windows x64 build 342dcc3 begins Shell preparation during startup using on
 
 All 292 local checks, desktop rerun, packaged preview, x64 ZIP smoke and both GitHub Windows workflows passed. The first local desktop run stopped on rounded selection. It passed unchanged on repeat, in the package and on CI. Watch for recurrence.
 
-Sector System Dev and both previously enabled Explorer commands were verified on dev.8. The separate MSI and Win+E were untouched. Keep the dev.7 backup. Next, assess the first click in daily use and request checkpoint approval before tagging.
+Sector System Dev and both previously enabled Explorer commands were verified on dev.8. The separate MSI and Win+E were untouched. Keep the dev.7 backup. The user confirmed improved right-click responsiveness in daily use. Obtain checkpoint approval before tagging.
 
 ## 0.6.7-dev.7 visible first menu
 
