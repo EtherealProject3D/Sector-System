@@ -19,18 +19,21 @@ public struct ContrastState {
 
     [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true, ExactSpelling=true)]
     static extern bool Apply(uint action, uint size, ref ContrastState state, uint options);
-    [DllImport("kernel32.dll")]
-    static extern IntPtr LocalFree(IntPtr data);
-
-    public static void Set(bool enable) {
+    // Read flags once. Leave scheme selection to Windows on both transitions.
+    // Never pass a scheme pointer returned by GET back to SET or free it after SET.
+    static uint ReadFlags() {
         var value = new ContrastState { size = (uint)Marshal.SizeOf<ContrastState>() };
         if (!Apply(0x42, value.size, ref value, 0)) throw new Win32Exception();
-        try {
-            value.flags = enable ? value.flags | 1u : value.flags & ~1u;
-            if (!Apply(0x43, value.size, ref value, 2)) throw new Win32Exception();
-        } finally {
-            if (value.scheme != IntPtr.Zero) LocalFree(value.scheme);
-        }
+        return value.flags;
+    }
+    static readonly uint initialFlags = ReadFlags();
+
+    public static void Set(bool enable) {
+        var value = new ContrastState {
+            size = (uint)Marshal.SizeOf<ContrastState>(),
+            flags = enable ? initialFlags | 1u : initialFlags & ~1u
+        };
+        if (!Apply(0x43, value.size, ref value, 2)) throw new Win32Exception();
     }
 }
 "@

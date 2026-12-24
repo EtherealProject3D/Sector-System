@@ -8,6 +8,7 @@ on:
       - 'scripts/Pack-WindowsRelease.ps1'
       - 'scripts/release_zip.py'
       - 'scripts/Test-FolderDoubleClick.ps1'
+      - 'scripts/Test-MenuContrast.ps1'
       - 'src/SectorSystem/Services/ExplorerFolderIntegration.cs'
       - 'scripts/Pack-WindowsInstaller.ps1'
       - 'scripts/installer_payload.py'
