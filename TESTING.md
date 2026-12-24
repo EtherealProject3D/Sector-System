@@ -1120,3 +1120,55 @@ Temporary tracing put about 460 ms of a slow TXT open in QueryContextMenu. The f
 - [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51493795856) passed on e07f158. The [first packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/51493795898) passed packaging and folder activation. The disposable Windows 11 runner saw ForceLight then Default under high contrast, but the PowerShell test host exited during restoration. Test-only commit 8c993e6 removes scheme pointer reuse and release from the runner. The local guard rejected execution outside the disposable job.
 - [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51494922060) and [packaging and Windows 11 acceptance](https://github.com/EtherealProject3D/Sector-System/actions/runs/51494922172) passed at 8c993e6 with unchanged application sources. The runner verified the ZIP, MSI payload comparison, folder activation and restoration. The three fresh app probes reported ForceLight → Default under high contrast → ForceLight after restoration.
 - Rechecked the package hash and versioned dev directory against all 523 files. scripts/Update-DevShortcut.ps1 backed up the dev.6 shortcut and updated both previously enabled commands. A second run reported both commands matched and neither changed. Shell default activation and the explicit Open in Sector verb opened different requested test folders in dev.7. Verified tab names, files and both enabled statuses in Settings, canceled Settings and closed the two test windows. Launching Sector System Dev through the shortcut itself rendered This PC in dev.7. The separate MSI reported 0.6.7006 and its executable 0.6.7-dev.6. That installation was untouched.
+
+## 0.6.7-dev.8 first right-click after startup
+
+December 24, 2026. Application 342dcc34a11b0c140d2efc256fe57045281084c0 on feature/sector-067-stabilization. The user reported dev.7 improved the delay, with remaining lag after launch and on the first click for different file types.
+
+### Approach
+
+Dev.7 began after navigation plus 250 ms. Its first query was a folder. In 12 exploratory immediate requests that worker was still pending every time. The first dev.8 prototype started a dedicated Shell STA after runtime setup, queried the installed executable, the bundled image and then the Assets folder. The second tried the image then folder alone. Both improved early requests. The first prototype reached the shared file handlers earlier in the typical trace and produced lower immediate PNG and EXE times here, so dev.8 uses that order. Prototype timings were exploratory, on different launches under varying load. Timing instrumentation was removed. There is no scan of personal files and no retained menu. A click or shutdown cancels subsequent probes. An extension already running can finish independently.
+
+### How to repeat
+
+Run scripts/Measure-Performance.ps1 with -Executable pointing to a verified local SectorSystem.exe, -FirstMenu File -MenuFileType txt -ImmediateMenu -Trials 3. Repeat with pdf, zip, png and exe. For a directory use -FirstMenu Folder and omit -MenuFileType. Omitting -ImmediateMenu adds 1.5 seconds after rendering the test target. Each process gets temporary settings and a single disposable target. The executable fixture is only queried, never run. RequestMs reports time from process start to the request. Warmup gives the worker stage at that instant. FirstMenuMs and RepeatMenuMs stop at the native popup boundary, before Windows paints it. For a negative control set SECTOR_DISABLE_MENU_WARMUP=1 only in the test process environment.
+
+### Immediate menu preparation in milliseconds
+
+Three rounds per target per packaged build. Start dev.7 then dev.8 for each pair in rounds one and three, reverse the order in round two. Each cell gives all three first times and the median.
+
+| Target | dev.7 e07f158 | dev.8 342dcc3 |
+| --- | --- | --- |
+| TXT | 354, 359, 356 → 356 | 121, 117, 106 → 117 |
+| PDF | 346, 358, 342 → 346 | 112, 105, 121 → 112 |
+| ZIP | 353, 348, 346 → 348 | 96, 100, 96 → 96 |
+| PNG | 346, 359, 373 → 359 | 141, 147, 142 → 142 |
+| EXE | 367, 378, 358 → 367 | 120, 136, 119 → 120 |
+| Folder | 304, 306, 302 → 304 | 98, 99, 97 → 98 |
+
+Across 18 launches per build, median first preparation fell from 353.5 ms to 114.5 ms (68%). Median repeat was 65.5 vs 64.5 ms. Median startup readiness was 611 vs 624 ms, a 13 ms increase in this sample. Dev.8 requests arrived 690–806 ms after process creation. The worker was ready in 17 trials and on Assets once. Dev.7 reported Pending in all 18. With preparation disabled, a dev.8 immediate PNG request took 370 ms and returned the same 41 entries. All paired dev.8 trials returned the same initial and repeat counts. Dev.7 returned 32 then 36 on folders, dev.8 returned 36 both times. Counts do not establish command identity.
+
+### Time to visible menu on the desktop
+
+For each sequence, open a fresh process at the same disposable folder. Right-click one TXT, PDF, ZIP, PNG, EXE and empty subfolder in that order, pressing Escape between menus. Each target gets its first click in that process. The TXT click is also the first menu in that process. Let the window settle before this comparison. Explorer already presents the native full menu here. All three used #32768 popups.
+
+Use the [same local observer as dev.7](#067-dev7-visible-first-menu) to measure from Windows input to the first frame with readable menu edges. No commands invoked and no changes to file associations or Explorer menu mode. Allow one or two frames of timing uncertainty. The desktop figures include drawing and are separate from the immediate startup measurements. These are local samples with Windows and extension caches shared between runs. There were no cold boots.
+
+Each cell gives three fresh-process timings in milliseconds and their median. Exclude the preliminary Explorer trial because two observers may have shared the pilot log. The comparison used a single observer, nine processes and 54 popups.
+
+| Target | File Explorer | dev.7 | dev.8 |
+| --- | --- | --- | --- |
+| TXT first | 297, 313, 297 → 297 | 157, 141, 157 → 157 | 156, 156, 140 → 156 |
+| PDF | 109, 78, 93 → 93 | 125, 109, 110 → 110 | 109, 109, 93 → 109 |
+| ZIP | 110, 94, 109 → 109 | 109, 93, 109 → 109 | 94, 94, 109 → 94 |
+| PNG | 203, 156, 172 → 172 | 172, 141, 156 → 156 | 156, 157, 156 → 156 |
+| EXE | 94, 78, 78 → 78 | 125, 93, 109 → 109 | 93, 109, 109 → 109 |
+| Folder | 187, 172, 188 → 187 | 188, 218, 219 → 218 | 188, 172, 172 → 172 |
+
+The clearest gains over dev.7 were in early preparation and the folder result. Most settled file differences are within measurement uncertainty. TXT, PNG and folders missed the 150 ms visible target. Explorer was quicker on PDF and EXE in this sample. Other extensions, theme changes and startup load can still affect results.
+
+### Regression and deployment evidence
+
+- Local scripts/Verify.ps1 -Launch -CloseAfterSmokeTest reported clean x64 dev.8 at 342dcc3 and 292 passing core checks. The first desktop run stopped at the rounded-selection assertion in VerifyItemAppearanceAsync. The saved option was enabled. That assertion samples the row after 120 ms, while ItemChrome applies the radius in a deferred callback. Timing is a possibility. The root cause was not established. A full unchanged rerun passed the desktop and persistence tests. The packaged preview suite also passed including UI polish, Settings, title bar, search and navigation stress. No assertion was weakened.
+- scripts/Pack-WindowsRelease.ps1 -Smoke matched all 523 files and passed normal and 240-character launch checks. Local x64 ZIP SHA-256 was 958820947b7284772bec48fed5d62f0651df0b4c0dc201bc50c8a5692f1c7234. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51670528513) passed core and rendered checks. [Windows packaging](https://github.com/EtherealProject3D/Sector-System/actions/runs/51670528503) passed ZIP and MSI payload comparison, disposable folder activation and restoration, and the high contrast transition ForceLight → Default → ForceLight.
+- After rechecking the ZIP hash and all 523 files against the versioned dev copy, scripts/Update-DevShortcut.ps1 backed up dev.7 and updated both opted-in commands. A repeat run made zero changes with both targets matched. The shortcut rendered This PC. Default folder activation opened the package directory and Open in Sector opened its extracted Assets folder. Verified contents and both statuses in Settings, canceled and closed the three test windows. The separate MSI still reports dev.6. No public download or manual Extract All test was part of this dev deployment.

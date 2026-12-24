@@ -668,3 +668,11 @@ Resume from the feature branch head. Application e07f158 adds one bundled-file q
 [Desktop comparison and checks](TESTING.md#067-dev7-visible-first-menu) include visible first menus in Explorer, dev.6 and dev.7. The user confirmed 7-Zip on dev.6. Check everyday first clicks next. If a lag persists, identify the target extension, time since launch and whether the theme changed. Distinguish a ready worker from an immediate request before adjusting startup work. Keep real menu commands and selection fresh.
 
 The verified versioned dev.7 copy, desktop shortcut and both previously enabled Explorer commands agree. Keep the dev.6 copy and shortcut backup for rollback. Use scripts/Update-DevShortcut.ps1 for future verified deployments. The separate MSI already reported dev.6 during this pass. Do not assume the local installed copy matches public v0.6.6. No changes to that installation, Win+E, dev or main. No checkpoint tag or release. Signing, physical 150% DPI and 32:9 checks remain deferred.
+
+## 0.6.7-dev.8 on feature/sector-067-stabilization
+
+Resume from the feature branch head. Clean application 342dcc3 supersedes the dev.7 post-navigation delay. Program starts ShellMenuWarmup once after runtime initialization. It queries the executable, bundled PNG and Assets in sequence on one dedicated STA. Preserve cancellation, local-path guards, the process-only opt-out and fresh menu construction for real selections. PerformanceBaseline and scripts/Measure-Performance.ps1 now support reproducible startup tests for five file types plus folders.
+
+[Results and validation](TESTING.md#067-dev8-first-right-click-after-startup) separate immediate preparation from visible clicks after startup. The clearest gain is the immediate request. Check everyday responsiveness before tagging. If the rounded-selection assertion returns, trace the row presenter and phase-one callback before changing application behavior. No confirmed persistent selection issue.
+
+The dev shortcut, default folder action and Open in Sector were verified with 0.6.7-dev.8-342dcc3. Keep dev.7 and the shortcut backup for rollback. Use scripts/Update-DevShortcut.ps1 for future verified builds and honor independent opt-outs. No release, tag, integration, stable or Win+E changes. Signing, physical 150% DPI and 32:9 remain deferred.

@@ -5,13 +5,21 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.8 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns first right-click after startup, file-type comparisons with Explorer and verified dev deployment. Signing, physical 150% DPI and 32:9 checks remain deferred. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
 
+## 0.6.7-dev.8 first right-click after startup
+
+Clean Windows x64 build 342dcc3 begins Shell preparation during startup using only the app executable and assets. In 36 paired launches, median immediate menu preparation fell from 353.5 ms to 114.5 ms. Median startup readiness rose from 611 to 624 ms on this PC. In a separate 54-popup desktop comparison after startup, the first TXT menu appeared in 156 ms versus 157 ms on dev.7 and 297 ms in File Explorer. The folder median improved from 218 to 172 ms. Most settled file times were comparable to dev.7. TXT, PNG and folder menus still exceeded 150 ms. [Measurements and checks](TESTING.md#067-dev8-first-right-click-after-startup)
+
+All 292 local checks, desktop rerun, packaged preview, x64 ZIP smoke and both GitHub Windows workflows passed. The first local desktop run stopped on rounded selection. It passed unchanged on repeat, in the package and on CI. Watch for recurrence.
+
+Sector System Dev and both previously enabled Explorer commands were verified on dev.8. The separate MSI and Win+E were untouched. Keep the dev.7 backup. Next, assess the first click in daily use and request checkpoint approval before tagging.
+
 ## 0.6.7-dev.7 visible first menu
 
 Clean x64 app e07f158 prepares a bundled file after the folder query. Across three fresh processes per target on this desktop, median click-to-visible time fell from 500 to 172 ms for TXT and from 437 to 297 ms for folders. File Explorer measured 719 and 297 ms respectively. Immediate clicks, changes of theme and different extensions can still be slower. The user confirmed the 7-Zip fix on dev.6.
 
 All 292 local checks, rendered desktop checks, packaged preview, ZIP and long-path smoke passed. Verified light preview, dark restoration, the Settings title and duplicate-tab checks. Both Windows workflows passed at 8c993e6, including real high-contrast fallback and restoration on the disposable runner. [Timings and validation](TESTING.md#067-dev7-visible-first-menu)
 
-Sector System Dev and both previously enabled Explorer commands now open 0.6.7-dev.7-e07f158. The separate MSI on this PC already reports dev.6. It and Win+E were left alone. The public release remains v0.6.6. Next, compare responsiveness in everyday use before checkpoint approval.
+The user confirmed dev.7 improved responsiveness and reported residual delay after launch and when changing file types. See dev.8 above.
 
 ## 0.6.7-dev.6 dual-pane focus verification
 
