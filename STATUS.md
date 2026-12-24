@@ -5,6 +5,12 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.9 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns pane-local view filters, Quick Access pinning and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
+## 0.6.7-dev.9 view filters and Quick access
+
+Clean x64 application c1e231a adds Include and Exclude for ten categories and custom extensions in folders and search. Filters are independent in each pane and can be remembered per folder. Drop folders on the Quick access heading to pin them. Pins can be reordered or removed without changing the folders.
+
+[Verification](TESTING.md#067-dev9-view-filters-and-quick-access) passed 313 core checks, rendered Windows and packaged checks, both GitHub workflows and local launch through the dev shortcut and both enabled Explorer commands. Retain dev.8 for rollback. Live drag from a separate File Explorer window remains to be checked. The installed copy, Win+E, dev and main were left alone.
+
 ## 0.6.7-dev.8 first right-click after startup
 
 Clean Windows x64 build 342dcc3 begins Shell preparation during startup using only the app executable and assets. In 36 paired launches, median immediate menu preparation fell from 353.5 ms to 114.5 ms. Median startup readiness rose from 611 to 624 ms on this PC. In a separate 54-popup desktop comparison after startup, the first TXT menu appeared in 156 ms versus 157 ms on dev.7 and 297 ms in File Explorer. The folder median improved from 218 to 172 ms. Most settled file times were comparable to dev.7. TXT, PNG and folder menus still exceeded 150 ms. [Measurements and checks](TESTING.md#067-dev8-first-right-click-after-startup)

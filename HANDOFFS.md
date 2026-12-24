@@ -676,3 +676,11 @@ Resume from the feature branch head. Clean application 342dcc3 supersedes the de
 [Results and validation](TESTING.md#067-dev8-first-right-click-after-startup) separate immediate preparation from visible clicks after startup. The clearest gain is the immediate request. The user confirmed improved responsiveness in daily use. If the rounded-selection assertion returns, trace the row presenter and phase-one callback before changing application behavior. No confirmed persistent selection issue.
 
 The dev shortcut, default folder action and Open in Sector were verified with 0.6.7-dev.8-342dcc3. Keep dev.7 and the shortcut backup for rollback. Use scripts/Update-DevShortcut.ps1 for future verified builds and honor independent opt-outs. No release, tag, integration, stable or Win+E changes. The user confirmed [150% DPI and 32:9 ultrawide passed](TESTING.md#329-ultrawide-at-150-scaling) on December 24, 2026. Signing remains deferred.
+
+## 0.6.7-dev.9 on feature/sector-067-stabilization
+
+Resume at the feature branch head. Application commit c1e231a adds ViewFilter, PaneViewModel and BrowserPane changes for live filtering in folders and search. A pane keeps its own working filter through F5. Only an explicit Remember choice saves a path via SettingsService. Exclusions win over includes. Clear filters also removes a remembered rule. Opening a search result's location can reveal that item without erasing a saved filter.
+
+SidebarPanel.QuickAccess and SidebarEditor handle folder-only pinning, deduplication, restoring hidden entries and ordering. Drop on the Quick access heading in either sidebar. Folder rows remain file transfer targets. Use Pin to Quick access in Sector in the native menu to distinguish it from the Shell's own pin command.
+
+[Verification and open check](TESTING.md#067-dev9-view-filters-and-quick-access) cover 313 checks, Windows UI and ZIP, both CI workflows and desktop deployment. Sector System Dev and both enabled Explorer commands point to 0.6.7-dev.9-c1e231a. Retain the dev.8 directory and backup shortcut. The separate installed copy still reports dev.6. Leave Win+E unchanged. Next check a physical drag from File Explorer onto the heading. Signing remains deferred. No tag, integration merge or release was requested.

@@ -173,6 +173,8 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.7-dev.8 prepares common commands while opening the first window. Immediate menu preparation improved in all six cases. The 150 ms visible goal remains open for TXT, PNG and folders. The user confirmed faster right-clicks in daily use. [Desktop comparison](TESTING.md#067-dev8-first-right-click-after-startup)
 
+0.6.7-dev.9 adds per-pane view filters with optional folder persistence and drop-to-pin on the Quick access heading. Sector drag, reordering, restart, unpin and cross-pane checks passed. Check a physical drop from File Explorer next. [Verification](TESTING.md#067-dev9-view-filters-and-quick-access)
+
 ## Windows release signing
 
 - **Deferred.** Evaluate Azure Artifact Signing when signing resumes for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.
