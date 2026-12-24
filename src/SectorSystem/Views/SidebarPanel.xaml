@@ -7,10 +7,10 @@
       <Button Click="Group_Click" Padding="4,2" Margin="2,2,2,0" HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
               AutomationProperties.Name="{Binding ActionLabel}" ToolTipService.ToolTip="{Binding ActionLabel}">
-        <Grid ColumnSpacing="6" BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,1,0,0" Padding="0,3,0,0">
+        <Grid ColumnSpacing="6" MinHeight="{Binding HeadingHeight}" BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,1,0,0" Padding="0,3,0,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <FontIcon Glyph="{Binding Chevron}" FontSize="10" />
-          <TextBlock Grid.Column="1" Text="{Binding Name}" Visibility="{Binding LabelVisibility}" FontSize="12"
+          <TextBlock Grid.Column="1" Text="{Binding HeadingText}" Visibility="{Binding LabelVisibility}" FontSize="12"
                      Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis" />
         </Grid>
       </Button>

@@ -488,7 +488,18 @@ public sealed partial class SidebarPanel : UserControl
         public Row[]? Children { get; set; }
         public Visibility LabelVisibility => labelVisibility;
         public Visibility TreeVisibility => treeVisibility;
-        public string Chevron => expanded ? "\uE70D" : "\uE76C";
+        private bool pinHint;
+        public double HeadingHeight => Group == SidebarGroup.QuickAccess ? 32 : 0;
+        public string HeadingText => pinHint ? "Drop to pin" : Name;
+        public string Chevron => pinHint ? "\uE718" : expanded ? "\uE70D" : "\uE76C";
+
+        public void SetPinHint(bool show)
+        {
+            if (pinHint == show) return;
+            pinHint = show;
+            Notify(nameof(HeadingText));
+            Notify(nameof(Chevron));
+        }
         public string ActionLabel => (expanded ? "Collapse " : "Expand ") + Name;
 
         public void SetPresentation(bool labels, bool tree, bool open)

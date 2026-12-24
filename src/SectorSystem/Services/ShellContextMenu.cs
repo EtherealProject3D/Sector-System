@@ -19,7 +19,8 @@ public static class ShellContextMenu
     private const uint FirstPaneCommand = 0x8000;
 
     internal static ShellMenuResult Show(nint owner, IReadOnlyList<string> paths, int clientX, int clientY,
-        bool interceptRename, bool background, PaneMenuItem[] paneItems, Action<int>? measureReady = null)
+        bool interceptRename, bool background, PaneMenuItem[] paneItems, Action<int>? measureReady = null,
+        Action<long, long>? reportTiming = null)
     {
         List<Action> actions = [];
         Action? selected = null;
@@ -63,7 +64,7 @@ public static class ShellContextMenu
             var invoke = new InvokeInfo { Size = Marshal.SizeOf<InvokeInfo>(), Owner = owner, Verb = (nint)(command - 1), Show = 1 };
             Marshal.ThrowExceptionForHR(context.InvokeCommand(ref invoke));
             return ShellMenuResult.Invoked;
-        }, background, interceptRename);
+        }, background, interceptRename, reportTiming);
         // Release the Shell extension and its menu before opening another dialog.
         selected?.Invoke();
         return result;
@@ -160,11 +161,12 @@ public static class ShellContextMenu
         finally { Marshal.Release(data); }
     }
 
-    private static T WithMenu<T>(nint owner, IReadOnlyList<string> paths, Func<IContextMenu, nint, Action?, T> action, bool background = false, bool canRename = false)
+    private static T WithMenu<T>(nint owner, IReadOnlyList<string> paths, Func<IContextMenu, nint, Action?, T> action, bool background = false, bool canRename = false,
+        Action<long, long>? reportTiming = null)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         if (paths.Count == 0) throw new ArgumentException("Select at least one item.", nameof(paths));
-        var timing = DiagnosticLog.Capturing && owner != 0 ? System.Diagnostics.Stopwatch.StartNew() : null;
+        var timing = reportTiming is not null ? System.Diagnostics.Stopwatch.StartNew() : null;
         var identifiers = new nint[paths.Count];
         nint parent = 0;
         nint menu = 0, pointer = 0;
@@ -217,7 +219,7 @@ public static class ShellContextMenu
             long binding = timing?.ElapsedMilliseconds ?? 0;
             Marshal.ThrowExceptionForHR(context.QueryContextMenu(menu, 0, 1, FirstPaneCommand - 1, flags));
             if (timing is not null)
-                DiagnosticLog.Capture("menu-ready", $"items={paths.Count}; bindMs={binding}; queryMs={timing.ElapsedMilliseconds - binding}");
+                reportTiming?.Invoke(binding, timing.ElapsedMilliseconds - binding);
             return action(context, menu, mergedProperties);
         }
         finally

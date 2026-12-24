@@ -12,6 +12,13 @@ public sealed partial class SidebarPanel
 {
     private ListViewItem? highlightedPin;
 
+    internal void SetPinHint(bool show)
+    {
+        // A fixed-height label changes in place. Only the actual target gets a tint.
+        headings.Single(row => row.Group == SidebarGroup.QuickAccess).SetPinHint(show);
+        if (!show) Highlight(null);
+    }
+
     internal void EnablePinning(Func<DragDropSupport.LocalDrag, bool> quickDrop, Action<string[]> pin, Action<Guid, Guid, bool> reorder,
         DragEventHandler transferOver, DragEventHandler transferDrop)
     {

@@ -990,6 +990,11 @@ public sealed partial class MainWindow : Window
             };
             browser.PinFolders += PinFolders;
             browser.TryQuickDrop = TryQuickDrop;
+            browser.FolderDragHint += show =>
+            {
+                LeftSidebar.SetPinHint(show);
+                rightSidebars.GetValueOrDefault(model.Right)?.SetPinHint(show);
+            };
             browser.SummaryChanged += UpdateSelectionStatus;
             browser.SelectionSummaryChanged += UpdateSelectionText;
             browser.OperationMessage += SetStatus;

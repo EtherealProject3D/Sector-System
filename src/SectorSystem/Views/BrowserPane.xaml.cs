@@ -238,6 +238,7 @@ public sealed partial class BrowserPane : UserControl
     public event Action? FilesTransferred;
     private void Items_DragCompleted(object sender, DragItemsCompletedEventArgs args)
     {
+        FolderDragHint?.Invoke(false);
         if (DragDropSupport.Complete(args.DropResult, DispatcherQueue)) return;
         if (args.DropResult is Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move or Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy)
         {
@@ -246,10 +247,13 @@ public sealed partial class BrowserPane : UserControl
         }
     }
     internal Func<DragDropSupport.LocalDrag, bool>? TryQuickDrop { get; set; }
+    internal event Action<bool>? FolderDragHint;
     private void Items_DragStarting(object sender, DragItemsStartingEventArgs args)
     {
         if (marquee is not null) { args.Cancel = true; return; }
         DragDropSupport.Starting(args, TryQuickDrop);
+        if (!args.Cancel && args.Items.All(item => item is FileEntry { IsDirectory: true, IsDrive: false }))
+            FolderDragHint?.Invoke(true);
     }
     private void Items_DragOver(object sender,DragEventArgs args)=>DragDropSupport.Over(args,DragDropSupport.Folder(args.OriginalSource)??(ViewModel.IsThisPc?null:ViewModel.Location));
     private async void Items_Drop(object sender,DragEventArgs args)
@@ -384,7 +388,9 @@ public sealed partial class BrowserPane : UserControl
             bool rename = entry is not null && (CanChooseFolderView || (search && selection.Length == 1));
             if (timing is not null)
                 DiagnosticLog.Capture("menu-request", $"selectionMs={selectionMs}; dispatchMs={timing.ElapsedMilliseconds - selectionMs}");
-            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra, measureReady);
+            var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra, measureReady,
+                timing is null ? null : (binding, query) => DiagnosticLog.Capture("menu-ready",
+                    $"items={paths.Length}; bindMs={binding}; queryMs={query}"));
             if (result == ShellMenuResult.Rename)
             {
                 if (search) await RenameEntryAsync(selection[0]);
