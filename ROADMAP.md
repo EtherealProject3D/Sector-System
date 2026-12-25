@@ -179,6 +179,8 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.7-dev.11 adds a dedicated Quick access target and tracking for folder presses that never start a normal drag. Verify sustained pointer feedback, a physical drag from Explorer and startup after reboot. Investigate the [Shell query delay after pauses](TESTING.md#067-dev11-quick-access-and-intermittent-delays).
 
+0.6.7-dev.12 supports dropping Sector folders between Quick access pins, with a line showing the insertion position. [Verification and remaining physical checks](TESTING.md#067-dev12-quick-access-insertion) cover the distinction between pinning near a boundary and transferring to a folder center.
+
 ## Windows release signing
 
 - **Deferred.** Evaluate Azure Artifact Signing when signing resumes for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

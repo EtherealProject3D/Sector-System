@@ -5,6 +5,12 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.12 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns Quick access insertion between pins, transfer regression checks and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
+## 0.6.7-dev.12 Quick access insertion
+
+Clean Windows x64 9dde25a runs from Sector System Dev and both previously enabled Explorer commands. Drag folders from Sector to an accent line between pins. Use the heading to append or a folder center for transfers. Retain dev.11 for rollback. No promotion, release or tag.
+
+The packaged build passed insertion in Compact Details and restored the original settings hash after unpinning. [Tests and limitations](TESTING.md#067-dev12-quick-access-insertion) cover the 317 checks, Windows suite and the remaining physical transfer check. Keep the earlier startup and native menu investigations open.
+
 ## 0.6.7-dev.11 Quick access and intermittent delays
 
 Clean Windows x64 build a183b14 is on Sector System Dev and both enabled Explorer commands. The packaged Compact view passed pin and unpin with the original settings hash restored. All 313 core checks, rendered checks, ZIP and both Windows workflows passed. Retain dev.10 for rollback. [Tests and timings](TESTING.md#067-dev11-quick-access-and-intermittent-delays)

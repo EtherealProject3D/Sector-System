@@ -698,3 +698,9 @@ Keep the dev.9 copy and shortcut backup. Ask for everyday feedback on selection 
 Continue at the feature head with app commit a183b14. [Verification](TESTING.md#067-dev11-quick-access-and-intermittent-delays) covers Compact pinning, the mouse fallback, packaging and both Explorer commands. The local shortcut points to 0.6.7-dev.11-a183b14. Keep the dev.10 folder and shortcut backup. The separate installed copy still reports dev.6. Win+E is unchanged. No release or promotion.
 
 Next confirm physical drag feedback and test the first launch after a reboot when convenient. Investigate intermittent delays with the [opt-in timing procedure](PERFORMANCE.md) if they recur. The executable and settings used in the field matter. Rapid automated clicks underestimate the native menu cost after pauses. Signing remains deferred.
+
+## 0.6.7-dev.12 on feature/sector-067-stabilization
+
+Continue from the feature head with application commit 9dde25a. The original report concerned dropping between existing pins. SidebarPanel now resolves pin edges and transfer centers from the current row. MainWindow routes a confirmed pin to SidebarEditor by anchor ID. The line never receives input. [Verification](TESTING.md#067-dev12-quick-access-insertion) covers positioning and the remaining manual checks.
+
+Sector System Dev and both enabled Explorer commands use 0.6.7-dev.12-9dde25a. Preserve the dev.11 backup, the separate installed app, Win+E and stable v0.6.6. Confirm sustained physical line tracking, Escape and a center transfer with disposable folders. Signing remains deferred.
