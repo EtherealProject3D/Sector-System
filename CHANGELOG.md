@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.7 — Windows x64 release candidate
+
+- Filter a folder or search by type or extension. Include only selected types, exclude unwanted ones and optionally remember a folder's rules.
+- Drag folders to Quick access. Drop between pins to choose the position, or on the heading to append.
+- Select and drag multiple search results, open their Windows context menu and retain the other pane when opening a result's location.
+- Use the full Windows menu on folder backgrounds. Fix the 7-Zip Add to archive crash and improve selection and menu responsiveness.
+- Optionally open ordinary folders in Sector from Settings > File operations. Restore File Explorer there at any time. Existing Windows defaults stay in place unless you opt in.
+
 ## 0.6.7-dev.14 — Release stabilization
 
 - Retain the accepted dev.13 interaction behavior. Extend regression checks to every file category, exclusion ordering, custom filters, refresh, selection and filter indicators in folders and search.

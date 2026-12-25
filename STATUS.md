@@ -2,7 +2,7 @@
 
 Updated: 2026-12-24 (America/Los_Angeles).
 Owner: Sector desktop development.
-Development: 0.6.7-dev.14 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Candidate: 0.6.7 on feature/v0.6.7-release-candidate. Development: 0.6.7-dev.14 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns final performance, filter and regression checks, dev deployment and v0.6.7 candidate packaging. The user accepted dev.13 responsiveness, Quick access insertion and [150% DPI on 32:9](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
 ## 0.6.7-dev.13 responsiveness recovery
