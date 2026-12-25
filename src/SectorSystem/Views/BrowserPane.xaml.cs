@@ -275,6 +275,26 @@ public sealed partial class BrowserPane : UserControl
     private async void Entry_Click(object sender,ItemClickEventArgs e){if(e.ClickedItem is FileEntry entry)await Open(entry);}
     private async Task Open(FileEntry entry){try{if(entry.IsDirectory)await ViewModel.NavigateAsync(entry.FullPath);else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(entry.FullPath){UseShellExecute=true});}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception){await Error(ex.Message);}}
     private static FileEntry? Entry(object? source){for(var item=source as DependencyObject;item is not null;item=VisualTreeHelper.GetParent(item))if(item is FrameworkElement {DataContext:FileEntry entry})return entry;return null;}
+    internal static Func<DragDropSupport.LocalDrag?>? PressedFolder(object source)
+    {
+        if (Entry(source) is not { IsDirectory: true, IsDrive: false } folder) return null;
+        for (var node = source as DependencyObject; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is not ListViewBase list) continue;
+            return () =>
+            {
+                if (!list.IsLoaded || list.ContainerFromItem(folder) is null) return null;
+                FileEntry[] entries = list.SelectedItems.Contains(folder)
+                    ? list.SelectedItems.OfType<FileEntry>().ToArray() : [folder];
+                if (entries.Length == 0 || entries.Any(item => !item.IsDirectory || item.IsDrive ||
+                    System.IO.Path.GetDirectoryName(System.IO.Path.TrimEndingDirectorySeparator(item.FullPath)) is null))
+                    return null;
+                return new(entries.Select(item => item.FullPath).ToArray(), true);
+            };
+        }
+        return null;
+    }
+
     internal event Action<string>? OpenFolderInBackground;
     private void Items_PointerPressed(object sender, PointerRoutedEventArgs args)
     {
@@ -363,7 +383,7 @@ public sealed partial class BrowserPane : UserControl
     }
 
     private async Task ShowShellMenuAsync(ListViewBase list, FileEntry? entry, Windows.Foundation.Point? position,
-        bool search, Action<int>? measureReady = null)
+        bool search, Action<int>? measureReady = null, Action<long, long>? measureShell = null)
     {
         var location = ViewModel.Location;
         var timing = DiagnosticLog.Capturing ? System.Diagnostics.Stopwatch.StartNew() : null;
@@ -389,7 +409,7 @@ public sealed partial class BrowserPane : UserControl
             if (timing is not null)
                 DiagnosticLog.Capture("menu-request", $"selectionMs={selectionMs}; dispatchMs={timing.ElapsedMilliseconds - selectionMs}");
             var result = ShellContextMenu.Show(owner, paths, anchor.X, anchor.Y, rename, entry is null, extra, measureReady,
-                timing is null ? null : (binding, query) => DiagnosticLog.Capture("menu-ready",
+                timing is null ? measureShell : (binding, query) => DiagnosticLog.Capture("menu-ready",
                     $"items={paths.Length}; bindMs={binding}; queryMs={query}"));
             if (result == ShellMenuResult.Rename)
             {

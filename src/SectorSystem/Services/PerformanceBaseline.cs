@@ -57,8 +57,8 @@ internal sealed class PerformanceBaseline(string root)
             {
                 await pane.ViewModel.NavigateAsync(interactionRoot);
                 if (pane.ViewModel.Location != interactionRoot) throw new IOException("Interaction listing failed.");
-                var samples = await pane.MeasureInteractionsAsync();
-                WriteReport(new { Build = BuildInformation.Current.Identity, Count = pane.ViewModel.Entries.Count, Samples = samples });
+                var samples = await pane.MeasureInteractionsAsync(File.Exists(Path.Combine(root, "extended")));
+                WriteReport(new { Build = BuildInformation.Current.Identity, StartupReadyMs = startupReadyMs, Count = pane.ViewModel.Entries.Count, Samples = samples });
                 return;
             }
             string menuRoot = Path.Combine(root, "Menu");

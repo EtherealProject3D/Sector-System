@@ -10,7 +10,7 @@
         <Grid ColumnSpacing="6" MinHeight="{Binding HeadingHeight}" BorderBrush="{ThemeResource SectorBorderBrush}" BorderThickness="0,1,0,0" Padding="0,3,0,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <FontIcon Glyph="{Binding Chevron}" FontSize="10" />
-          <TextBlock Grid.Column="1" Text="{Binding HeadingText}" VerticalAlignment="Center" Visibility="{Binding LabelVisibility}" FontSize="12"
+          <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" Visibility="{Binding LabelVisibility}" FontSize="12"
                      Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis" />
         </Grid>
       </Button>
@@ -58,6 +58,17 @@
     <ListView x:Name="Items" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="Single" AllowDrop="True"
               HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollMode="Disabled"
               ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+    <Border x:Name="PinSurface" Grid.Row="1" Visibility="Collapsed" AllowDrop="True"
+            VerticalAlignment="Top" CornerRadius="6" BorderThickness="2" BorderBrush="{ThemeResource SectorAccentBrush}"
+            Background="{ThemeResource SectorSidebarBrush}" AutomationProperties.Name="Drop to pin to Quick access">
+      <Grid IsHitTestVisible="False">
+        <Border x:Name="PinTint" Background="{ThemeResource SectorAccentBrush}" Opacity="0.12" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+          <FontIcon Glyph="&#xE718;" FontSize="18" />
+          <TextBlock x:Name="PinLabel" Text="Drop to pin" FontWeight="SemiBold" Foreground="{ThemeResource SectorTextBrush}" />
+        </StackPanel>
+      </Grid>
+    </Border>
     <Thumb x:Name="Grip" Grid.Column="1" Grid.RowSpan="2"
                               Template="{StaticResource SidebarGripTemplate}" IsTabStop="True"
                               AutomationProperties.Name="Resize sidebar" ToolTipService.ToolTip="Drag or use arrow keys to resize. Home restores the default." />

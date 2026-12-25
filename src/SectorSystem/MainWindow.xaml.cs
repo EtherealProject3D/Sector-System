@@ -235,8 +235,7 @@ public sealed partial class MainWindow : Window
             paneViews.Clear();
         };
         LeftSidebar.LabelModeChanged += () => BrandLabel.Visibility = LeftSidebar.ShowsLabels ? Visibility.Visible : Visibility.Collapsed;
-        Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
-            pressedMouse = e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse ? e.Pointer : null), true);
+        TrackFolderPresses();
         ConfigureSidebar(LeftSidebar, settings.LeftSidebar, BrowserWorkspace, LeftSidebarColumn);
         LeftSidebar.ShowWindowCommands(DualPane_Click, Settings_Click);
         LeftSidebar.GotFocus += (_, args) => ActivateLeftSidebar(args.OriginalSource);
@@ -989,7 +988,11 @@ public sealed partial class MainWindow : Window
                 catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { SetStatus("Could not save view filters. " + ex.Message); }
             };
             browser.PinFolders += PinFolders;
-            browser.TryQuickDrop = TryQuickDrop;
+            browser.TryQuickDrop = drag =>
+            {
+                StopWatchingFolder();
+                return TryQuickDrop(drag);
+            };
             browser.FolderDragHint += show =>
             {
                 LeftSidebar.SetPinHint(show);

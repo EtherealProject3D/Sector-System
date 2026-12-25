@@ -7,11 +7,13 @@ param(
     [string]$OutputPath,
     [switch]$StartupOnly,
     [switch]$Interactions,
+    [switch]$Extended,
     [ValidateSet('File', 'Folder')][string]$FirstMenu,
     [switch]$ImmediateMenu,
     [ValidateSet('txt', 'pdf', 'zip', 'png', 'exe')][string]$MenuFileType = 'txt'
 )
 $ErrorActionPreference = 'Stop'
+if ($Extended -and !$Interactions) { throw '-Extended requires -Interactions. Use -Trials 1 for one five-minute run.' }
 if ($Interactions -and ($StartupOnly -or $FirstMenu)) { throw 'Choose just one benchmark.' }
 if (($FirstMenu -and $StartupOnly) -or ($ImmediateMenu -and !$FirstMenu)) { throw 'Invalid benchmark mode.' }
 if ($PSBoundParameters.ContainsKey('MenuFileType') -and $FirstMenu -ne 'File') { throw 'Choose -FirstMenu File to select a file type.' }
@@ -28,6 +30,7 @@ $fixture = [IO.Directory]::CreateTempSubdirectory('SectorSystem-Perf-')
 $previous = $env:SECTOR_PERF_ROOT
 try {
     if ($Interactions) {
+        if ($Extended) { [IO.File]::WriteAllText((Join-Path $fixture.FullName 'extended'), '') }
         $directory = $fixture.CreateSubdirectory('Interactions')
         for ($i = 0; $i -lt 1000; $i++) {
             $null = $directory.CreateSubdirectory(('Folder-{0:D4}' -f $i))
@@ -87,7 +90,7 @@ try {
             [IO.File]::Delete((Join-Path $fixture.FullName 'settings.json'))
             $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -WindowStyle Normal -PassThru
             try {
-                if (!$process.WaitForExit(120000)) {
+                if (!$process.WaitForExit((120000 + 320000 * [int]$Extended.IsPresent))) {
                     $null = $process.CloseMainWindow()
                     if (!$process.WaitForExit(4000)) { Stop-Process -Id $process.Id }
                     throw "Benchmark trial $trial timed out."
@@ -101,7 +104,7 @@ try {
                     throw "Benchmark trial $trial exited abnormally or used a different build."
                 }
                 if ($Interactions) {
-                    if ($sample.Count -ne 1000 -or @($sample.Samples).Count -ne 12) {
+                    if ($sample.Count -ne 1000 -or @($sample.Samples).Count -ne (12 + 50 * [int]$Extended.IsPresent)) {
                         throw "Incomplete interaction trial $trial."
                     }
                 } elseif ($FirstMenu) {
@@ -124,7 +127,7 @@ try {
     $result = [ordered]@{ SchemaVersion = 1; Build = $exe.VersionInfo.ProductVersion; Trials = $samples }
     if ($Interactions) {
         $summary = [ordered]@{}
-        foreach ($metric in 'SelectionMs', 'NextFrameMs', 'ChangedMenuMs') {
+        foreach ($metric in 'SelectionMs', 'NextFrameMs', 'ChangedMenuMs', 'BindMs', 'QueryMs') {
             $values = @($samples.Samples.$metric | Sort-Object)
             $mid = [int]($values.Count / 2)
             $summary[$metric] = [ordered]@{

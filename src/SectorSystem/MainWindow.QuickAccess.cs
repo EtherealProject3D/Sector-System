@@ -12,6 +12,63 @@ public sealed partial class MainWindow
 {
     private Pointer? pressedMouse;
 
+    private Func<DragDropSupport.LocalDrag?>? folderSource;
+    private DragDropSupport.LocalDrag? pendingFolder;
+    private Windows.Foundation.Point pressPosition;
+
+    // Observe handled mouse gestures too. Some ListView presses never reach
+    // DragItemsStarting. Keep ordinary selection and transfer behavior until
+    // the mouse actually reaches a pin target.
+    private void TrackFolderPresses()
+    {
+        Root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
+        {
+            StopWatchingFolder();
+            pressedMouse = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse ? e.Pointer : null;
+            if (pressedMouse is null) return;
+            var point = e.GetCurrentPoint(Root);
+            if (point.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed) return;
+            pressPosition = point.Position;
+            folderSource = BrowserPane.PressedFolder(e.OriginalSource);
+        }), true);
+        Root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) =>
+        {
+            if (folderSource is null || e.Pointer.PointerId != pressedMouse?.PointerId) return;
+            var point = e.GetCurrentPoint(Root);
+            if (!point.Properties.IsLeftButtonPressed) { StopWatchingFolder(); return; }
+            if (pendingFolder is null)
+            {
+                if (Math.Abs(point.Position.X - pressPosition.X) < 4 && Math.Abs(point.Position.Y - pressPosition.Y) < 4) return;
+                pendingFolder = folderSource();
+                if (pendingFolder is null) { StopWatchingFolder(); return; }
+                ShowPinTargets(true);
+            }
+            if (TryQuickDrop(pendingFolder)) e.Handled = true;
+        }), true);
+        var end = new PointerEventHandler((_, e) =>
+        {
+            if (e.Pointer.PointerId == pressedMouse?.PointerId) StopWatchingFolder();
+        });
+        Root.AddHandler(UIElement.PointerReleasedEvent, end, true);
+        Root.AddHandler(UIElement.PointerCanceledEvent, end, true);
+        Root.AddHandler(UIElement.PointerCaptureLostEvent, end, true);
+        Root.PreviewKeyDown += (_, e) => { if (e.Key == VirtualKey.Escape) StopWatchingFolder(); };
+    }
+
+    private void StopWatchingFolder()
+    {
+        folderSource = null;
+        if (pendingFolder is null) return;
+        pendingFolder = null;
+        ShowPinTargets(false);
+    }
+
+    private void ShowPinTargets(bool show)
+    {
+        LeftSidebar.SetPinHint(show);
+        if (SelectedTab is { } tab) rightSidebars.GetValueOrDefault(tab.Right)?.SetPinHint(show);
+    }
+
     // A fast drag may cross the entire pane before DragItemsStarting, with
     // no subsequent motion for WinUI to route a DragOver. Take that gesture
     // only when the pointer is already on a valid local pin target.
@@ -31,6 +88,8 @@ public sealed partial class MainWindow
             sidebar = right;
         }
         if (!Root.CapturePointer(mouse)) return false;
+        StopWatchingFolder();
+        if (drag.FoldersOnly) sidebar.SetPinHint(true);
         sidebar.Highlight(hit);
         Root.PointerMoved += Move;
         Root.PointerReleased += Release;
@@ -46,7 +105,7 @@ public sealed partial class MainWindow
             Root.PointerCaptureLost -= Cancel;
             Root.PointerCanceled -= Cancel;
             Root.PreviewKeyDown -= KeyDown;
-            sidebar.Highlight(null);
+            sidebar.SetPinHint(false);
             Root.ReleasePointerCapture(mouse);
         }
         void Move(object sender, PointerRoutedEventArgs args)
@@ -70,11 +129,12 @@ public sealed partial class MainWindow
         {
             if (args.Pointer.PointerId != mouse.PointerId) return;
             var released = args.GetCurrentPoint(Root);
+            // Hit-test while the cue is still visible, including a scrolled header.
+            bool inside = sidebar.TryQuickTarget(drag, Root, released.Position, out var final, out bool after, out _);
             End();
             args.Handled = true;
             if (GetForegroundWindow() != owner || released.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonReleased ||
-                !sidebar.TryQuickTarget(drag, Root, released.Position, out var final, out bool after, out _) ||
-                final != target) return;
+                !inside || final != target) return;
             Root.DispatcherQueue.TryEnqueue(() =>
             {
                 try

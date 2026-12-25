@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7-dev.11 — Quick access drop target and startup responsiveness
+
+- Show a dedicated pin target over Quick access during folder drags. Track mouse movement even when the list never starts a Windows drag. Keep folder transfers and pin reordering separate.
+- Consolidate icon requests as rows are loaded and recycled. Evict one cached icon at a time instead of clearing the entire cache.
+- Add an optional five-minute interaction test with separate Shell binding and menu query timings.
+
 ## 0.6.7-dev.10 — Selection speed and Quick access dragging
 
 - Update the selection without checking the clipboard, history and view layout on every click. Keep multi-selection intact when opening the native menu.

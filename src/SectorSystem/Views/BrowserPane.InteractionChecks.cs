@@ -8,7 +8,7 @@ public sealed partial class BrowserPane
 {
     // Exercise changed selections near the end of a listing. The first-menu
     // fixture intentionally measures a different case: one already selected row.
-    internal async Task<object> MeasureInteractionsAsync()
+    internal async Task<object> MeasureInteractionsAsync(bool extended)
     {
         ViewModel.View = ItemView.Details;
         var list = ActiveList;
@@ -26,8 +26,16 @@ public sealed partial class BrowserPane
             throw new InvalidOperationException("The last two rows were not realized.");
 
         var samples = new List<object>();
-        for (int i = 0; i < 12; i++)
+        using var process = Process.GetCurrentProcess();
+        var elapsed = Stopwatch.StartNew();
+        int count = extended ? 62 : 12;
+        for (int i = 0; i < count; i++)
         {
+            if (i > 0) await Task.Delay(extended ? 5000 : 60);
+            process.Refresh();
+            double seconds = elapsed.Elapsed.TotalSeconds;
+            double cpuMs = process.TotalProcessorTime.TotalMilliseconds;
+            long bindMs = 0, queryMs = 0;
             var timer = Stopwatch.StartNew();
             list.SelectedIndex = last - 1;
             double selection = timer.Elapsed.TotalMilliseconds;
@@ -41,11 +49,15 @@ public sealed partial class BrowserPane
             if (!IsContextTarget(list, entry)) throw new InvalidOperationException("Folder target disappeared.");
             int commands = 0;
             await ShowShellMenuAsync(list, entry, new Windows.Foundation.Point(10, 10), false,
-                count => { timer.Stop(); commands = count; });
+                total => { timer.Stop(); commands = total; },
+                (bind, query) => { bindMs = bind; queryMs = query; });
             if (commands <= 0 || list.SelectedIndex != last || list.SelectedItems.Count != 1)
                 throw new InvalidOperationException("The folder menu did not target the replacement selection.");
-            samples.Add(new { SelectionMs = selection, NextFrameMs = frame, ChangedMenuMs = timer.Elapsed.TotalMilliseconds });
-            await Task.Delay(60);
+            samples.Add(new
+            {
+                Seconds = seconds, CpuMs = cpuMs, BindMs = bindMs, QueryMs = queryMs,
+                SelectionMs = selection, NextFrameMs = frame, ChangedMenuMs = timer.Elapsed.TotalMilliseconds
+            });
         }
         return samples;
     }

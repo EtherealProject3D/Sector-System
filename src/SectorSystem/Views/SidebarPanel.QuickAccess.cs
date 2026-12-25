@@ -12,16 +12,59 @@ public sealed partial class SidebarPanel
 {
     private ListViewItem? highlightedPin;
 
+    // The heading is a Button inside a virtualized ListView. During a local
+    // folder drag give the entire row a single drop surface above both controls.
+    // If it has scrolled out of view keep the cue at the nearest viewport edge.
     internal void SetPinHint(bool show)
     {
-        // A fixed-height label changes in place. Only the actual target gets a tint.
-        headings.Single(row => row.Group == SidebarGroup.QuickAccess).SetPinHint(show);
-        if (!show) Highlight(null);
+        if (!show)
+        {
+            PinSurface.Visibility = Visibility.Collapsed;
+            PinTint.Opacity = 0.12;
+            Highlight(null);
+            return;
+        }
+        if (!IsLoaded || Items.ActualHeight < 1) return;
+        var heading = headings.Single(row => row.Group == SidebarGroup.QuickAccess);
+        var tile = Items.ContainerFromItem(heading) as ListViewItem;
+        double height = Math.Min(Items.ActualHeight, Math.Max(48, tile?.ActualHeight ?? 0));
+        double top = tile?.TransformToVisual(Items).TransformPoint(default).Y ?? 0;
+        PinSurface.Height = height;
+        PinSurface.Margin = new Thickness(0, Math.Clamp(top, 0, Items.ActualHeight - height), 0, 0);
+        PinLabel.Visibility = Items.ActualWidth >= 116 ? Visibility.Visible : Visibility.Collapsed;
+        PinSurface.Visibility = Visibility.Visible;
     }
+
+    private bool OverPinSurface(Windows.Foundation.Point point) =>
+        PinSurface.Visibility == Visibility.Visible && point.X >= 0 && point.X < Items.ActualWidth &&
+        point.Y >= PinSurface.Margin.Top && point.Y < PinSurface.Margin.Top + PinSurface.Height;
 
     internal void EnablePinning(Func<DragDropSupport.LocalDrag, bool> quickDrop, Action<string[]> pin, Action<Guid, Guid, bool> reorder,
         DragEventHandler transferOver, DragEventHandler transferDrop)
     {
+        PinSurface.DragEnter += PinOver;
+        PinSurface.DragOver += PinOver;
+        PinSurface.DragLeave += (_, _) => PinTint.Opacity = 0.12;
+        PinSurface.Drop += (_, args) =>
+        {
+            args.Handled = true;
+            args.AcceptedOperation = DataPackageOperation.None;
+            if (DragDropSupport.Local(args.DataView) is not { FoldersOnly: true } drag) return;
+            var action = PinOperation(args, drag);
+            if (action == DataPackageOperation.None) return;
+            drag.Commit = () => Apply(() => pin(drag.Paths));
+            args.AcceptedOperation = action;
+        };
+        void PinOver(object sender, DragEventArgs args)
+        {
+            args.Handled = true;
+            var drag = DragDropSupport.Local(args.DataView);
+            args.AcceptedOperation = drag is { FoldersOnly: true } ? PinOperation(args, drag) : DataPackageOperation.None;
+            if (args.AcceptedOperation == DataPackageOperation.None) return;
+            PinTint.Opacity = 0.32;
+            Caption(args, "Pin to Quick access");
+        }
+
         Items.CanDragItems = true;
         Items.DragItemsStarting += (_, args) =>
         {
@@ -141,7 +184,7 @@ public sealed partial class SidebarPanel
     private static DataPackageOperation PinOperation(DragEventArgs args, DragDropSupport.LocalDrag? local)
     {
         if (local is { FoldersOnly: false }) return DataPackageOperation.None;
-        if (!args.DataView.Contains(StandardDataFormats.StorageItems)) return DataPackageOperation.None;
+        if (local is null && !args.DataView.Contains(StandardDataFormats.StorageItems)) return DataPackageOperation.None;
         // Explorer can offer Link. A copy-only source may also supply a reference.
         // Never report Move to a filesystem source.
         if (args.AllowedOperations.HasFlag(DataPackageOperation.Link)) return DataPackageOperation.Link;
@@ -182,6 +225,7 @@ public sealed partial class SidebarPanel
         if (!IsLoaded || Items.ItemsPanelRoot is not Panel panel) return false;
         var local = root.TransformToVisual(Items).TransformPoint(point);
         if (local.X < 0 || local.X >= Items.ActualWidth || local.Y < 0 || local.Y >= Items.ActualHeight) return false;
+        if (drag.FoldersOnly && OverPinSurface(local)) return true;
         foreach (var tile in panel.Children.OfType<ListViewItem>())
         {
             if (tile.Content is not Row { Group: SidebarGroup.QuickAccess } row) continue;
