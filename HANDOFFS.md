@@ -710,3 +710,11 @@ Sector System Dev and both enabled Explorer commands use 0.6.7-dev.12-9dde25a. P
 Continue at the feature head with clean application commit 6be1baa. The user accepted Quick access insertion and reported serious interaction delays. [Desktop timings](TESTING.md#067-dev13-responsiveness-recovery) and the [profile](PERFORMANCE.md) document the UI Automation load. The test client contributed to the measured stalls. The original user's precise trigger remains unknown. Keep folder and search row metadata accessible. Preserve the actual native menu. Its first query is the main remaining delay in this scenario.
 
 The shortcut and both opted-in Explorer actions use 0.6.7-dev.13-6be1baa. Retain the dev.12 directory and backup link. Leave the separate installed dev.6, Win+E and stable main v0.6.6 alone. No release or tag. Signing stays deferred. Next verify ordinary physical use, first right-click after startup and after pauses, and screen reader output.
+
+## 0.6.7-dev.14 and unsigned 0.6.7 candidate
+
+Development is on feature/sector-067-stabilization at app commit c5af8bd. The desktop shortcut and both previously enabled Explorer commands point to 0.6.7-dev.14-c5af8bd. Keep dev.13 and its backup link. The separate installed dev.6 and Win+E remain unchanged.
+
+The intended release build is a3569db on feature/v0.6.7-release-candidate. [Validation and exact hashes](TESTING.md#067-dev14-and-067-release-candidate) cover the folder icon fix, filter and performance checks, both Windows packages, Explorer extraction and isolated v0.6.6 updates. Use the local four-file Release folder under SectorSystem-v0.6.7-a3569db. Do not use the earlier build or retag a documentation commit.
+
+Await release approval. Keep main at v0.6.6, dev unchanged and signing deferred. After approval follow the integration and promotion process, preserve the tested application commit for the tag, publish the matching assets and recheck fresh downloads and updates.

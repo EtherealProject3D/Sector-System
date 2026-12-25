@@ -1312,3 +1312,34 @@ Run `./scripts/Measure-Performance.ps1 -Executable $exe -Interactions -Trials 3`
 - `./scripts/Pack-WindowsRelease.ps1 -Smoke` passed including launch at a 240-character path. Local ZIP SHA-256 d29f8dc7e25b6cf43d6f570588fdf22c7301b964f2c1429d0e423b935847a529. All 523 files matched the extracted versioned desktop copy. The packaged suite passed hidden status, metadata, search location, drag data, view templates and navigation. With two files selected via Shift+Down, Shift+F10 then Escape retained both and their total.
 - `./scripts/Update-DevShortcut.ps1` backed up the dev.12 shortcut and updated both opted-in commands. A second run made no changes and reported both matches. Checked dev.13 process paths and visible tabs for the desktop shortcut (This PC), default folder action (pack) and Open in Sector (Assets). Closed the test windows.
 - [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51701182597) and [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/51701182620) passed including installer comparison and disposable profile activation. The user confirmed Quick access insertion on dev.12. Check responsiveness during ordinary physical use after a fresh startup, first menus after pauses and screen reader presentation. Retain earlier center-transfer checks.
+
+## 0.6.7-dev.14 and 0.6.7 release candidate
+
+### Builds and acceptance
+
+2026-12-24, Windows 11 x64 build 26300. The user confirmed dev.13 feels much better and previously confirmed Quick access insertion. Clean dev.14 c5af8bd05128b3feea6cdfa94d46a263f2c20cd5 and candidate a3569db5b2e81ec34d62d605f835813d99b8614d differ only in Version.props, STATUS and CHANGELOG. Both passed `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` with 340 core checks, rendered views, search, drag data, UI polish, 40 navigation cycles, settings and window persistence. Both passed `./scripts/Pack-WindowsRelease.ps1 -Smoke` including the 240-character path.
+
+- Initial dev.14 Debug verification at 6626001 reproduced the intermittent BlueFolder failure. At 00e3451 an empty ordinary folder got the native software bitmap in both modes. This isolated the issue from the populated Assets directory. An early 559fb12 package predates the fix and is superseded. Use only a3569db for release.
+- Replaced comparison of rendered pixel buffers with the Windows Shell system image list and icon index. The new tests cover 24 concurrent ordinary and explicit icon reads, the empty folder in both modes, populated Assets and native resource artwork. The final clean builds and versioned dev copy passed. The exact reason the earlier raster data differed is unconfirmed.
+- In dev.14 the live filter flyout showed 2 of 9 for Images, 3 with Compressed added, 1 when excluding Images with Compressed included, 7 when only excluding Images and all 9 after clearing. A directory named Folder.jpg remained a folder. No test rule was saved. Tests covered all categories, same-folder pane independence, custom exclusion, refresh, selection cleanup and folder/search indicators.
+
+### Performance
+
+- Same 120-folder Details desktop fixture as dev.13. With UI inspection active, highlights took 47, 63 and 62 ms. The first visible native folder menu took 156 ms and another after roughly ten seconds took 141 ms. Native queries accounted for 84 and 70 ms. Alt+F4 hid the window in 78 ms and the process exited by 218 ms. Allow 16–30 ms sampling uncertainty. The first menu remains near the 150 ms goal. These samples make no guarantee about cold boots or third-party extensions.
+- `./scripts/Measure-Performance.ps1 -Executable $exe -Interactions -Extended -Trials 1` on packaged dev.14 ran 62 interactions over 310 seconds on 1,000 folders. Median / p95 / max in ms were 0.66 / 1.02 / 1.90 for selection, 2.04 / 2.68 / 3.66 to the next frame and 66.40 / 84.06 / 95.25 for native menu preparation. Other isolated checks ran on the same computer. This measures preparation before presentation.
+- On the Explorer-extracted candidate, three fresh processes per target with `-FirstMenu Folder` or `-FirstMenu File -MenuFileType txt` and `-ImmediateMenu` gave 122–143 ms for folder and 103–115 ms for TXT preparation. Two standard trials passed 325- and 5,000-entry Medium icons and List layouts, large listing interaction and 48-photo loading. All 47 outdated thumbnail requests canceled each time. First frame with an item in 5,000-entry List took 338–355 ms.
+
+### Release files and deployment
+
+The intended release files were built locally. Verify these exact digests before publication. The CI jobs independently built and checked the source.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| SectorSystem-v0.6.7-win-x64.zip | 03063ad5fee4e45d0554b806c7b98b4728aee54c1407ac3f16cbec4069d04711 |
+| SectorSystem-v0.6.7-win-x64.msi | 04f8b76c2f48eba538c2666be38cdcadcde24db8a35bca55baeebaed3e9a9c62 |
+
+- File Explorer displayed Assets, Views and SectorSystem.exe inside the ZIP. Used the Windows Extract All wizard, then `python scripts/release_zip.py` with the archive, sidecar hash and Explorer output. All 523 files matched. Launched from that directory and inspected About Sector. Version 0.6.7, x64, clean, full a3569db commit confirmed. The user's settings SHA-256 was unchanged after launch and close.
+- `./scripts/Pack-WindowsInstaller.ps1` with the candidate ZIP and `-PreviousZipPath` pointing to the fresh checksummed v0.6.6 release download validated MSI payload equality. Isolated fresh install, startup, upgrade, downgrade guard, rollback, uninstall and settings preservation passed. The detached portable update and rollback also passed. Both new checksum sidecars were checked against the staged release files.
+- Packaged dev.14 ZIP SHA-256 2b5ed8a44ae8d6230d72b22feeb34fe1573508ec917bb8d888b2030d6cf4f104. All 523 extracted files matched before deployment. Repeated the rendered suite there. `./scripts/Update-DevShortcut.ps1` backed up dev.13, updated both enabled Explorer commands and was idempotent. Verified the dev.14 process and visible This PC, pack and Assets tabs from the shortcut, default folder verb and Open in Sector. Settings remained byte-identical.
+- GitHub [dev.14 foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51704445586), [candidate foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51704485263) and [candidate packaging](https://github.com/EtherealProject3D/Sector-System/actions/runs/51704485169) passed, including installer comparison and disposable profile integration and menu checks.
+- Signing is deferred. A cold reboot, dedicated screen reader session and a second computer on this exact build were outside this local pass. After approval and publication, repeat the downloaded asset checks in [release packaging](RELEASE_PACKAGING.md), including fresh Explorer extraction and live updates from v0.6.6.
