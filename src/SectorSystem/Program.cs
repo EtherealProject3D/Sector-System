@@ -25,6 +25,8 @@ internal static class Program
         {
             LoadPortableRuntime(directory);
             WinRT.ComWrappersSupport.InitializeComWrappers();
+            // Start the independent Shell STA after runtime setup, before XAML builds the first tab.
+            Services.ShellMenuWarmup.Start();
             Microsoft.UI.Xaml.Application.Start(parameter =>
             {
                 starting = false;

@@ -1,5 +1,87 @@
 # Changelog
 
+## 0.6.7 — Windows x64 release candidate
+
+- Filter a folder or search by type or extension. Include only selected types, exclude unwanted ones and optionally remember a folder's rules.
+- Drag folders to Quick access. Drop between pins to choose the position, or on the heading to append.
+- Select and drag multiple search results, open their Windows context menu and retain the other pane when opening a result's location.
+- Use the full Windows menu on folder backgrounds. Fix the 7-Zip Add to archive crash and improve selection and menu responsiveness.
+- Optionally open ordinary folders in Sector from Settings > File operations. Restore File Explorer there at any time. Existing Windows defaults stay in place unless you opt in.
+
+## 0.6.7-dev.14 — Release stabilization
+
+- Identify ordinary folders using Windows Shell icon identifiers so the blue folder option works consistently at startup. Preserve special and custom artwork.
+- Retain the accepted dev.13 interaction behavior. Extend regression checks to every file category, exclusion ordering, custom filters, refresh, selection and filter indicators in folders and search.
+
+## 0.6.7-dev.13 — Folder responsiveness
+
+- Reduce delays when selecting items, opening context menus and closing windows while a client inspects the file list through Windows UI Automation.
+- Give each selectable item a concise accessible name. Keep file details, search locations and hidden status on the row and retain individual cells in the raw accessibility tree.
+- Limit offscreen row creation in folder and search lists. Preserve native menus, selection, filtering and Quick access drop targets.
+
+## 0.6.7-dev.12 — Insert folders between Quick access pins
+
+- Drag folders from Sector onto a pin's top or bottom edge. An accent line shows where the shortcuts will go. Dropping on the heading still appends.
+- Keep the middle of each pin available for file transfers. Use the same sidebar row for hover feedback and drop handling.
+- Preserve the order of new shortcuts in a batch, skip visible duplicates and keep saved labels when restoring hidden pins.
+
+## 0.6.7-dev.11 — Quick access drop target and startup responsiveness
+
+- Show a dedicated pin target over Quick access during folder drags. Track mouse movement even when the list never starts a Windows drag. Keep folder transfers and pin reordering separate.
+- Consolidate icon requests as rows are loaded and recycled. Evict one cached icon at a time instead of clearing the entire cache.
+- Add an optional five-minute interaction test with separate Shell binding and menu query timings.
+
+## 0.6.7-dev.10 — Selection speed and Quick access dragging
+
+- Update the selection without checking the clipboard, history and view layout on every click. Keep multi-selection intact when opening the native menu.
+- Highlight only the hovered Quick access target without moving rows. Pin or reorder on a confirmed drop or matching fast mouse release. Avoid repeated storage lookups on local drags.
+- Measure changed selections and folder menus in a 1,000-folder listing. Existing opt-in diagnostic captures can distinguish dispatch, Shell binding and menu query times.
+
+## 0.6.7-dev.9 — View filters and Quick access
+
+- Include or exclude folders, common file types and custom extensions in each pane. Combine with search, see the visible count and optionally remember a filter for a folder.
+- Drop one or more folders on the Quick access heading to pin them. Drag a pin above or below another to reorder. Right-click to pin in Sector or unpin a custom shortcut. Pinning leaves the original files in place.
+
+## 0.6.7-dev.8 — First right-click after startup
+
+- Prepare common file, image and folder commands while the first window opens. Only the local Sector executable and bundled assets are queried. Each real menu still uses the current selection and Windows Shell extensions.
+- Extend first-menu benchmarks to TXT, PDF, ZIP, PNG and EXE files and report when the request arrived during startup.
+
+## 0.6.7-dev.7 — First file menu and desktop polish
+
+- Prepare file-specific Shell commands using a bundled image after the existing background folder query. Right-click still builds a new native menu for the current selection.
+- Correct the Settings title separator. Check native menu theme transitions and high-contrast fallback.
+- Wait for all five test tabs to finish opening before checking duplicate-tab state.
+
+## 0.6.7-dev.6 — Dual-pane focus verification
+
+- The rendered keyboard test now waits for WinUI to deliver focus through the intended pane and checks the focused control, command owner, accent and status before and after resizing. This fixes intermittent failures when the UI thread is busy.
+
+## Development tooling
+
+- Updating the dev shortcut through scripts/Update-DevShortcut.ps1 also moves the active folder double-click and Open in Sector right-click commands. Each follows the development copy only while enabled for that copy. Other defaults and restored Explorer settings are preserved. The application remains 0.6.7-dev.5.
+
+## 0.6.7-dev.5 — First right-click
+
+- Prepare the Windows Shell in the background after opening the first tab. Each right-click still builds a fresh native menu for the actual selection.
+
+## 0.6.7-dev.4 — Opt-in folder double-click
+
+- In Settings > File operations, choose **Use Sector to open folders** to open ordinary desktop and File Explorer folders in a new Sector window. This experimental, per-account option starts off.
+- **Restore File Explorer** removes the Sector folder override. A later default selected by another application is preserved. The separate right-click command and Win+E are independent.
+
+## 0.6.7-dev.3 — Windows context menus
+
+- Right-click a search result or press Shift+F10 for Windows commands on the selected items, even across folders. A single result also offers Open file location.
+- Right-click empty folder space for native background commands and extensions alongside Sector's View, Sort by, Refresh, Paste and New folder actions.
+- Request asynchronous command state and show popups without animation. Match native popups to Sector's theme where Windows supports the optional theme functions.
+
+## 0.6.7-dev.2 — Search and native menu stabilization
+
+- Select multiple search matches using Ctrl, Shift, Ctrl+A or a selection rectangle. Drag selected results to a folder or another application. View changes retain the selection.
+- Open a result's containing folder in the corresponding side of a background tab and preserve the companion pane's folder and view.
+- Stop forwarding native menu messages before dispatching a Shell command such as 7-Zip's Add to archive.
+
 ## 0.6.6 — Update and native context-menu reliability
 
 Released December 11, 2026 (Pacific). [v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6)

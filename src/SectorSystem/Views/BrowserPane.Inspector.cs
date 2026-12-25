@@ -30,7 +30,7 @@ public sealed partial class BrowserPane
         var newFolder = Shown(CreateFolderButton);
         var clipboard = Shown(CutButton) || Shown(CopyButton) || Shown(PasteButton);
         var edit = Shown(RenameButton) || Shown(DeleteButton);
-        var view = Shown(SortButton) || Shown(ViewButton) || Shown(OtherPaneButton);
+        var view = Shown(SortButton) || Shown(ViewButton) || Shown(FilterButton) || Shown(OtherPaneButton);
         ClipboardSeparator.Visibility = newFolder && clipboard ? Visibility.Visible : Visibility.Collapsed;
         EditSeparator.Visibility = (newFolder || clipboard) && edit ? Visibility.Visible : Visibility.Collapsed;
         ViewSeparator.Visibility = (newFolder || clipboard || edit) && view ? Visibility.Visible : Visibility.Collapsed;

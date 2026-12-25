@@ -1,4 +1,6 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using SectorSystem.Services;
@@ -41,6 +43,8 @@ public sealed class ShellIcon : UserControl
     public string FallbackGlyph { get => (string)GetValue(FallbackGlyphProperty); set => SetValue(FallbackGlyphProperty, value); }
     public ShellIcon()
     {
+        AutomationProperties.SetAccessibilityView(image, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(fallback, AccessibilityView.Raw);
         var grid = new Grid(); grid.Children.Add(fallback); grid.Children.Add(image); Content = grid;
         SizeChanged += (_, _) => Refresh();
         Loaded += (_, _) =>
@@ -66,19 +70,34 @@ public sealed class ShellIcon : UserControl
         catch(Exception ex)when(ImageErrors.IsRecoverable(ex)) { }
     }
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs args) => ((ShellIcon)sender).Refresh();
-    private async void Refresh()
+    private bool queued;
+
+    private void Refresh()
     {
         if (!live) return;
-
-        var version = ++request;
+        request++;
         previewRequest?.Cancel();
-        CancellationTokenSource? pendingPreview = null;
+        if (queued) return;
+        // Several bindings and the final size arrive together when a row is
+        // realized or recycled. Only look up the last visible combination.
         try
         {
             image.Source = null;
-            fallback.Glyph = FallbackGlyph;
             fallback.Visibility = Visibility.Visible;
-            if (!live) return;
+            queued = DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, LoadVisible);
+        }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
+    }
+
+    private async void LoadVisible()
+    {
+        queued = false;
+        if (!live) return;
+        var version = request;
+        CancellationTokenSource? pendingPreview = null;
+        try
+        {
+            fallback.Glyph = FallbackGlyph;
             fallback.FontSize = Math.Max(12, Math.Min(ActualWidth, ActualHeight) * 0.78);
             var pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth, ActualHeight) *
                 (XamlRoot?.RasterizationScale ?? 1)), 32, 512);

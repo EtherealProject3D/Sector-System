@@ -17,6 +17,53 @@ public sealed class SidebarEditor
         Items.Add(folder);
         return folder;
     }
+    public int PinFolders(IEnumerable<string> paths, Guid? anchor = null, bool after = false)
+    {
+        // Use a saved identity rather than a row index. Hidden pins and expanded
+        // tree children make display indices different from preference indices.
+        if (anchor.HasValue && !Items.Any(item => item.Id == anchor && item.Visible))
+            throw new ArgumentException("The target shortcut is no longer available.");
+        var inputs = paths.Select(path => StartupPolicy.TryNormalizeFolder(path, out var full)
+            ? full : throw new ArgumentException("Only filesystem folders can be pinned."))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var existing = new Dictionary<string, KnownFolder>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in Items.OrderByDescending(item => item.Visible))
+            if (StartupPolicy.TryNormalizeFolder(item.ResolvedIconPath, out var path)) existing.TryAdd(path, item);
+
+        int count = 0;
+        foreach (string path in inputs)
+        {
+            if (existing.TryGetValue(path, out var pin))
+            {
+                if (pin.Visible) continue;
+                pin.Visible = true;
+            }
+            else
+            {
+                var name = Path.GetFileName(path);
+                pin = AddCustom(name.Length == 0 ? path : name, path);
+            }
+            if (anchor is { } target)
+            {
+                MovePin(pin.Id, target, after);
+                anchor = pin.Id;
+                after = true;
+            }
+            count++;
+        }
+        return count;
+    }
+
+    public bool MovePin(Guid source, Guid target, bool after)
+    {
+        var pin = Items.FirstOrDefault(item => item.Id == source && item.Visible);
+        var anchor = Items.FirstOrDefault(item => item.Id == target && item.Visible);
+        if (pin is null || anchor is null || pin == anchor) return false;
+        int start = Items.IndexOf(pin), end = Items.IndexOf(anchor);
+        if (start < end) end--;
+        return Move(pin, end + (after ? 1 : 0) - start);
+    }
+
     public bool Move(KnownFolder folder, int offset)
     {
         var index = Items.IndexOf(folder);

@@ -790,11 +790,18 @@ The ZIP smoke checks the usual extracted launch and first render plus clean exit
 
 #### 32:9 ultrawide at 150% scaling
 
-- [ ] Open Sector at 150% Windows display scaling. Check the title bar, tab strip, command bars, file labels, and focus and selection in both windowed and maximized mode for clipping or misalignment.
-- [ ] Use both panes, move the divider to make each pane narrow in turn, and confirm command overflow remains reachable and List still scrolls horizontally. Switch between the populated tabs and verify focus and selection follow the active pane.
-- [ ] Move Sector between monitors with different scaling if both are available. Reopen it and confirm its saved bounds and pane layout are usable. Drag near a List edge to check pointer alignment and edge scrolling at 150%.
+**SD-023 passed.** The user confirmed both display checks on December 24, 2026 during the 0.6.7-dev.8 cycle. This closes the display portion of the earlier acceptance queue. The separate second-computer checks above are unchanged.
 
-These two sessions can run independently when the hardware is available. Record the Windows build, scale and display resolution where relevant, the exact candidate commit, and any failure or dialog text.
+- [x] 150% Windows display scaling
+- [x] 32:9 ultrawide layout
+
+For future display regressions, repeat these checks as applicable.
+
+- Open Sector at 150% Windows display scaling. Check the title bar, tab strip, command bars, file labels, and focus and selection in both windowed and maximized mode for clipping or misalignment.
+- Use both panes, move the divider to make each pane narrow in turn, and confirm command overflow remains reachable and List still scrolls horizontally. Switch between the populated tabs and verify focus and selection follow the active pane.
+- Move Sector between monitors with different scaling if both are available. Reopen it and confirm its saved bounds and pane layout are usable. Drag near a List edge to check pointer alignment and edge scrolling at 150%.
+
+For future runs, record the Windows build, scale, resolution, candidate commit and any failure or dialog text.
 
 ## Search filters and result location — 0.6.2-dev.1
 
@@ -997,3 +1004,342 @@ The latest stable [v0.6.6 release](https://github.com/EtherealProject3D/Sector-S
 The clean v0.6.6 updater at c6edc89 prepared a 100,125,936-byte ZIP over a throttled local HTTP connection using a temporary portable copy. The server delivered a chunk every five seconds. At 300.6 seconds, the updater was still receiving data and reported 91,154,672 bytes received (91%). It completed the transfer, verified SHA-256, and staged the package in 326.2 seconds (5:26.2).
 
 The test stopped after preparation, before starting the updater helper or installer. The installed executable, production settings file, separate portable dev executable, and desktop shortcut all matched their original checksums. This was a controlled local transfer using the clean release updater and a verified local v0.6.6 archive.
+
+## 0.6.7-dev.2 search and native menu stabilization
+
+On December 13, 2026, the clean Windows x64 build d495bdbe2047d0ca6b54652b81949466748e7f16 passed scripts/Verify.ps1 locally with all 283 core checks. GitHub ran the same checks plus launch, rendered UI tests and window persistence. The rendered checks include multi-selection across search layouts, storage item paths and left/right result reveals. ZIP and MSI CI passed. The local Pack-WindowsRelease.ps1 -Smoke run verified all 523 files, extracted startup and the 240-character executable path. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/49223567522) · [Windows packages](https://github.com/EtherealProject3D/Sector-System/actions/runs/49223567729)
+
+- Windows desktop input automation selected two non-adjacent search results with Ctrl, then three with Shift, Ctrl+A and a selection rectangle. The selected totals were 10 and 14 bytes. The three files came from two folders.
+- Ctrl-drag copied three matches from left to right, two from right to left and two to a separate File Explorer window. The first three copies and the two Explorer copies matched the original SHA-256 values. The reverse copy had the expected filenames and lengths.
+- Open file location from either side opened the corresponding folder and selected the requested file in a new tab. The other pane retained its location. Two files with matching names on opposite sides confirmed the right highlight was on the intended side.
+- Native 7-Zip 25.01 Add to archive created valid single-file, two-file and folder ZIPs in the development build, and canceling a two-file dialog left Sector responsive. The packaged executable also created a valid folder archive. Native Properties reported two files, Escape kept both rows selected, and Shift+F10 exposed the native menu.
+- Stable 0.6.6 also completed single- and two-file archive creation and canceled a folder archive without a crash. Two earlier crash dumps had the 7-Zip module loaded. The three recent application errors reported Microsoft.UI.Windowing.dll with 0xE0464645. The cause is unconfirmed. The candidate removes the menu message hook before invoking a command. Retest the original Add to archive workload before closing the report.
+
+## 0.6.7-dev.3 Windows context menus
+
+On December 13, 2026 the clean Windows x64 application at c4241eee0e24c3adda54607840f7870264c3fe82 passed [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/49228916824) including the rendered tests and window persistence. [Packaging CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/49228916797) built and checked the ZIP and MSI. The new checks cover cross-folder and background Shell menu creation, pane layout and sort controls, and multi-selection targeting across search layouts.
+
+- Local scripts/Verify.ps1 -Launch -CloseAfterSmokeTest built the clean x64 version and passed all 284 core checks. The linked worktree needed SourceRevisionId set from git rev-parse HEAD. The first trial build had been marked unversioned. In the clean build, the local UI run and an isolated repeat passed hidden items, search and inspector, then stopped at the previously observed right-sidebar focus assertion in VerifyPaneChromeAsync. Recheck keyboard routing locally before integration. CI passed the same test.
+- Local scripts/Pack-WindowsRelease.ps1 -Smoke verified all 523 ZIP entries, extraction and startup at normal and 240-character paths. The local development ZIP SHA-256 is 3ce9ca3518c882d3b57da8a7f36958aaaab8036128a2a5a87f7ef7aa0d77a73f. No public release or installer change was requested.
+- On Windows 11 build 26300 the extracted executable showed the dark native folder menu in the right pane. Escape kept its selection. Shift+F10 on the second left-pane search match opened the dark menu beside that row with Open file location. Escape preserved the query and selection. Right-click on a selected match kept all three results across two directories. Properties displayed three files, various folders and 22 bytes. Right-click on empty space in the other pane exposed View, Sort by, Refresh, Paste, New folder, Terminal, installed extensions, New and Properties. New > Text Document created a file in the correct folder and refreshed the listing. Restored the single-pane preference and closed the test windows.
+- Before the merged Properties fix, the local trial showed a dark file menu and the pane New folder dialog. 7-Zip Add to archive from three search results created a ZIP containing all three filenames and 22 bytes. The archive passed 7z t. The original crash workload still needs user confirmation. The desktop's default cross-folder Properties command returned without a visible dialog. The final build uses a merged Windows property sheet for this selection.
+- A standalone STA probe measured native command construction and cleanup, excluding visual animation. Initial dev.2 TXT creation took 485 ms with repeats around 56 ms. Binding took about 25 ms of a subsequent 413 ms first query. In an alternating comparison with and without asynchronous state evaluation, first TXT opens took 377–391 ms with the flag and 376–561 ms without it. Repeat medians were 57–60 ms and 58–70 ms respectively. Folder repeat times were about 50 ms in both cases. The popup animation was removed. No consistent reduction in Shell construction time was established. Profile slow installed handlers separately without modifying registrations.
+- Still open are light and high-contrast transitions, other Windows builds, physical 150% DPI and 32:9 checks. Signing remains deferred.
+
+## 0.6.7-dev.4 folder double-click
+
+On December 19, 2026, the clean Windows x64 application e09c078e1ab6e8f3fcc1be52e9b138bf4b989bae passed scripts/Verify.ps1 -Launch -CloseAfterSmokeTest locally and in [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/50547883116). The linked worktree supplied SourceRevisionId from git rev-parse HEAD. All 292 checks, launch, rendered tests and window persistence passed, including the previously intermittent pane focus check. Eight new checks in an isolated registry fixture cover read-only status, rollback, refusal of nonstandard defaults and foreign commands, distinguishing copies, separate context menu registration and preserving subsequent changes.
+
+- scripts/Pack-WindowsRelease.ps1 -Smoke verified the local ZIP, all 523 files, and startup and clean exit at normal and 240-character executable paths. The local ZIP SHA-256 was ae0e6741acf2fa90e46657ab220f67204cad6b549e6777ac5258bc5b42221452. GitHub also [verified the portable build and compared the MSI](https://github.com/EtherealProject3D/Sector-System/actions/runs/50547883142/job/155970111204).
+- Rechecked the ZIP payload against the separate versioned dev folder. Launched through the updated Sector System Dev shortcut, opened Settings > File operations, and confirmed the off status, enabled opt-in button and disabled restore button. Opening the page left the per-user and effective Directory, Folder and Drive defaults unchanged. No Sector folder override was present. The stable executable remained at 0.6.6. The earlier dev.3 build and a backup of its shortcut remain available.
+- The [disposable Windows 11 acceptance job](https://github.com/EtherealProject3D/Sector-System/actions/runs/50547883142/job/155971410635) used the verified x64 CI archive. Opening File operations left defaults unchanged. After explicit opt-in, Explorer item activation opened a second Sector window with the file unique to the selected folder. Restore File Explorer recovered the original per-user and effective values. Shell default activation and a second Explorer item invocation opened the folder in File Explorer.
+- The hosted check uses UI Automation to activate an Explorer folder. The user subsequently confirmed desktop folder double-click opened Sector and Restore File Explorer worked. No new personal test profile was created.
+
+## 0.6.7-dev.5 first right-click
+
+The Windows x64 build at 80dffda12ab46a64e15e4448dbe149ae5bb04997 passed scripts/Verify.ps1 -Launch -CloseAfterSmokeTest on December 19, 2026. SourceRevisionId came from git rev-parse HEAD in the clean linked checkout. All 292 checks passed, as did launch, rendered preview, 40 navigation/recycling cycles and window persistence. scripts/Pack-WindowsRelease.ps1 -Smoke verified all 523 files, the extracted launch and exit, and the 240-character launch. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/50561800331) and [package, installer comparison and disposable folder activation and restoration](https://github.com/EtherealProject3D/Sector-System/actions/runs/50561800324) passed on GitHub. Local archive SHA-256 was 19148f2b88613e1a2122eb87dd8486256dd06ce5084af7ab46895da04c986ae5.
+
+The menu benchmark used the same packaged binary with preparation disabled and enabled, alternating the order. Each sample starts a fresh process with isolated settings, renders one temporary item, waits 1.5 seconds and measures from item selection through native menu construction, stopping before TrackPopupMenuEx. It repeats after 200 ms. This excludes input delivery and popup painting. Each sample checks selection and a nonempty menu. Numbers are milliseconds.
+
+| Target | Pairs | First disabled median (range) | First prepared median (range) | Median reduction | Repeat disabled / prepared medians |
+|---|---:|---:|---:|---:|---:|
+| TXT file | 15 | 309.5 (289.5–625.6) | 104.4 (92.8–442.8) | 66% | 54.3 / 54.9 |
+| Folder | 5 | 297.2 (282.4–314.8) | 107.9 (98.7–186.5) | 64% | 142.9 / 46.7 |
+
+The first five file pairs varied considerably (prepared median 267.5 ms). Ten further pairs are included in the combined result above. Twelve of 15 prepared file requests finished below 113 ms. All file samples had 29 top-level entries. The unprepared first folder menu had 32 and the prepared and repeat folder menus had 36. Counts include separators and vary with extensions. No command was invoked. Two additional immediate requests reached the normal menu while preparation was pending (file 519.3 ms, folder 311.3 ms). Very early clicks can still pay the full first-use cost.
+
+To reproduce in PowerShell 7, supply the extracted executable path in $exe. Run each target in fresh processes and inspect Warmup, FirstMenuMs, RepeatMenuMs and both command counts. Use -ImmediateMenu with -FirstMenu to omit the wait.
+
+```powershell
+$saved = $env:SECTOR_DISABLE_MENU_WARMUP
+try {
+    foreach ($mode in '1','0') {
+        $env:SECTOR_DISABLE_MENU_WARMUP = $mode
+        ./scripts/Measure-Performance.ps1 -Executable $exe -FirstMenu File -Trials 5
+        ./scripts/Measure-Performance.ps1 -Executable $exe -FirstMenu Folder -Trials 5
+    }
+} finally { $env:SECTOR_DISABLE_MENU_WARMUP = $saved }
+```
+
+Five alternating pairs using -StartupOnly measured median process start to first usable item at 583.7 ms on dev.4 and 561.4 ms on dev.5. Ranges overlap. The background work occurs after initial navigation. These measurements do not establish lower total CPU usage.
+
+Revalidated the versioned folder against the ZIP, backed up the dev.4 shortcut, then launched dev.5 through Sector System Dev. In the visible Assets folder, right-clicking SectorFolder.png showed the dark native menu with 7-Zip and Properties. Escape left the same PNG selected. No archive action was attempted. The per-user folder command still points to dev.4 and the stable executable remains v0.6.6.
+
+## Dev shortcut and folder activation
+
+On December 19, 2026, scripts/Test-DevShortcut.ps1 passed eight checks using temporary shortcuts and isolated registry keys. Coverage includes paired updates with backup, catching up an existing link, repeat deployment, rollback on a stale effective command, respecting another owner or copy, a superseding default and a restored opt-out. The Windows foundation job now runs these checks.
+
+Revalidated all 523 local dev.5 files against the previously tested 80dffda archive and SHA-256. The user authorized moving the active folder action from dev.4. Ran scripts/Update-DevShortcut.ps1 with the dev.5 executable and the exact previous dev.4 registered executable. The already correct shortcut stayed intact. Repeating with only the dev.5 executable reported a match with no further writes. Both the user and merged commands contained the quoted dev.5 executable and existing quoted folder argument.
+
+Launched the benchmark folder through the Windows Shell default action without specifying an executable. The resulting process ran from 0.6.7-dev.5-80dffda. Its tab and breadcrumb displayed the intended folder and its seven items, including TestFolder and hello.txt. Closed the test window. This was a default action check. The earlier physical mouse test was on dev.4. The independent right-click command remained on dev.4 and stable remained v0.6.6.
+
+Clean tooling commit 5d8b451 kept Version.props at 0.6.7-dev.5. Two runs of scripts/Verify.ps1 -Launch -CloseAfterSmokeTest built Windows x64, passed 292 core checks and launched successfully. Both stopped at the previously intermittent right-pane accent and keyboard focus assertion in VerifyPaneChromeAsync. A direct rendered preview on the unchanged deployed 80dffda binary also stopped there. No app source, core suite or preview harness changed between these commits. This remains a separate UI issue to investigate. The folder activation check itself passed. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/50562906223) passed both the full build and rendered checks and the separate eight deployment checks on the same commit.
+
+## Open in Sector dev shortcut migration
+
+On December 19, 2026, scripts/Test-DevShortcut.ps1 passed all 18 isolated checks at tooling revision 87f037a. These cover separate opt-ins, a context-only migration, both commands moving together, rollback of the shortcut and all three registry values, repeated deployment, and respecting disabled, foreign, delegated or inconsistent registrations.
+
+Reverified all 523 files in the existing dev.5 folder against the 80dffda ZIP and SHA-256. Ran scripts/Update-DevShortcut.ps1 with the verified dev.5 executable and -PreviousContextExecutable set to the exact dev.4 executable. Only ContextCommandUpdated was true. Repeating with just -Executable reported both commands matched and neither was rewritten. The desktop shortcut and folder default remained on dev.5.
+
+Invoked the registered EtherealProject3D.SectorSystem.OpenFolder verb explicitly via the Windows Shell on the benchmark folder. The dev.5 process displayed the intended tab and breadcrumb, seven items, and the expected files. This checked the actual verb without a physical mouse click. Settings > File operations reported “This copy is registered” and confirmed this copy opens folders. Canceled Settings and closed only the test window. Both user and merged launch commands and SectorSystem.Executable pointed to dev.5 afterward. Stable stayed v0.6.6.
+
+Clean scripts/Verify.ps1 -Launch -CloseAfterSmokeTest at 87f037a built Windows x64 0.6.7-dev.5, passed all 292 core checks and launched. Local rendered smoke stopped at the known right-pane accent and keyboard focus assertion in VerifyPaneChromeAsync after the right sidebar focus request (MainWindow.xaml.cs line 445). The app source, core suite and smoke harness match 80dffda. Track this separately from the successful live context command check. [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/50565523221) passed the full 292-check suite, rendered smoke, persistence and all 18 deployment checks on the same commit.
+
+## 0.6.7-dev.6 dual-pane focus verification
+
+On December 19, 2026, the standalone dev.5 packaged and Debug previews passed, including a run with a second Sector window. The clean bf68608 scripts/Verify.ps1 -Launch -CloseAfterSmokeTest run reproduced the right-pane failure at the first sidebar assertion after 292 passing checks.
+
+Temporary event tracing showed keyboard focus already on the right sidebar's ListViewItem while the left pane still owned commands, accent and status. In one unforced run the old check executed 132 ms after the request and the routed GotFocus arrived at 137 ms. With 140 ms of work queued on the UI thread it checked at 146 ms and the event arrived at 284 ms. In both cases the right pane became active as the event reached its parent. The first trace attempt used unavailable WinUI event identifiers and was corrected to use routed event subscriptions.
+
+Waiting at the target list still failed under load. The revised check observes the matching event at the window root, after pane handlers. It requires actual keyboard focus on the target or a descendant and retains the independent pane, marker, accent color, status and command checks. A rejected focus request, missing event after three seconds or lost focus fails the test. This change affects verification only.
+
+- A temporary negative control disabled the right sidebar handler. The check correctly rejected the left command owner, collapsed right marker and wrong status.
+- An early stress run passed focus and then stopped on the separate duplicate-tab state check. A subsequent full stress run passed four pane cycles with delays before both right-side requests per cycle. Temporary tracing, blocked UI work and negative controls were removed before commit.
+- Clean Windows x64 application 35d8f6ef2dd11e8bd9433eef7b56ba64a7172ac2 passed scripts/Verify.ps1 -Launch -CloseAfterSmokeTest locally, including 292 core checks, both pane widths, the duplicate-tab check, rendered smoke and window persistence. Three fresh runs of the packaged development copy also passed all rendered checks, including duplicate-tab state.
+- scripts/Pack-WindowsRelease.ps1 -Smoke verified all 523 files and normal and 240-character executable startup. Local ZIP SHA-256 was 84069e88f94e0b546362da56c6a16ac1f3c3407a352c5c436eb3411d6bd10741. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/50587863134) passed the full suite and 18 deployment checks. [Windows packaging](https://github.com/EtherealProject3D/Sector-System/actions/runs/50587863129) passed ZIP validation, installer comparison and disposable folder activation and restoration.
+- Revalidated the local dev.6 payload, backed up the dev.5 shortcut and ran scripts/Update-DevShortcut.ps1. Both previously enabled Explorer commands followed the shortcut. A second run reported both matches and zero changes. Windows Shell default activation and the explicit Open in Sector verb opened two different requested test folders in dev.6. Confirmed the rendered tabs, files and Settings > File operations statuses, then canceled Settings and closed only the test windows.
+
+## 0.6.7-dev.7 visible first menu
+
+December 23, 2026. Clean x64 application e07f15880abd53093135d4b5ec66dbdbcf149a6a on feature/sector-067-stabilization. The user confirmed the 7-Zip crash was fixed on dev.6 but still noticed the first right-click delay.
+
+### Desktop comparison
+
+Each cell lists the first visible menu time in milliseconds across three fresh processes, followed by the median. Each process received one first right-click, either on the same 26-byte local TXT file or on the same empty local folder. We allowed several seconds for navigation and background preparation. Explorer already used the full classic menu on this PC. Both Sector builds came from the versioned x64 packages. No reboot or cache purge between samples.
+
+| First target | Windows File Explorer | dev.6 (35d8f6e) | dev.7 (e07f158) |
+| --- | --- | --- | --- |
+| TXT | 719, 719, 657 → **719** | 500, 500, 515 → **500** | 172, 157, 172 → **172** |
+| Folder | 344, 297, 266 → **297** | 437, 437, 468 → **437** | 312, 281, 297 → **297** |
+
+Timing started at the Windows last-input timestamp for a desktop right-click. A temporary local observer checked for a same-process #32768 popup near the pointer every 4 ms. Starting when it appeared, it sampled a 168 × 154 area at offset (17, 27) inside the popup in memory every ~6 ms plus capture time. It reported the first frame matching at least 65% of the settled menu's strong edges. This includes rendering. Allow roughly one or two frames of uncertainty. The sample is small and specific to the machine, extensions and targets. One repeat TXT click took 125 ms on dev.6 and 109 ms on dev.7.
+
+Temporary tracing put about 460 ms of a slow TXT open in QueryContextMenu. The folder-only preparation left file handlers cold. Dev.7 queries the bundled SectorFolder.png after Assets on the existing delayed worker. Two traces saw about 670–710 ms of extra background work. Real requests proceed independently and build fresh menus. No menu cache or changes to Shell registrations are required for the speedup.
+
+- Five alternating Measure-Performance.ps1 -StartupOnly trials per package gave median startup readiness of 700 ms on dev.6 and 691 ms on dev.7. This small sample does not establish a startup speedup.
+- Measure-Performance.ps1 -FirstMenu File -ImmediateMenu -Trials 3 reported Pending with 712, 333 and 333 ms to prepare the menu. These are internal preparation times. Very early clicks, theme changes and other extensions can still incur a delay.
+- The packaged window showed “Settings · Sector System”. Previewing Light made the actual TXT popup light. Cancel restored a dark popup on the same file. The first popup after each change took 484 and 500 ms respectively, then a repeat took 140 ms. No system theme changes on the local PC.
+
+### Build and regression checks
+
+- scripts/Verify.ps1 -Launch -CloseAfterSmokeTest passed all 292 core checks, rendered navigation, search, both panes, title bar, Settings and window persistence. A separate run of the packaged preview suite also passed. The duplicate-tab check awaits all five opens before validating state. The Settings test checks title, light/dark/light transitions and simulated high-contrast fallback.
+- scripts/Pack-WindowsRelease.ps1 -Smoke verified all 523 payload files plus normal and 240-character executable startup. Local ZIP SHA-256 was 25ff69a20b949b6ee6c372b0173fc99ea818b50b46fc61c6e4bf9e5cfc94a2b3. This is a development package. Explorer Extract All and fresh public download acceptance remain release steps.
+- [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51493795856) passed on e07f158. The [first packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/51493795898) passed packaging and folder activation. The disposable Windows 11 runner saw ForceLight then Default under high contrast, but the PowerShell test host exited during restoration. Test-only commit 8c993e6 removes scheme pointer reuse and release from the runner. The local guard rejected execution outside the disposable job.
+- [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51494922060) and [packaging and Windows 11 acceptance](https://github.com/EtherealProject3D/Sector-System/actions/runs/51494922172) passed at 8c993e6 with unchanged application sources. The runner verified the ZIP, MSI payload comparison, folder activation and restoration. The three fresh app probes reported ForceLight → Default under high contrast → ForceLight after restoration.
+- Rechecked the package hash and versioned dev directory against all 523 files. scripts/Update-DevShortcut.ps1 backed up the dev.6 shortcut and updated both previously enabled commands. A second run reported both commands matched and neither changed. Shell default activation and the explicit Open in Sector verb opened different requested test folders in dev.7. Verified tab names, files and both enabled statuses in Settings, canceled Settings and closed the two test windows. Launching Sector System Dev through the shortcut itself rendered This PC in dev.7. The separate MSI reported 0.6.7006 and its executable 0.6.7-dev.6. That installation was untouched.
+
+## 0.6.7-dev.8 first right-click after startup
+
+December 24, 2026. Application 342dcc34a11b0c140d2efc256fe57045281084c0 on feature/sector-067-stabilization. The user reported dev.7 improved the delay, with remaining lag after launch and on the first click for different file types.
+
+### Approach
+
+Dev.7 began after navigation plus 250 ms. Its first query was a folder. In 12 exploratory immediate requests that worker was still pending every time. The first dev.8 prototype started a dedicated Shell STA after runtime setup, queried the installed executable, the bundled image and then the Assets folder. The second tried the image then folder alone. Both improved early requests. The first prototype reached the shared file handlers earlier in the typical trace and produced lower immediate PNG and EXE times here, so dev.8 uses that order. Prototype timings were exploratory, on different launches under varying load. Timing instrumentation was removed. There is no scan of personal files and no retained menu. A click or shutdown cancels subsequent probes. An extension already running can finish independently.
+
+### How to repeat
+
+Run scripts/Measure-Performance.ps1 with -Executable pointing to a verified local SectorSystem.exe, -FirstMenu File -MenuFileType txt -ImmediateMenu -Trials 3. Repeat with pdf, zip, png and exe. For a directory use -FirstMenu Folder and omit -MenuFileType. Omitting -ImmediateMenu adds 1.5 seconds after rendering the test target. Each process gets temporary settings and a single disposable target. The executable fixture is only queried, never run. RequestMs reports time from process start to the request. Warmup gives the worker stage at that instant. FirstMenuMs and RepeatMenuMs stop at the native popup boundary, before Windows paints it. For a negative control set SECTOR_DISABLE_MENU_WARMUP=1 only in the test process environment.
+
+### Immediate menu preparation in milliseconds
+
+Three rounds per target per packaged build. Start dev.7 then dev.8 for each pair in rounds one and three, reverse the order in round two. Each cell gives all three first times and the median.
+
+| Target | dev.7 e07f158 | dev.8 342dcc3 |
+| --- | --- | --- |
+| TXT | 354, 359, 356 → 356 | 121, 117, 106 → 117 |
+| PDF | 346, 358, 342 → 346 | 112, 105, 121 → 112 |
+| ZIP | 353, 348, 346 → 348 | 96, 100, 96 → 96 |
+| PNG | 346, 359, 373 → 359 | 141, 147, 142 → 142 |
+| EXE | 367, 378, 358 → 367 | 120, 136, 119 → 120 |
+| Folder | 304, 306, 302 → 304 | 98, 99, 97 → 98 |
+
+Across 18 launches per build, median first preparation fell from 353.5 ms to 114.5 ms (68%). Median repeat was 65.5 vs 64.5 ms. Median startup readiness was 611 vs 624 ms, a 13 ms increase in this sample. Dev.8 requests arrived 690–806 ms after process creation. The worker was ready in 17 trials and on Assets once. Dev.7 reported Pending in all 18. With preparation disabled, a dev.8 immediate PNG request took 370 ms and returned the same 41 entries. All paired dev.8 trials returned the same initial and repeat counts. Dev.7 returned 32 then 36 on folders, dev.8 returned 36 both times. Counts do not establish command identity.
+
+### Time to visible menu on the desktop
+
+For each sequence, open a fresh process at the same disposable folder. Right-click one TXT, PDF, ZIP, PNG, EXE and empty subfolder in that order, pressing Escape between menus. Each target gets its first click in that process. The TXT click is also the first menu in that process. Let the window settle before this comparison. Explorer already presents the native full menu here. All three used #32768 popups.
+
+Use the [same local observer as dev.7](#067-dev7-visible-first-menu) to measure from Windows input to the first frame with readable menu edges. No commands invoked and no changes to file associations or Explorer menu mode. Allow one or two frames of timing uncertainty. The desktop figures include drawing and are separate from the immediate startup measurements. These are local samples with Windows and extension caches shared between runs. There were no cold boots.
+
+Each cell gives three fresh-process timings in milliseconds and their median. Exclude the preliminary Explorer trial because two observers may have shared the pilot log. The comparison used a single observer, nine processes and 54 popups.
+
+| Target | File Explorer | dev.7 | dev.8 |
+| --- | --- | --- | --- |
+| TXT first | 297, 313, 297 → 297 | 157, 141, 157 → 157 | 156, 156, 140 → 156 |
+| PDF | 109, 78, 93 → 93 | 125, 109, 110 → 110 | 109, 109, 93 → 109 |
+| ZIP | 110, 94, 109 → 109 | 109, 93, 109 → 109 | 94, 94, 109 → 94 |
+| PNG | 203, 156, 172 → 172 | 172, 141, 156 → 156 | 156, 157, 156 → 156 |
+| EXE | 94, 78, 78 → 78 | 125, 93, 109 → 109 | 93, 109, 109 → 109 |
+| Folder | 187, 172, 188 → 187 | 188, 218, 219 → 218 | 188, 172, 172 → 172 |
+
+The clearest gains over dev.7 were in early preparation and the folder result. Most settled file differences are within measurement uncertainty. TXT, PNG and folders missed the 150 ms visible target. Explorer was quicker on PDF and EXE in this sample. Other extensions, theme changes and startup load can still affect results.
+
+### Regression and deployment evidence
+
+- Local scripts/Verify.ps1 -Launch -CloseAfterSmokeTest reported clean x64 dev.8 at 342dcc3 and 292 passing core checks. The first desktop run stopped at the rounded-selection assertion in VerifyItemAppearanceAsync. The saved option was enabled. That assertion samples the row after 120 ms, while ItemChrome applies the radius in a deferred callback. Timing is a possibility. The root cause was not established. A full unchanged rerun passed the desktop and persistence tests. The packaged preview suite also passed including UI polish, Settings, title bar, search and navigation stress. No assertion was weakened.
+- scripts/Pack-WindowsRelease.ps1 -Smoke matched all 523 files and passed normal and 240-character launch checks. Local x64 ZIP SHA-256 was 958820947b7284772bec48fed5d62f0651df0b4c0dc201bc50c8a5692f1c7234. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51670528513) passed core and rendered checks. [Windows packaging](https://github.com/EtherealProject3D/Sector-System/actions/runs/51670528503) passed ZIP and MSI payload comparison, disposable folder activation and restoration, and the high contrast transition ForceLight → Default → ForceLight.
+- After rechecking the ZIP hash and all 523 files against the versioned dev copy, scripts/Update-DevShortcut.ps1 backed up dev.7 and updated both opted-in commands. A repeat run made zero changes with both targets matched. The shortcut rendered This PC. Default folder activation opened the package directory and Open in Sector opened its extracted Assets folder. Verified contents and both statuses in Settings, canceled and closed the three test windows. The separate MSI still reports dev.6. No public download or manual Extract All test was part of this dev deployment.
+
+## 0.6.7-dev.9 view filters and Quick access
+
+### Desktop checks during development
+
+- Used an isolated 11-item folder and temporary settings. Include Images showed 2, adding Videos showed 3, switching Images to Exclude left 1 video, and clearing restored all 11. Remembered Images survived restart. Clearing removed the saved preference. Filter remained accessible in the narrow pane overflow.
+- Pinned a folder by dragging to the Quick access heading, repeated it without duplication, then pinned two folders together. Dragged a pin ahead of another, restarted and confirmed the order. Unpinned a shortcut and confirmed the source remained. Used the native folder menu to pin and dragged from the left pane to the right heading. Both sidebars agreed.
+- Early quick drags could complete without a routed Drop. Sector now also checks for a local mouse release on its own visible target when Windows reports no operation. This recovery only pins or reorders. An early icon test counted one retained selection twice. The fix clears stale indices and restores matching visible paths once. No diagnostic startup mode ships.
+- The rendered suite checks filtered selection in Details, icons and search, removal of a hidden selection, and Windows storage data for folders and mixed files/folders. A live drag from a separate File Explorer window remains unverified. To check it, drop two disposable folders onto the heading, repeat, then try a mixed file and folder. Expect two unique pins, no additional mixed pin and unchanged source contents.
+
+### Clean build and deployment
+
+- scripts/Verify.ps1 -Launch -CloseAfterSmokeTest verified clean Windows x64 0.6.7-dev.9 at c1e231a744fb809c249a0d035365198fe791645d. All 313 core checks, launch, rendered previews, navigation stress and window persistence passed. The core harness still reports CA1416 warnings on Windows APIs.
+- scripts/Pack-WindowsRelease.ps1 -Smoke verified 523 files and normal and 240-character launches. Local ZIP SHA-256 was 8bc8b7683dae1e419bef0250eb33acb33f97d088b232c65ec6c5163484b9e1d2. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51675987906) and [Windows packaging](https://github.com/EtherealProject3D/Sector-System/actions/runs/51675987910) passed, including the MSI comparison, disposable folder activation and restoration and high contrast transition.
+- Verified the ZIP hash, dev extraction and product metadata. Repeated the rendered suite on the extracted copy before running scripts/Update-DevShortcut.ps1. The dev.8 shortcut was backed up. Both enabled commands matched dev.9 and a second run changed neither. Launched This PC from the shortcut, the package directory by default activation, and Assets via Open in Sector. Confirmed both registrations in Settings and canceled. Closed only the verification windows.
+- In the packaged copy, an initial automated typing attempt did not populate the extension field. Selecting Include for Extensions and typing zip showed the single archive. Setting .zip via the editor also worked. Exclude showed the folder and checksum, and Clear filters restored all three. No folder preference was saved. No public download or manual Extract All test was part of this pass.
+
+## 0.6.7-dev.10 selection and Quick access
+
+[Architecture and performance review](PERFORMANCE.md) · [Windows CI](https://github.com/EtherealProject3D/Sector-System/actions/runs/51682227126)
+
+### Comparison
+
+The user saw slow highlighting and roughly one second for repeated folder menus on dev.9, even in a fresh window. The full slowdown did not reproduce here. Timing layers are distinct. Do not subtract one test's result from another.
+
+- Use scripts/Measure-Performance.ps1 -Executable <exe> -Interactions -Trials 2. An isolated 1,000-folder listing uses the last two visible rows in Details. Each of 24 samples selects the penultimate folder by index, waits for the next composition callback, then prepares the menu on the last folder. Next-frame includes the selection work and ends before display presentation. No menu commands run.
+- For dev.8 and dev.9, extracted the original sources with git archive and added the same benchmark entry point and timing method. The original item membership test was wrapped unchanged. Timings are local x64 Release runs. Baselines for the other tests used the existing clean versioned binaries. A first attempt to scroll before layout failed to realize the target rows. All reported runs waited for layout and validated both rows.
+- Run -FirstMenu Folder -Trials 6 separately. Each process warms up for 1.5 seconds and prepares the same menu twice without displaying it. Dev.8 and dev.9 alternated in blocks of three in ABBA order. Dev.10 followed separately. Visible menus used a fresh normal process with four sibling folders, one right-click per folder and Escape between them. See the [desktop timing method](#067-dev7-visible-first-menu). These are local samples and shared Windows caches may affect the first menu.
+
+| Measurement in ms | dev.8 342dcc3 | dev.9 c1e231a | dev.10 4437f25 |
+| --- | ---: | ---: | ---: |
+| Selection median / p95 | 2.04 / 3.41 | 1.98 / 3.16 | 0.48 / 1.70 |
+| Next composition callback median / p95 | 3.64 / 7.98 | 3.44 / 8.43 | 1.80 / 6.22 |
+| Changed-folder menu readiness median / p95 | 46.42 / 86.74 | 45.94 / 123.73 | 47.98 / 135.24 |
+| Same-folder repeat readiness median | 56.42 | 58.65 | 60.23 |
+| First visible menu | 422 | 391 | 140 |
+| Next three visible menus | 109, 94, 94 | 110, 94, 94 | 94, 94, 94 |
+
+Median selection work fell by 76% versus dev.9. Changed-target menu preparation was slightly slower in this sample, with a higher p95. None of these runs reproduced the reported one-second repeat delay. The difference in first-visible samples cannot be attributed to the code from one launch each.
+
+The default benchmark (-Trials 1) also passed List and Medium icons interaction at 325 and 5,000 files. At 5,000 items the listing / first item frame took 56 / 255 ms in List and 57 / 187 ms in Medium icons. The 48-thumbnail pass took 1,267 ms with an empty process cache and 30 ms on repeat.
+
+### Dragging
+
+- In the dev.9 implementation the sidebar borders could change layout and both targets lit up. The old fallback could also confuse a canceled drag with a release. With that fallback removed, a fast drag sometimes arrived at the destination before WinUI started its drag loop. The isolated trace showed no routed Drop. Capturing that case and confirming release on the same target restored pinning and reordering. No prototype trace or temporary manual mode is in the committed app.
+- In temporary settings, tested pinning, reordering and persistence, dropping two selected folders from the left Details view onto the right heading, duplicate rejection and a mixed file/folder drop. Source contents and the two selected rows survived. Checked both headings and the target dimensions at all three densities in the rendered suite. The automated gesture is a fast mouse drag. A slow physical hover and a drag from a separate File Explorer window remain manual checks.
+
+### Build and deployment
+
+- Initial 3ab0c80 failed local and CI core compilation because the shared Shell code referred directly to the desktop diagnostic logger. The follow-up c27fac3 passed after routing timings through an optional callback. The temporary manual benchmark session initially exited via automatic cleanup. Moving the temporary marker check before cleanup allowed isolated drag tests. An initial sizing change also left the standard heading at its old height. Final 4437f25 centers the label and tests a minimum 46-unit target with unchanged width and height during hover. An unpin and a left-to-right drag to the lower edge of the new target passed on an isolated copy of this revision.
+- scripts/Verify.ps1 -Launch -CloseAfterSmokeTest reported clean Windows x64 0.6.7-dev.10 at 4437f254165e0732e57412c6bb8fee5fd2dadc65, all 313 core checks, launch, preview, navigation stress and normal window persistence passed. The linked core harness still emits Windows-only API warnings. scripts/Pack-WindowsRelease.ps1 -Smoke matched all 523 files, tested launch and close and rendered at a 240-character executable path. Local SHA-256 9f2420f016785c670b509e4547d43bcb29f93996410faa56c7011d974719962a.
+- The [CI packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/51681134550) was for the earlier version bump 3ab0c80. It passed separately from the failed core compilation. The workflow path filter did not trigger for the subsequent source-only fixes. The 4437f25 ZIP was built and verified locally. No public release or Explorer Extract All acceptance was requested.
+- Windows foundation CI passed at 4437f25. Reverified the SHA-256, extracted payload and product version and repeated the desktop suite on the versioned dev copy. scripts/Update-DevShortcut.ps1 backed up the dev.9 shortcut and updated both enabled Explorer registrations. On repeat both matched and neither changed. Desktop shortcut opened This PC, default folder activation opened the verified folder, and Open in Sector opened Assets. Selected the ZIP, included Compressed, and cleared the filter. The count changed from three to one and back with one selection throughout. The flyout still appeared in the accessibility tree after automated Escape in this check. Physical dismissal should be checked if it persists. Closed the test windows. No changes to the separate installed copy or Win+E.
+
+## 0.6.7-dev.11 Quick access and intermittent delays
+
+The user saw no pin cue or result in dev.10. A fresh process sometimes stayed sluggish for minutes and right-click was intermittent. Closing and reopening helped. Dev.11 uses a single drop surface over the heading and listens for handled mouse movements before a Windows drag starts.
+
+### Quick access
+
+- In an isolated development profile, dragged Trial Cedar from Details onto Quick access. Reopened the window and verified the pin. Selected two adjacent folders with Shift+Down, dragged from the Date modified column and confirmed two new pins. The source listing kept both folders.
+- In a separate diagnostic build, deliberately disabled CanDragItems for Details. Dragging Trial Dune onto the heading still pinned it once. The temporary override and manual test mode were removed before the clean build. The clean rendered tests check target dimensions, inside and outside hits, cue text and stable row geometry in each density. An initial Compact failure led to a taller heading and a measurement after layout.
+- Automated mouse input makes a single move. On the packaged build in Compact Details with tree controls visible, dragged a disposable folder onto the heading. Confirmed the pin and both source rows, unpinned it and checked that the original settings file hash was restored. An instant folder-to-folder drag did not transfer the source in either packaged dev.10 or dev.11. Do a sustained drag for that separate case. Still check continuous feedback while moving slowly, Escape, a physical Explorer-to-Sector drop and pinning in the user's normal folder. Release on the **Quick access heading**. Existing folder rows remain file transfer targets.
+
+### Responsiveness
+
+With scripts/Measure-Performance.ps1, alternated the installed development copies in order 10, 11, 11, 10. Each block used two -StartupOnly launches, two -FirstMenu Folder -ImmediateMenu launches and one 12-sample -Interactions run on 1,000 folders. Windows was already running, with a second benchmark window sampling periodically. Timings are milliseconds. Menus stop at popup readiness, before presentation.
+
+| Measurement (median unless marked) | dev.10 | dev.11 |
+| --- | ---: | ---: |
+| First usable drive view | 635 | 633 |
+| Immediate folder menu | 107 | 81 |
+| Repeat on same selection | 62 | 63 |
+| Selection handler | 0.54 | 0.48 |
+| Selection through next frame | 2.07 | 2.04 |
+| Changed folder menu | 48.44 | 48.98 |
+| Changed folder menu p95 | 135 | 138 |
+
+The small sample does not establish a general speedup. A separate experiment moving folder warm-up before PNG failed to improve the timing consistently and was reverted. No live menu caching or extension changes. The several-minute stall and the first launch after a Windows reboot are still unverified.
+
+Two extended runs measured 62 actions with five seconds between actions. Other local verification was running during parts of these trials. The initial diagnostic build with default settings took 319 s. Menu readiness reached 351 ms, of which QueryContextMenu accounted for 345 ms. Repeated with the clean packaged build and a disposable copy of local preferences in the same 1,000-folder fixture. The first drive view took 761 ms. Over 317 s, selection took 0.68 ms median and 1.73 ms maximum. Menu preparation took 222 ms median, 244 ms p95 and 251 ms maximum. Median binding was 4 ms and the native query alone took 217 ms median. The original settings digest matched after the run. No specific extension was isolated.
+
+The default benchmark also passed List and Medium icons at 325 and 5,000 files. At 5,000, first item frames took 250 ms in List and 130 ms in Medium icons. The 48-thumbnail run took 1,002 ms initially and 43 ms on repeat.
+
+### Windows verification and deployment
+
+- Clean Windows x64 0.6.7-dev.11+a183b14b0329e8cb25e804ee14725d5734ea008d. `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` passed 313 core checks, the rendered Windows suite, 40 navigation cycles and window persistence. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51690800959) and [Windows release ZIP with folder activation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51690801030) passed.
+- `./scripts/Pack-WindowsRelease.ps1 -Smoke` passed ZIP integrity, extracted launch and the 240-character executable path. All 523 files matched the staged desktop build and its rendered suite passed. Local SHA-256 9e1a5ff532fd904dcaeaa9403923cf3bc6566caf7ec35f0b48e16ab5628ae5ac.
+- `./scripts/Update-DevShortcut.ps1` backed up the previous shortcut, updated both enabled Explorer commands and confirmed both matches without further writes on a repeat invocation. Verified the correct executable and tab through the desktop shortcut (This PC), default folder verb (pack) and Open in Sector (Assets). Closed all test windows.
+
+## 0.6.7-dev.12 Quick access insertion
+
+The user dragged from a Sector folder view to the gap between existing pins. Earlier checks targeted the heading, leaving that specific gesture uncovered.
+
+- Drag one or more folders from Sector. The upper and lower edges of visible top-level pins show an accent line. The edge depth is 22% of the row height, capped at seven device-independent pixels. The heading still appends. The center targets the folder for transfer. Tree children, files, mixed selections and external storage do not opt into edge insertion. For expanded parents, use the next top-level pin's upper edge to insert after the tree.
+- In temporary settings, pinned two test folders at the heading. Dropped Blue on the lower edge of Amber and Cedar on the upper edge of Dune. Confirmed Amber, Blue, Cedar, Dune in order with all four source folders still present. The temporary profile bypass was removed before commit.
+- The first desktop suite attempt failed a dialog focus brush check. The next caught a misplaced line in Comfortable density. Fixed the marker position at viewport edges and resolved the current sidebar row by coordinates for both pin and transfer routing. The rendered suite passed all densities on rerun. It checks upper and lower anchors, marker alignment, stable geometry, center destination, mixed selection exclusion and marker cleanup.
+- The native copy, move, conflict and history checks exercise real Windows transfers. As in dev.11, a single-motion automated drag onto a folder center did not complete a transfer during development. The automation emits just one movement. A sustained physical center drop with disposable folders, Ctrl-copy, Escape and the continuous line while moving through several gaps remain manual checks. A release outside the pin area during a captured pin gesture cancels that edit.
+
+### Clean build and deployment
+
+- Repeated with the clean packaged executable in Compact Details. Pinned two disposable folders via the heading, inserted a third between them and observed all five source entries and the expected three shortcuts. A single-step center drag of the fourth folder neither pinned nor transferred it. Unpinned the three test entries and verified that the original preferences file hash and pin count matched.
+- Clean Windows x64 0.6.7-dev.12+9dde25a6e2d0cce1ac2e55eaa5c66ece02b32d62. `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` passed 317 core checks, the rendered suite, 40 navigation cycles and window persistence. `./scripts/Pack-WindowsRelease.ps1 -Smoke` passed archive and payload checks, launch, close and the 240-character path. Local ZIP SHA-256 4d1ca5ffd094e3f09a4bdabfdc3f213d4e7d775b2c2f3f8699479061b9e4d684. All 523 files matched the versioned desktop copy.
+- Rechecked the extracted executable with the rendered suite. `./scripts/Update-DevShortcut.ps1` backed up dev.11 and updated the dev shortcut and both enabled commands. A second run reported both commands matched, with no changes. Verified each target process and tab in Windows. The shortcut opened This PC, the default folder verb opened pack and Open in Sector opened Assets. Closed the test windows and left the existing dev.11 process alone.
+- [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51696687654) and [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/51696687650) passed, including the installer comparison and disposable Windows profile checks.
+
+## 0.6.7-dev.13 responsiveness recovery
+
+### Desktop comparison
+
+On 2026-12-24, used the same 120 disposable folders on local storage in Details, with the existing Windows profile and extensions. Each version opened a fresh window. With the desktop inspector active, click three different entries, right-click the fourth, Escape, right-click the fifth, Escape and Alt+F4. The menu values use the first and second menus in that window, after startup. Explorer retained its default configuration and Sector used its native full menu. Cold boot and screen reader behavior remain separate checks.
+
+Approximate milliseconds from last input to a matching highlight color, a popup with readable contrast, or a hidden window. The local passive test probe sampled the display without saving frames. Allow roughly 16–30 ms for input clock and sampling. A zero means the first sample already matched. Exit is measured from the same input. Explorer shares its process. These are small samples. The inspector itself created substantial UI Automation load, so use the results for relative comparison under that load.
+
+| Version | Three highlights | First menu | Next menu | Window hidden | Process exit |
+| --- | --- | ---: | ---: | ---: | ---: |
+| File Explorer | 31, 15, 0 | 219 | 187 | 0 | shared |
+| dev.8 | 63, 344, 328 | 1344 | 391 | 78 | 375 |
+| dev.12 | 78, 344, 359 | 1344 | 422 | 171 | 390 |
+| dev.13 | 63, 47, 63 | 531 | 125 | 47 | 203 |
+
+The initial comparisons targeted visible filenames and dev.13 targets the selectable row. A whole-row repeat on dev.12 yielded 172, 344 and 328 ms, a first query of 1326 ms that exceeded the popup sampling window and a second visible menu of 438 ms. The initial dev.12 Shell queries took 964 and 78 ms. Dev.13 queries took 453 and 54 ms. Selection and dispatch together took at most 3 ms in these menu traces. The first visible menu still exceeds the 150 ms goal. See [profiling and limitations](PERFORMANCE.md#067-dev13-responsiveness-recovery).
+
+### Without continuous desktop inspection
+
+Run `./scripts/Measure-Performance.ps1 -Executable $exe -Interactions -Trials 3` on the versioned builds. With 1,000 folders, dev.12 and dev.13 had respective selection medians of 0.50 and 0.56 ms. Next-frame medians were 2.07 and 3.33 ms, with p95 of 7.79 and 5.14 ms. Native menu preparation medians were 48.87 and 64.64 ms, with p95 of 137.98 and 102.35 ms. This test stops before the popup is shown. It did not reproduce the long desktop pauses and shows no uniform speedup. Dev.8 predates the interaction fixture and was compared on the desktop only.
+
+### Windows verification and local deployment
+
+- Clean Windows x64 0.6.7-dev.13+6be1baa1f44c6db9c9201a09bc3124cd4791325b. `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` passed 318 core checks, all rendered checks, navigation stress and placement persistence on rerun. The first clean Debug launch reported BlueFolder false alone. Direct generic icon comparisons matched 10/10 each for Debug and Release. The Release prototype, unchanged clean rerun and extracted build passed. The cause of that one result remains unknown.
+- `./scripts/Pack-WindowsRelease.ps1 -Smoke` passed including launch at a 240-character path. Local ZIP SHA-256 d29f8dc7e25b6cf43d6f570588fdf22c7301b964f2c1429d0e423b935847a529. All 523 files matched the extracted versioned desktop copy. The packaged suite passed hidden status, metadata, search location, drag data, view templates and navigation. With two files selected via Shift+Down, Shift+F10 then Escape retained both and their total.
+- `./scripts/Update-DevShortcut.ps1` backed up the dev.12 shortcut and updated both opted-in commands. A second run made no changes and reported both matches. Checked dev.13 process paths and visible tabs for the desktop shortcut (This PC), default folder action (pack) and Open in Sector (Assets). Closed the test windows.
+- [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51701182597) and [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/51701182620) passed including installer comparison and disposable profile activation. The user confirmed Quick access insertion on dev.12. Check responsiveness during ordinary physical use after a fresh startup, first menus after pauses and screen reader presentation. Retain earlier center-transfer checks.
+
+## 0.6.7-dev.14 and 0.6.7 release candidate
+
+### Builds and acceptance
+
+2026-12-24, Windows 11 x64 build 26300. The user confirmed dev.13 feels much better and previously confirmed Quick access insertion. Clean dev.14 c5af8bd05128b3feea6cdfa94d46a263f2c20cd5 and candidate a3569db5b2e81ec34d62d605f835813d99b8614d differ only in Version.props, STATUS and CHANGELOG. Both passed `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` with 340 core checks, rendered views, search, drag data, UI polish, 40 navigation cycles, settings and window persistence. Both passed `./scripts/Pack-WindowsRelease.ps1 -Smoke` including the 240-character path.
+
+- Initial dev.14 Debug verification at 6626001 reproduced the intermittent BlueFolder failure. At 00e3451 an empty ordinary folder got the native software bitmap in both modes. This isolated the issue from the populated Assets directory. An early 559fb12 package predates the fix and is superseded. Use only a3569db for release.
+- Replaced comparison of rendered pixel buffers with the Windows Shell system image list and icon index. The new tests cover 24 concurrent ordinary and explicit icon reads, the empty folder in both modes, populated Assets and native resource artwork. The final clean builds and versioned dev copy passed. The exact reason the earlier raster data differed is unconfirmed.
+- In dev.14 the live filter flyout showed 2 of 9 for Images, 3 with Compressed added, 1 when excluding Images with Compressed included, 7 when only excluding Images and all 9 after clearing. A directory named Folder.jpg remained a folder. No test rule was saved. Tests covered all categories, same-folder pane independence, custom exclusion, refresh, selection cleanup and folder/search indicators.
+
+### Performance
+
+- Same 120-folder Details desktop fixture as dev.13. With UI inspection active, highlights took 47, 63 and 62 ms. The first visible native folder menu took 156 ms and another after roughly ten seconds took 141 ms. Native queries accounted for 84 and 70 ms. Alt+F4 hid the window in 78 ms and the process exited by 218 ms. Allow 16–30 ms sampling uncertainty. The first menu remains near the 150 ms goal. These samples make no guarantee about cold boots or third-party extensions.
+- `./scripts/Measure-Performance.ps1 -Executable $exe -Interactions -Extended -Trials 1` on packaged dev.14 ran 62 interactions over 310 seconds on 1,000 folders. Median / p95 / max in ms were 0.66 / 1.02 / 1.90 for selection, 2.04 / 2.68 / 3.66 to the next frame and 66.40 / 84.06 / 95.25 for native menu preparation. Other isolated checks ran on the same computer. This measures preparation before presentation.
+- On the Explorer-extracted candidate, three fresh processes per target with `-FirstMenu Folder` or `-FirstMenu File -MenuFileType txt` and `-ImmediateMenu` gave 122–143 ms for folder and 103–115 ms for TXT preparation. Two standard trials passed 325- and 5,000-entry Medium icons and List layouts, large listing interaction and 48-photo loading. All 47 outdated thumbnail requests canceled each time. First frame with an item in 5,000-entry List took 338–355 ms.
+
+### Release files and deployment
+
+The intended release files were built locally. Verify these exact digests before publication. The CI jobs independently built and checked the source.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| SectorSystem-v0.6.7-win-x64.zip | 03063ad5fee4e45d0554b806c7b98b4728aee54c1407ac3f16cbec4069d04711 |
+| SectorSystem-v0.6.7-win-x64.msi | 04f8b76c2f48eba538c2666be38cdcadcde24db8a35bca55baeebaed3e9a9c62 |
+
+- File Explorer displayed Assets, Views and SectorSystem.exe inside the ZIP. Used the Windows Extract All wizard, then `python scripts/release_zip.py` with the archive, sidecar hash and Explorer output. All 523 files matched. Launched from that directory and inspected About Sector. Version 0.6.7, x64, clean, full a3569db commit confirmed. The user's settings SHA-256 was unchanged after launch and close.
+- `./scripts/Pack-WindowsInstaller.ps1` with the candidate ZIP and `-PreviousZipPath` pointing to the fresh checksummed v0.6.6 release download validated MSI payload equality. Isolated fresh install, startup, upgrade, downgrade guard, rollback, uninstall and settings preservation passed. The detached portable update and rollback also passed. Both new checksum sidecars were checked against the staged release files.
+- Packaged dev.14 ZIP SHA-256 2b5ed8a44ae8d6230d72b22feeb34fe1573508ec917bb8d888b2030d6cf4f104. All 523 extracted files matched before deployment. Repeated the rendered suite there. `./scripts/Update-DevShortcut.ps1` backed up dev.13, updated both enabled Explorer commands and was idempotent. Verified the dev.14 process and visible This PC, pack and Assets tabs from the shortcut, default folder verb and Open in Sector. Settings remained byte-identical.
+- GitHub [dev.14 foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51704445586), [candidate foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51704485263) and [candidate packaging](https://github.com/EtherealProject3D/Sector-System/actions/runs/51704485169) passed, including installer comparison and disposable profile integration and menu checks.
+- Signing is deferred. A cold reboot, dedicated screen reader session and a second computer on this exact build were outside this local pass. After approval and publication, repeat the downloaded asset checks in [release packaging](RELEASE_PACKAGING.md), including fresh Explorer extraction and live updates from v0.6.6.

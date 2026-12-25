@@ -42,6 +42,27 @@ public partial class App : Application
         if (!string.IsNullOrEmpty(report) && Path.GetDirectoryName(Path.GetFullPath(report)) == Path.TrimEndingDirectorySeparator(Path.GetTempPath())
             && Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal)) _ = VerifyPreviewsAsync(report, main);
     }
+    private static async Task<bool> VerifyFolderArtworkAsync(string assets)
+    {
+        // The build output can carry Shell artwork of its own. Exercise the
+        // ordinary-folder preference on a controlled directory in both modes.
+        var folder = Directory.CreateTempSubdirectory("Sector-Icon-");
+        try
+        {
+            var blue = await ShellIconService.GetAsync(folder.FullName, true, true);
+            var native = await ShellIconService.GetAsync(folder.FullName, true, false);
+            if (blue is not Microsoft.UI.Xaml.Media.Imaging.BitmapImage ||
+                native is not Microsoft.UI.Xaml.Media.Imaging.SoftwareBitmapSource)
+                throw new InvalidOperationException($"Empty folder artwork failed. Blue {blue?.GetType().Name ?? "missing"}, native {native?.GetType().Name ?? "missing"}.");
+
+            var actual = await ShellIconService.GetAsync(assets, true, true);
+            var resource = Path.Combine(Environment.SystemDirectory, "imageres.dll") + "|2";
+            var custom = await ShellIconService.GetAsync(resource, true, true);
+            return actual is not null && custom is Microsoft.UI.Xaml.Media.Imaging.SoftwareBitmapSource;
+        }
+        finally { folder.Delete(); }
+    }
+
     private static async Task VerifyPreviewsAsync(string report, MainWindow main)
     {
         bool hiddenItems = false;
@@ -53,7 +74,7 @@ public partial class App : Application
             var asset = Path.Combine(assetDirectory, "SectorFolder.png");
             var custom = await Services.PreviewService.GetAsync(asset, false);
             var photo = await Services.PreviewService.GetAsync(asset, true);
-            var blue = await Services.ShellIconService.GetAsync(assetDirectory, true, true);
+            var folderArtwork = await VerifyFolderArtworkAsync(assetDirectory);
             var navigationStress = await main.VerifyNavigationStressAsync();
             await Task.Delay(150);
             var driveBars=main.VerifyDriveBars(out var heights);
@@ -67,7 +88,7 @@ public partial class App : Application
             var json = System.Text.Json.JsonSerializer.Serialize(new
             {
                 CustomPng = custom is not null, PhotoThumbnail = photo is not null,
-                BlueFolder = blue is Microsoft.UI.Xaml.Media.Imaging.BitmapImage, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress,
+                BlueFolder = folderArtwork, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress,
                 NavigationSymbols=main.VerifyNavigationSymbols(), DriveBars=driveBars, BarHeights=heights, DragData=dragData, UiPolish=await main.VerifyUiPolishAsync(),
                 HiddenItems = hiddenItems, SearchViews = searchViews, Pass4Inspector = pass4Inspector, SettingsWindow = await main.VerifySettingsWindowAsync(),
                 TitleBar = await main.VerifyTitleBarAsync()

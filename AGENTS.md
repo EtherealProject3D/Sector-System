@@ -15,6 +15,10 @@ Before implementation on each `sector it`, choose the version change and update 
 
 Keep application metadata and future package versions derived from Version.props. Record application changes under their version in CHANGELOG.md. Run Verify.ps1 and record its application version, Git commit, and source state. Use clean, verified builds for release acceptance. Preserve rollback commits and create milestone tags only after explicit approval. Never move or overwrite a tag or promote changes to main without separate approval.
 
+## Local development shortcut
+
+When asked to update an existing Sector System Dev desktop shortcut, keep versioned copies under %LOCALAPPDATA%\Programs\SectorSystemDev\<version>-<short-commit>. Verify the extracted payload and version, then run `./scripts/Update-DevShortcut.ps1 -Executable $verifiedDevExe` in PowerShell 7. Use this script for each shortcut update. The folder double-click and Open in Sector context commands independently follow the outgoing dev copy when enabled. Check FolderCommandMatches and ContextCommandMatches for the enabled commands. Respect Restore File Explorer, disabled commands, another copy or a different default. Preserve prior builds, stable installation and Win+E.
+
 ## Product constraints
 Windows 11 x64; C#, WinUI 3, XAML, MVVM and Windows Shell/Win32/COM services. Standalone application: never modify or replace stock Explorer, change Known Folder registry paths, force OneDrive changes, require admin, collect telemetry or persist browsing history. Settings belong only to Sector System.
 

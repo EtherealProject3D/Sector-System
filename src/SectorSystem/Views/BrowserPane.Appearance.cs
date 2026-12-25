@@ -20,20 +20,31 @@ public sealed partial class BrowserPane
         ItemChrome.Track(ClassicDriveList, () => roundedSelection);
         ItemChrome.Track(SearchResultList, () => roundedSelection);
         ItemChrome.Track(SearchResultGrid, () => roundedSelection);
-        SearchResultGrid.ContainerContentChanging += UpdateHiddenItemStatus;
-        ItemsList.ContainerContentChanging += UpdateHiddenItemStatus;
-        IconGrid.ContainerContentChanging += UpdateHiddenItemStatus;
-        SearchResultList.ContainerContentChanging += UpdateHiddenItemStatus;
-        ItemsList.SelectionChanged += (_, _) =>
+        SearchResultGrid.ContainerContentChanging += UpdateItemAccessibility;
+        ItemsList.ContainerContentChanging += UpdateItemAccessibility;
+        IconGrid.ContainerContentChanging += UpdateItemAccessibility;
+        SearchResultList.ContainerContentChanging += UpdateItemAccessibility;
+        ItemsList.SelectionChanged += (_, changes) =>
         {
-            if (!updatingMarqueeSelection) UpdateDetailsSelectionShading();
+            if (updatingMarqueeSelection || !alternateDetailsRows || ViewModel.View != ItemView.Details) return;
+            if (changes.AddedItems.Count + changes.RemovedItems.Count > 8)
+            {
+                UpdateDetailsSelectionShading();
+                return;
+            }
+            foreach (var item in changes.AddedItems.Concat(changes.RemovedItems))
+                if (ItemsList.ContainerFromItem(item) is SelectorItem row) ShadeDetailsRow(row);
         };
     }
 
-    private static void UpdateHiddenItemStatus(ListViewBase sender, ContainerContentChangingEventArgs args)
+    private void UpdateItemAccessibility(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        AutomationProperties.SetItemStatus(args.ItemContainer,
-            !args.InRecycleQueue && args.Item is FileEntry { IsHidden: true } ? "Hidden" : "");
+        // Publish metadata once per realized row. The visual cells remain available
+        // in the raw tree without multiplying the controls a client must inspect.
+        var entry = args.InRecycleQueue ? null : args.Item as FileEntry;
+        var search = sender == SearchResultList || sender == SearchResultGrid;
+        AutomationProperties.SetFullDescription(args.ItemContainer, entry?.DescribeItem(search) ?? "");
+        AutomationProperties.SetItemStatus(args.ItemContainer, entry?.IsHidden == true ? "Hidden" : "");
     }
 
     private void UpdateDetailsSelectionShading()
@@ -194,7 +205,8 @@ public sealed partial class BrowserPane
                 Find<ShellIcon>(container).FirstOrDefault(icon => icon.Path == entry.FullPath) is { } icon &&
                 Find<TextBlock>(container).FirstOrDefault(label => label.Text == entry.Name) is { } label &&
                 Math.Abs(icon.Opacity - expectedOpacity) < 0.001 && label.Opacity == 1 &&
-                AutomationProperties.GetItemStatus(container) == expectedStatus)
+                AutomationProperties.GetItemStatus(container) == expectedStatus &&
+                AutomationProperties.GetFullDescription(container) == entry.DescribeItem(list == SearchResultList || list == SearchResultGrid))
             {
                 if (entry.IsHidden)
                 {
