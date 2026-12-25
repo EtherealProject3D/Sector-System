@@ -17,8 +17,12 @@ public sealed class SidebarEditor
         Items.Add(folder);
         return folder;
     }
-    public int PinFolders(IEnumerable<string> paths)
+    public int PinFolders(IEnumerable<string> paths, Guid? anchor = null, bool after = false)
     {
+        // Use a saved identity rather than a row index. Hidden pins and expanded
+        // tree children make display indices different from preference indices.
+        if (anchor.HasValue && !Items.Any(item => item.Id == anchor && item.Visible))
+            throw new ArgumentException("The target shortcut is no longer available.");
         var inputs = paths.Select(path => StartupPolicy.TryNormalizeFolder(path, out var full)
             ? full : throw new ArgumentException("Only filesystem folders can be pinned."))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
@@ -37,7 +41,13 @@ public sealed class SidebarEditor
             else
             {
                 var name = Path.GetFileName(path);
-                AddCustom(name.Length == 0 ? path : name, path);
+                pin = AddCustom(name.Length == 0 ? path : name, path);
+            }
+            if (anchor is { } target)
+            {
+                MovePin(pin.Id, target, after);
+                anchor = pin.Id;
+                after = true;
             }
             count++;
         }

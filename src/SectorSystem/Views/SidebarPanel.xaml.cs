@@ -208,6 +208,7 @@ public sealed partial class SidebarPanel : UserControl
                         throw new InvalidOperationException($"Quick access drop target failed its {preset} size or hit test.");
                 }
                 finally { SetPinHint(false); }
+                await VerifyPinEdgesAsync(preset);
             }
         }
         finally { ApplyDensity(original); }

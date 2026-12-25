@@ -69,6 +69,14 @@
         </StackPanel>
       </Grid>
     </Border>
+    <!-- Overlay the seam without resizing the list or intercepting a drop. -->
+    <Grid x:Name="PinMarker" Grid.Row="1" Margin="5,0,7,0" Height="10" VerticalAlignment="Top"
+          Visibility="Collapsed" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
+      <Grid.RenderTransform><TranslateTransform x:Name="PinOffset" /></Grid.RenderTransform>
+      <Border Height="3" CornerRadius="1.5" Background="{ThemeResource SectorAccentBrush}" />
+      <Ellipse Width="10" Height="10" HorizontalAlignment="Left" Fill="{ThemeResource SectorAccentBrush}"
+               Stroke="{ThemeResource SectorSidebarBrush}" StrokeThickness="1" />
+    </Grid>
     <Thumb x:Name="Grip" Grid.Column="1" Grid.RowSpan="2"
                               Template="{StaticResource SidebarGripTemplate}" IsTabStop="True"
                               AutomationProperties.Name="Resize sidebar" ToolTipService.ToolTip="Drag or use arrow keys to resize. Home restores the default." />

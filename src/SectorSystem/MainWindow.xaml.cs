@@ -804,7 +804,7 @@ public sealed partial class MainWindow : Window
         list.ItemClick += Sidebar_Click;
         list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Sidebar_PointerPressed), true);
         list.ContextRequested += Sidebar_ContextRequested;
-        sidebar.EnablePinning(TryQuickDrop, PinFolders, ReorderPin, Sidebar_DragOver, Sidebar_Drop);
+        sidebar.EnablePinning(TryQuickDrop, PlaceFolders, ReorderPin, Sidebar_Drop);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, pane is null ? "Left sidebar" : "Right sidebar");
         sidebar.Configure(layout, host, column, pane is not null);
         sidebar.SetRoundedSelection((appearancePreview ?? settings.Appearance).RoundedSelection);
@@ -1192,8 +1192,10 @@ public sealed partial class MainWindow : Window
         }
         BrowserPane.ShowContextMenu(menu,(FrameworkElement)sender,args);
     }
-    private void PinFolders(string[] paths) =>
-        UpdatePins(editor => editor.PinFolders(paths) > 0, "Pinned to Quick access.", "Already in Quick access.");
+    private void PinFolders(string[] paths) => PlaceFolders(paths, null, false);
+
+    private void PlaceFolders(string[] paths, Guid? anchor, bool after) =>
+        UpdatePins(editor => editor.PinFolders(paths, anchor, after) > 0, "Pinned to Quick access.", "Already in Quick access.");
 
     private void ReorderPin(Guid source, Guid target, bool after) =>
         UpdatePins(editor => editor.MovePin(source, target, after), "Quick access order saved.", "Order unchanged.");
@@ -1214,11 +1216,10 @@ public sealed partial class MainWindow : Window
         SetStatus(success);
     }
 
-    private void Sidebar_DragOver(object sender, DragEventArgs args)=>DragDropSupport.Over(args,SidebarLocation(args.OriginalSource)?.Path);
-    private async void Sidebar_Drop(object sender, DragEventArgs args)
+    private async void Sidebar_Drop(DragEventArgs args, string? destination)
     {
         args.Handled=true;var deferral=args.GetDeferral();
-        try{var destination=SidebarLocation(args.OriginalSource)?.Path;if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args, destination, WinRT.Interop.WindowNative.GetWindowHandle(this),
+        try{if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args, destination, WinRT.Interop.WindowNative.GetWindowHandle(this),
             active => dialogOpen = active, (outcome, move, expected) =>
                 SetStatus(BrowserPane.TransferStatus(outcome, move ? "Move" : "Copy",
                     transferHistory.Record(destination, outcome, expected)))))RefreshOpenPanes();}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7-dev.12 — Insert folders between Quick access pins
+
+- Drag folders from Sector onto a pin's top or bottom edge. An accent line shows where the shortcuts will go. Dropping on the heading still appends.
+- Keep the middle of each pin available for file transfers. Use the same sidebar row for hover feedback and drop handling.
+- Preserve the order of new shortcuts in a batch, skip visible duplicates and keep saved labels when restoring hidden pins.
+
 ## 0.6.7-dev.11 — Quick access drop target and startup responsiveness
 
 - Show a dedicated pin target over Quick access during folder drags. Track mouse movement even when the list never starts a Windows drag. Keep folder transfers and pin reordering separate.

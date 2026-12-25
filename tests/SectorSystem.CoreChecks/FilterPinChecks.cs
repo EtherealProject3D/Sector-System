@@ -94,6 +94,27 @@ internal static class FilterPinChecks
                 File.Exists(Path.Combine(nested, "deep.png")), "moving before a pin and unpinning leave files intact");
             try { editor.Commit(restored, _ => throw new IOException()); } catch (IOException) { }
             check(restored.Folders.Count == 2, "pin save failure rolls back the sidebar");
+
+            var placed = new SidebarEditor(restored.Folders);
+            var alpha = lab.CreateSubdirectory("Alpha").FullName;
+            var beta = lab.CreateSubdirectory("Beta").FullName;
+            var hiddenPin = placed.AddCustom("Keep this label", beta);
+            hiddenPin.Visible = false;
+            check(placed.PinFolders([alpha, path, beta, alpha], first.Id) == 2 &&
+                placed.Items.Select(item => item.Name).SequenceEqual([last.Name, "Alpha", "Keep this label", "Alias"]) &&
+                placed.Items[2].Id == hiddenPin.Id && hiddenPin.Visible,
+                "insertion keeps batch order and hidden identity, skipping duplicates and visible pins");
+            var gamma = lab.CreateSubdirectory("Gamma").FullName;
+            check(placed.PinFolders([gamma], last.Id, true) == 1 && placed.Items[1].Name == "Gamma",
+                "dropping below the first pin inserts before the next one");
+            placed.Commit(restored, service.Save);
+            check(service.Load().Folders.Select(f => f.Id).SequenceEqual(placed.Items.Select(f => f.Id)) &&
+                Directory.Exists(alpha) && Directory.Exists(beta) && Directory.Exists(gamma),
+                "inserted order persists without moving source folders");
+            bool rejected = false;
+            try { placed.PinFolders([Path.Combine(path, "Missing")], Guid.NewGuid()); }
+            catch (ArgumentException) { rejected = true; }
+            check(rejected && placed.Items.Count == 5, "a stale insertion target cannot silently append");
         }
         finally { lab.Delete(true); }
     }

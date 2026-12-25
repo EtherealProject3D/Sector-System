@@ -2,8 +2,8 @@
 
 Updated: 2026-12-24 (America/Los_Angeles).
 Owner: Sector desktop development.
-Development: 0.6.7-dev.11 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Sector desktop development owns Quick access drag recovery, startup and intermittent menu timing and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
+Development: 0.6.7-dev.12 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Sector desktop development owns Quick access insertion between pins, transfer regression checks and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
 ## 0.6.7-dev.11 Quick access and intermittent delays
 

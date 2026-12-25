@@ -82,15 +82,15 @@ public sealed partial class MainWindow
         var point = new Windows.Foundation.Point(cursor.X / scale, cursor.Y / scale);
         SidebarPanel? right = SelectedTab is { DualPane: true } tab ? rightSidebars.GetValueOrDefault(tab.Right) : null;
         var sidebar = LeftSidebar;
-        if (!sidebar.TryQuickTarget(drag, Root, point, out var target, out _, out var hit))
+        if (!sidebar.TryQuickTarget(drag, Root, point, out _, out var initialAfter, out var hit))
         {
-            if (right is null || !right.TryQuickTarget(drag, Root, point, out target, out _, out hit)) return false;
+            if (right is null || !right.TryQuickTarget(drag, Root, point, out _, out initialAfter, out hit)) return false;
             sidebar = right;
         }
         if (!Root.CapturePointer(mouse)) return false;
         StopWatchingFolder();
         if (drag.FoldersOnly) sidebar.SetPinHint(true);
-        sidebar.Highlight(hit);
+        sidebar.ShowPosition(hit, initialAfter);
         Root.PointerMoved += Move;
         Root.PointerReleased += Release;
         Root.PointerCaptureLost += Cancel;
@@ -112,8 +112,8 @@ public sealed partial class MainWindow
         {
             if (args.Pointer.PointerId != mouse.PointerId) return;
             var inside = sidebar.TryQuickTarget(drag, Root, args.GetCurrentPoint(Root).Position,
-                out var current, out _, out var tile);
-            sidebar.Highlight(inside && target == current ? tile : null);
+                out _, out var after, out var tile);
+            sidebar.ShowPosition(inside ? tile : null, after);
         }
         void KeyDown(object sender, KeyRoutedEventArgs args)
         {
@@ -134,13 +134,13 @@ public sealed partial class MainWindow
             End();
             args.Handled = true;
             if (GetForegroundWindow() != owner || released.Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonReleased ||
-                !inside || final != target) return;
+                !inside) return;
             Root.DispatcherQueue.TryEnqueue(() =>
             {
                 try
                 {
                     if (drag.Pin is { } id && final is { } anchor) ReorderPin(id, anchor, after);
-                    else PinFolders(drag.Paths);
+                    else PlaceFolders(drag.Paths, final, after);
                 }
                 catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { SetStatus(ex.Message); }
             });
