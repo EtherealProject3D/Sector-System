@@ -183,6 +183,8 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.7-dev.13 reduces repeated accessibility work on file rows. Quick access insertion is user-confirmed. Check [desktop responsiveness](TESTING.md#067-dev13-responsiveness-recovery) in ordinary use and keep first native menu latency open.
 
+0.6.7-dev.14 and the [0.6.7 candidate](TESTING.md#067-dev14-and-067-release-candidate) passed filter, desktop performance and packaging checks. The user accepted dev.13 responsiveness. Monitor first native menu variation. Pending release approval and post-publication download verification.
+
 ## Windows release signing
 
 - **Deferred.** Evaluate Azure Artifact Signing when signing resumes for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

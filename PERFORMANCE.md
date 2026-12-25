@@ -1,6 +1,12 @@
 # Sector architecture and performance review
 
-Windows 11 x64 · 2026-12-24 · 0.6.7-dev.13 · [measurements](TESTING.md#067-dev13-responsiveness-recovery)
+Windows 11 x64 · 2026-12-24 · [0.6.7 stabilization checks](TESTING.md#067-dev14-and-067-release-candidate)
+
+## 0.6.7-dev.14 follow-up
+
+The user accepted dev.13 responsiveness. Dev.14 retained 47–63 ms desktop selection highlights with UI inspection active. Native menus appeared in 156 and 141 ms in this run. Warm Shell state and the desktop inspector affect the comparison. Continue to monitor the first menu after startup. Over 62 requests spaced about five seconds apart, the maximum measured handler time was 1.9 ms and the maximum native preparation time was 95.25 ms.
+
+The [Windows Shell icon lookup](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetfileinfow) now supplies the image list and icon index for matching ordinary folders. A single generic reference replaces repeated raster comparisons. Explicit resources retain their own artwork.
 
 ## 0.6.7-dev.13 responsiveness recovery
 

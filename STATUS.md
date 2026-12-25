@@ -5,6 +5,12 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.14 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns final performance, filter and regression checks, dev deployment and v0.6.7 candidate packaging. The user accepted dev.13 responsiveness, Quick access insertion and [150% DPI on 32:9](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
+## 0.6.7-dev.14 and 0.6.7 release candidate
+
+Dev.14 c5af8bd is verified on the desktop shortcut and both enabled Explorer commands. The user accepted dev.13 responsiveness. The live filter and sustained interaction checks passed. Ordinary folder artwork now uses Windows icon identity. The first menu measured 156 ms in this desktop check and can vary.
+
+The unsigned candidate a3569db on feature/v0.6.7-release-candidate passed 340 core checks, rendered checks, both Windows workflows, ZIP, MSI, Explorer Extract All, About, isolated upgrade and rollback from v0.6.6. [Evidence and release hashes](TESTING.md#067-dev14-and-067-release-candidate). The separate installed copy and Win+E are unchanged. Stable promotion, tagging and publication await approval.
+
 ## 0.6.7-dev.13 responsiveness recovery
 
 Clean Windows x64 build 6be1baa is on Sector System Dev and both enabled Explorer commands. Dev.12 is retained for rollback. All 318 core checks, rendered rerun, extracted application, ZIP and both Windows workflows passed. [Verification and the transient icon result](TESTING.md#067-dev13-responsiveness-recovery)
