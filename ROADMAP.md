@@ -177,6 +177,8 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.7-dev.10 reduces selection work, stabilizes Quick access feedback and confirms fast releases. The [review](PERFORMANCE.md) and [measurements](TESTING.md#067-dev10-selection-and-quick-access) cover the comparison with dev.8 and dev.9. Follow up on real-world repeat menu latency and physical drag feedback.
 
+0.6.7-dev.11 adds a dedicated Quick access target and tracking for folder presses that never start a normal drag. Verify sustained pointer feedback, a physical drag from Explorer and startup after reboot. Investigate the [Shell query delay after pauses](TESTING.md#067-dev11-quick-access-and-intermittent-delays).
+
 ## Windows release signing
 
 - **Deferred.** Evaluate Azure Artifact Signing when signing resumes for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

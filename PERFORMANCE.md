@@ -1,8 +1,14 @@
 # Sector architecture and performance review
 
-Windows 11 x64 · 2026-12-24 · 0.6.7-dev.10 · [measurements](TESTING.md#067-dev10-selection-and-quick-access)
+Windows 11 x64 · 2026-12-24 · 0.6.7-dev.11 · [measurements](TESTING.md#067-dev11-quick-access-and-intermittent-delays)
 
-## Findings
+## Follow-up on dev.11
+
+Dev.10 failed user acceptance. A drag could give no cue and create no pin. Startup sometimes remained sluggish for minutes, with an immediate recovery after a restart. The desktop automation performs a single move between points, which favored the earlier fast path.
+
+A five-second gap between requests exposed a repeatable cost that a tight loop missed. Run `./scripts/Measure-Performance.ps1 -Executable $exe -Interactions -Extended -Trials 1` for 62 samples. The fixture selects adjacent folders, verifies a changed target and counts native commands without invoking one. Compare BindMs and QueryMs with ChangedMenuMs. All timings end before the popup is displayed. The next useful trace for a slow real folder is the opt-in capture below. Avoid attributing Shell time to any one extension without evidence.
+
+## Earlier findings
 
 The user reports delayed highlighting and roughly one second per folder menu throughout dev.9, including fresh windows. Repeated local menus were much quicker here, so the source of the full delay remains open. A separate fast-drop failure was reproduced and fixed. Selection also had measurable avoidable costs. These results support keeping WinUI 3, C# and the native Windows menu.
 
@@ -15,8 +21,8 @@ The user reports delayed highlighting and roughly one second per folder menu thr
 | Selection | BrowserPane.FileControls, Appearance, Marquee, MainWindow.StatusBar | A regular selection invoked the full command refresh, including a synchronous Windows clipboard lookup and updating unrelated controls. Now clipboard changes and full pane updates handle Paste. Selection updates only selection commands, active inspectors and text. Small changes to striped Details rows repaint affected containers. Background detection precedes marquee viewport discovery. |
 | Native menus | BrowserPane, ShellContextMenu, ShellMenuWarmup | The folder pin command in dev.9 only adds a menu entry until invoked. Startup warms bundled examples on a dedicated STA. Real requests still build a fresh menu on the owner thread. Replacing the selection skips an intermediate clear, and validation after yielding checks the selected target. Keep context objects, identifiers and actions tied to the actual selection. |
 | Dragging | DragDropSupport, MainWindow.QuickAccess, SidebarPanel | Local drags carry paths and type information in a UI-thread session. A process-specific marker distinguishes them from external storage packages. Hover reuses local metadata or a weakly keyed request for an external data view. The final transfer still validates the actual payload and destination. |
-| Pinning | SidebarEditor and SettingsService | The Quick access heading has a fixed minimum hit area. Its label changes in place during a local folder drag. Only the hovered row gets a tint. Normal local pin and reorder operations wait for drag completion before rebuilding the sidebar. A fast drag already on a valid target takes pointer capture and requires a matching release. Escape or lost capture discards the pending action. Pinning never asks the source to move files. |
-| Icons and previews | ShellIconService, PreviewService | Icon extraction uses four workers and clears its task cache at 128 entries. Thumbnails use two workers, cancellation and a 128-entry / 16 MiB encoded cache. Keep WinRT image sources per realized control. Profile eviction and queue wait before changing these caches if scrolling degrades. |
+| Pinning | SidebarEditor and SettingsService | The Quick access heading has a fixed minimum hit area. An independent drop surface covers the heading during a local folder drag. A pin glyph remains visible on the icon rail. Pointer tracking can take over when a press reaches the heading without a Windows drag. Normal local pin and reorder operations wait for drag completion before rebuilding the sidebar. A fast drag already on a valid target takes pointer capture and requires a matching release. Escape or lost capture discards the pending action. Pinning never asks the source to move files. |
+| Icons and previews | ShellIconService, PreviewService | Rows consolidate property and size updates at low dispatcher priority. Unloaded rows skip the queued lookup. Four workers extract icons. At 128 entries the cache evicts the oldest task on insertion. Thumbnails use two workers, cancellation and a 128-entry / 16 MiB encoded cache. Keep WinRT image sources per realized control. Check queue wait and repeated Shell requests if scrolling degrades. |
 | Settings and file operations | SettingsService, TransferService, rename and transfer histories | Explicit settings writes replace a temporary file. Transfer preparation validates paths before the Shell action. Keep file transfers separate from shortcut edits. Folder-row drops remain transfers, the heading pins, and pin reordering uses identities. |
 | Delivery | Version.props, Verify, packaging, Update Manager | Verify the build identity and ZIP contents before switching the local shortcut. Keep opt-in registrations, the stable release and the previous versioned directory independent. Update download and rollback are outside the selection and menu path. |
 

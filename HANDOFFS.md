@@ -692,3 +692,9 @@ Continue at the feature head. Clean application 4437f25 supersedes both intermed
 DragDropSupport identifies the current local drag. SidebarPanel applies ordinary pins and reorder requests after completion. MainWindow.QuickAccess handles very fast mouse movement across a pane with an explicit release over the same target. Do not restore the old cursor-on-cancel heuristic. Drop files on actual folder rows for transfers and folders on the Quick access heading to pin.
 
 Keep the dev.9 copy and shortcut backup. Ask for everyday feedback on selection and repeated folder menus, including a fresh launch, and the ease of hitting the heading. A physical hover and an external Explorer drag are still unconfirmed. If a long delay returns, compare request and Shell timings using local opt-in diagnostics. No release or checkpoint was requested. Keep signing deferred and leave dev, main, the separate installation and Win+E alone.
+
+## 0.6.7-dev.11 on feature/sector-067-stabilization
+
+Continue at the feature head with app commit a183b14. [Verification](TESTING.md#067-dev11-quick-access-and-intermittent-delays) covers Compact pinning, the mouse fallback, packaging and both Explorer commands. The local shortcut points to 0.6.7-dev.11-a183b14. Keep the dev.10 folder and shortcut backup. The separate installed copy still reports dev.6. Win+E is unchanged. No release or promotion.
+
+Next confirm physical drag feedback and test the first launch after a reboot when convenient. Investigate intermittent delays with the [opt-in timing procedure](PERFORMANCE.md) if they recur. The executable and settings used in the field matter. Rapid automated clicks underestimate the native menu cost after pauses. Signing remains deferred.

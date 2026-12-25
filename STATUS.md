@@ -5,6 +5,12 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.11 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns Quick access drag recovery, startup and intermittent menu timing and verified dev deployment. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
+## 0.6.7-dev.11 Quick access and intermittent delays
+
+Clean Windows x64 build a183b14 is on Sector System Dev and both enabled Explorer commands. The packaged Compact view passed pin and unpin with the original settings hash restored. All 313 core checks, rendered checks, ZIP and both Windows workflows passed. Retain dev.10 for rollback. [Tests and timings](TESTING.md#067-dev11-quick-access-and-intermittent-delays)
+
+Check sustained dragging on the user's desktop. The reported multi-minute startup stall remains open. Menus took about 49 ms in rapid tests and 222 ms after five-second pauses, mostly in the native Windows query. [Performance investigation](PERFORMANCE.md)
+
 ## 0.6.7-dev.10 selection and Quick access
 
 Clean Windows x64 build 4437f25 is on Sector System Dev and both previously enabled Explorer commands. Retain dev.9 for rollback. All 313 core checks, rendered suite, packaged launch and Windows foundation CI passed. [Review](PERFORMANCE.md) · [Timings, test results and open checks](TESTING.md#067-dev10-selection-and-quick-access)

@@ -1232,3 +1232,39 @@ The default benchmark (-Trials 1) also passed List and Medium icons interaction 
 - scripts/Verify.ps1 -Launch -CloseAfterSmokeTest reported clean Windows x64 0.6.7-dev.10 at 4437f254165e0732e57412c6bb8fee5fd2dadc65, all 313 core checks, launch, preview, navigation stress and normal window persistence passed. The linked core harness still emits Windows-only API warnings. scripts/Pack-WindowsRelease.ps1 -Smoke matched all 523 files, tested launch and close and rendered at a 240-character executable path. Local SHA-256 9f2420f016785c670b509e4547d43bcb29f93996410faa56c7011d974719962a.
 - The [CI packaging run](https://github.com/EtherealProject3D/Sector-System/actions/runs/51681134550) was for the earlier version bump 3ab0c80. It passed separately from the failed core compilation. The workflow path filter did not trigger for the subsequent source-only fixes. The 4437f25 ZIP was built and verified locally. No public release or Explorer Extract All acceptance was requested.
 - Windows foundation CI passed at 4437f25. Reverified the SHA-256, extracted payload and product version and repeated the desktop suite on the versioned dev copy. scripts/Update-DevShortcut.ps1 backed up the dev.9 shortcut and updated both enabled Explorer registrations. On repeat both matched and neither changed. Desktop shortcut opened This PC, default folder activation opened the verified folder, and Open in Sector opened Assets. Selected the ZIP, included Compressed, and cleared the filter. The count changed from three to one and back with one selection throughout. The flyout still appeared in the accessibility tree after automated Escape in this check. Physical dismissal should be checked if it persists. Closed the test windows. No changes to the separate installed copy or Win+E.
+
+## 0.6.7-dev.11 Quick access and intermittent delays
+
+The user saw no pin cue or result in dev.10. A fresh process sometimes stayed sluggish for minutes and right-click was intermittent. Closing and reopening helped. Dev.11 uses a single drop surface over the heading and listens for handled mouse movements before a Windows drag starts.
+
+### Quick access
+
+- In an isolated development profile, dragged Trial Cedar from Details onto Quick access. Reopened the window and verified the pin. Selected two adjacent folders with Shift+Down, dragged from the Date modified column and confirmed two new pins. The source listing kept both folders.
+- In a separate diagnostic build, deliberately disabled CanDragItems for Details. Dragging Trial Dune onto the heading still pinned it once. The temporary override and manual test mode were removed before the clean build. The clean rendered tests check target dimensions, inside and outside hits, cue text and stable row geometry in each density. An initial Compact failure led to a taller heading and a measurement after layout.
+- Automated mouse input makes a single move. On the packaged build in Compact Details with tree controls visible, dragged a disposable folder onto the heading. Confirmed the pin and both source rows, unpinned it and checked that the original settings file hash was restored. An instant folder-to-folder drag did not transfer the source in either packaged dev.10 or dev.11. Do a sustained drag for that separate case. Still check continuous feedback while moving slowly, Escape, a physical Explorer-to-Sector drop and pinning in the user's normal folder. Release on the **Quick access heading**. Existing folder rows remain file transfer targets.
+
+### Responsiveness
+
+With scripts/Measure-Performance.ps1, alternated the installed development copies in order 10, 11, 11, 10. Each block used two -StartupOnly launches, two -FirstMenu Folder -ImmediateMenu launches and one 12-sample -Interactions run on 1,000 folders. Windows was already running, with a second benchmark window sampling periodically. Timings are milliseconds. Menus stop at popup readiness, before presentation.
+
+| Measurement (median unless marked) | dev.10 | dev.11 |
+| --- | ---: | ---: |
+| First usable drive view | 635 | 633 |
+| Immediate folder menu | 107 | 81 |
+| Repeat on same selection | 62 | 63 |
+| Selection handler | 0.54 | 0.48 |
+| Selection through next frame | 2.07 | 2.04 |
+| Changed folder menu | 48.44 | 48.98 |
+| Changed folder menu p95 | 135 | 138 |
+
+The small sample does not establish a general speedup. A separate experiment moving folder warm-up before PNG failed to improve the timing consistently and was reverted. No live menu caching or extension changes. The several-minute stall and the first launch after a Windows reboot are still unverified.
+
+Two extended runs measured 62 actions with five seconds between actions. Other local verification was running during parts of these trials. The initial diagnostic build with default settings took 319 s. Menu readiness reached 351 ms, of which QueryContextMenu accounted for 345 ms. Repeated with the clean packaged build and a disposable copy of local preferences in the same 1,000-folder fixture. The first drive view took 761 ms. Over 317 s, selection took 0.68 ms median and 1.73 ms maximum. Menu preparation took 222 ms median, 244 ms p95 and 251 ms maximum. Median binding was 4 ms and the native query alone took 217 ms median. The original settings digest matched after the run. No specific extension was isolated.
+
+The default benchmark also passed List and Medium icons at 325 and 5,000 files. At 5,000, first item frames took 250 ms in List and 130 ms in Medium icons. The 48-thumbnail run took 1,002 ms initially and 43 ms on repeat.
+
+### Windows verification and deployment
+
+- Clean Windows x64 0.6.7-dev.11+a183b14b0329e8cb25e804ee14725d5734ea008d. `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` passed 313 core checks, the rendered Windows suite, 40 navigation cycles and window persistence. [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51690800959) and [Windows release ZIP with folder activation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51690801030) passed.
+- `./scripts/Pack-WindowsRelease.ps1 -Smoke` passed ZIP integrity, extracted launch and the 240-character executable path. All 523 files matched the staged desktop build and its rendered suite passed. Local SHA-256 9e1a5ff532fd904dcaeaa9403923cf3bc6566caf7ec35f0b48e16ab5628ae5ac.
+- `./scripts/Update-DevShortcut.ps1` backed up the previous shortcut, updated both enabled Explorer commands and confirmed both matches without further writes on a repeat invocation. Verified the correct executable and tab through the desktop shortcut (This PC), default folder verb (pack) and Open in Sector (Assets). Closed all test windows.
