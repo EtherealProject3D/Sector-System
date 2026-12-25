@@ -183,7 +183,7 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.7-dev.13 reduces repeated accessibility work on file rows. Quick access insertion is user-confirmed. Check [desktop responsiveness](TESTING.md#067-dev13-responsiveness-recovery) in ordinary use and keep first native menu latency open.
 
-0.6.7-dev.14 and the [0.6.7 candidate](TESTING.md#067-dev14-and-067-release-candidate) passed filter, desktop performance and packaging checks. The user accepted dev.13 responsiveness. Monitor first native menu variation. Pending release approval and post-publication download verification.
+0.6.7-dev.14 and the [0.6.7 candidate](TESTING.md#067-dev14-and-067-release-candidate) passed filter, desktop performance and packaging checks. The user accepted dev.13 responsiveness. Monitor first native menu variation. [v0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) shipped. [Public download and updater checks](TESTING.md#067-public-release) passed. Signing stays deferred.
 
 ## Windows release signing
 

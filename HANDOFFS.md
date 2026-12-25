@@ -717,4 +717,8 @@ Development is on feature/sector-067-stabilization at app commit c5af8bd. The de
 
 The intended release build is a3569db on feature/v0.6.7-release-candidate. [Validation and exact hashes](TESTING.md#067-dev14-and-067-release-candidate) cover the folder icon fix, filter and performance checks, both Windows packages, Explorer extraction and isolated v0.6.6 updates. Use the local four-file Release folder under SectorSystem-v0.6.7-a3569db. Do not use the earlier build or retag a documentation commit.
 
-Await release approval. Keep main at v0.6.6, dev unchanged and signing deferred. After approval follow the integration and promotion process, preserve the tested application commit for the tag, publish the matching assets and recheck fresh downloads and updates.
+## 0.6.7 published
+
+The user approved the [regular release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7). The stable merge is fcfc918, the integration merge is c787146 and the annotated tag resolves to the clean application commit a3569db. Both public Windows x64 downloads and both SHA-256 files match the approved local files. [Release evidence](TESTING.md#067-public-release) covers launch and the live updater.
+
+Resume from current dev for new work. Keep the separate dev.14 shortcut, installed copy and opted-in Explorer actions independent. Preserve the tag and public assets. Keep signing deferred. Monitor Compact Quick access layout and first native menu timing if new reports come in.
