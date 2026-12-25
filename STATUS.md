@@ -5,6 +5,12 @@ Owner: Sector desktop development.
 Development: 0.6.7-dev.13 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
 Scope: Sector desktop development owns responsiveness recovery, comparisons with dev.8, dev.12 and File Explorer, and verified dev deployment. The user confirmed dragging between Quick access pins works. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
+## 0.6.7-dev.13 responsiveness recovery
+
+Clean Windows x64 build 6be1baa is on Sector System Dev and both enabled Explorer commands. Dev.12 is retained for rollback. All 318 core checks, rendered rerun, extracted application, ZIP and both Windows workflows passed. [Verification and the transient icon result](TESTING.md#067-dev13-responsiveness-recovery)
+
+Under active desktop inspection, highlights took 47–63 ms and the second menu took 125 ms. The first menu took 531 ms, including a 453 ms native Shell query. Confirm ordinary use after fresh startup, long pauses and screen reader behavior. The inspector contributed to the reproduced delay. See [performance review](PERFORMANCE.md). No stable changes or release.
+
 ## 0.6.7-dev.12 Quick access insertion
 
 Clean Windows x64 9dde25a runs from Sector System Dev and both previously enabled Explorer commands. Drag folders from Sector to an accent line between pins. Use the heading to append or a folder center for transfers. Retain dev.11 for rollback. No promotion, release or tag.

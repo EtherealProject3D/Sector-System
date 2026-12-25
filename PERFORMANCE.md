@@ -1,6 +1,20 @@
 # Sector architecture and performance review
 
-Windows 11 x64 · 2026-12-24 · 0.6.7-dev.11 · [measurements](TESTING.md#067-dev11-quick-access-and-intermittent-delays)
+Windows 11 x64 · 2026-12-24 · 0.6.7-dev.13 · [measurements](TESTING.md#067-dev13-responsiveness-recovery)
+
+## 0.6.7-dev.13 responsiveness recovery
+
+The user confirmed Quick access insertion in dev.12 and reported serious delays in selection, menus and closing. A local Windows 11 test reproduced the delays in both dev.8 and dev.12 with a client inspecting the UI Automation tree. The same folder was substantially faster in stock File Explorer. This comparison cannot assign the original field report to a particular client.
+
+### What the profiler showed
+
+In a five-second Visual Studio trace, an untouched prototype spent about four CPU seconds on a busy UI thread. Sampled stacks repeatedly entered UIAutomationCore through COM and WinUI. A separate short Windows UI Automation trace identified the desktop testing client as the peer in that run. Before inspection the test process used no measurable CPU during a one-second interval. This is a stress condition, not a general idle estimate. No external client, Shell extension or accessibility service was disabled.
+
+The old Details tree presented a selectable item named with the record dump, an unlabeled image and four text controls per folder. Returning the filename alone still produced 281–360 ms selections. Removing tooltips also failed to resolve the stalls. The dev.13 list now exposes a single item with a short name, a description for type, modified time, size and search location, and a separate hidden status. The raw tree retains the individual cells. The row cache for Details and Content is bounded. List retains its existing horizontal layout.
+
+### How to retest
+
+Use the [desktop comparison](TESTING.md#067-dev13-responsiveness-recovery) alongside the isolated interaction test. Fully exit each test instance between runs. With the same screen and folder, observe three different selections, two native menus on different folders separated by Escape, then Alt+F4. Record the first visible response as well as internal timings. Repeat with a UI Automation client reading the visible tree and document that load. Use a matched user profile and the same extensions. The native Shell query can still dominate the first menu. Avoid treating a single short run as an upper bound.
 
 ## Follow-up on dev.11
 

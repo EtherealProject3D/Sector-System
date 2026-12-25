@@ -1284,3 +1284,31 @@ The user dragged from a Sector folder view to the gap between existing pins. Ear
 - Clean Windows x64 0.6.7-dev.12+9dde25a6e2d0cce1ac2e55eaa5c66ece02b32d62. `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` passed 317 core checks, the rendered suite, 40 navigation cycles and window persistence. `./scripts/Pack-WindowsRelease.ps1 -Smoke` passed archive and payload checks, launch, close and the 240-character path. Local ZIP SHA-256 4d1ca5ffd094e3f09a4bdabfdc3f213d4e7d775b2c2f3f8699479061b9e4d684. All 523 files matched the versioned desktop copy.
 - Rechecked the extracted executable with the rendered suite. `./scripts/Update-DevShortcut.ps1` backed up dev.11 and updated the dev shortcut and both enabled commands. A second run reported both commands matched, with no changes. Verified each target process and tab in Windows. The shortcut opened This PC, the default folder verb opened pack and Open in Sector opened Assets. Closed the test windows and left the existing dev.11 process alone.
 - [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51696687654) and [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/51696687650) passed, including the installer comparison and disposable Windows profile checks.
+
+## 0.6.7-dev.13 responsiveness recovery
+
+### Desktop comparison
+
+On 2026-12-24, used the same 120 disposable folders on local storage in Details, with the existing Windows profile and extensions. Each version opened a fresh window. With the desktop inspector active, click three different entries, right-click the fourth, Escape, right-click the fifth, Escape and Alt+F4. The menu values use the first and second menus in that window, after startup. Explorer retained its default configuration and Sector used its native full menu. Cold boot and screen reader behavior remain separate checks.
+
+Approximate milliseconds from last input to a matching highlight color, a popup with readable contrast, or a hidden window. The local passive test probe sampled the display without saving frames. Allow roughly 16–30 ms for input clock and sampling. A zero means the first sample already matched. Exit is measured from the same input. Explorer shares its process. These are small samples. The inspector itself created substantial UI Automation load, so use the results for relative comparison under that load.
+
+| Version | Three highlights | First menu | Next menu | Window hidden | Process exit |
+| --- | --- | ---: | ---: | ---: | ---: |
+| File Explorer | 31, 15, 0 | 219 | 187 | 0 | shared |
+| dev.8 | 63, 344, 328 | 1344 | 391 | 78 | 375 |
+| dev.12 | 78, 344, 359 | 1344 | 422 | 171 | 390 |
+| dev.13 | 63, 47, 63 | 531 | 125 | 47 | 203 |
+
+The initial comparisons targeted visible filenames and dev.13 targets the selectable row. A whole-row repeat on dev.12 yielded 172, 344 and 328 ms, a first query of 1326 ms that exceeded the popup sampling window and a second visible menu of 438 ms. The initial dev.12 Shell queries took 964 and 78 ms. Dev.13 queries took 453 and 54 ms. Selection and dispatch together took at most 3 ms in these menu traces. The first visible menu still exceeds the 150 ms goal. See [profiling and limitations](PERFORMANCE.md#067-dev13-responsiveness-recovery).
+
+### Without continuous desktop inspection
+
+Run `./scripts/Measure-Performance.ps1 -Executable $exe -Interactions -Trials 3` on the versioned builds. With 1,000 folders, dev.12 and dev.13 had respective selection medians of 0.50 and 0.56 ms. Next-frame medians were 2.07 and 3.33 ms, with p95 of 7.79 and 5.14 ms. Native menu preparation medians were 48.87 and 64.64 ms, with p95 of 137.98 and 102.35 ms. This test stops before the popup is shown. It did not reproduce the long desktop pauses and shows no uniform speedup. Dev.8 predates the interaction fixture and was compared on the desktop only.
+
+### Windows verification and local deployment
+
+- Clean Windows x64 0.6.7-dev.13+6be1baa1f44c6db9c9201a09bc3124cd4791325b. `./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest` passed 318 core checks, all rendered checks, navigation stress and placement persistence on rerun. The first clean Debug launch reported BlueFolder false alone. Direct generic icon comparisons matched 10/10 each for Debug and Release. The Release prototype, unchanged clean rerun and extracted build passed. The cause of that one result remains unknown.
+- `./scripts/Pack-WindowsRelease.ps1 -Smoke` passed including launch at a 240-character path. Local ZIP SHA-256 d29f8dc7e25b6cf43d6f570588fdf22c7301b964f2c1429d0e423b935847a529. All 523 files matched the extracted versioned desktop copy. The packaged suite passed hidden status, metadata, search location, drag data, view templates and navigation. With two files selected via Shift+Down, Shift+F10 then Escape retained both and their total.
+- `./scripts/Update-DevShortcut.ps1` backed up the dev.12 shortcut and updated both opted-in commands. A second run made no changes and reported both matches. Checked dev.13 process paths and visible tabs for the desktop shortcut (This PC), default folder action (pack) and Open in Sector (Assets). Closed the test windows.
+- [Windows foundation](https://github.com/EtherealProject3D/Sector-System/actions/runs/51701182597) and [Windows release ZIP](https://github.com/EtherealProject3D/Sector-System/actions/runs/51701182620) passed including installer comparison and disposable profile activation. The user confirmed Quick access insertion on dev.12. Check responsiveness during ordinary physical use after a fresh startup, first menus after pauses and screen reader presentation. Retain earlier center-transfer checks.

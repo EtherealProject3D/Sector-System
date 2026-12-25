@@ -181,6 +181,8 @@ The 0.6.5 milestone covers the Windows Shell integration work.
 
 0.6.7-dev.12 supports dropping Sector folders between Quick access pins, with a line showing the insertion position. [Verification and remaining physical checks](TESTING.md#067-dev12-quick-access-insertion) cover the distinction between pinning near a boundary and transferring to a folder center.
 
+0.6.7-dev.13 reduces repeated accessibility work on file rows. Quick access insertion is user-confirmed. Check [desktop responsiveness](TESTING.md#067-dev13-responsiveness-recovery) in ordinary use and keep first native menu latency open.
+
 ## Windows release signing
 
 - **Deferred.** Evaluate Azure Artifact Signing when signing resumes for future GitHub downloads. Verify publisher eligibility, sign and timestamp SectorSystem.exe before creating the ZIP, then verify the signature on a clean Windows 11 x64 machine. Check SmartScreen behavior separately from any Defender Antivirus detection.

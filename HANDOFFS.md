@@ -704,3 +704,9 @@ Next confirm physical drag feedback and test the first launch after a reboot whe
 Continue from the feature head with application commit 9dde25a. The original report concerned dropping between existing pins. SidebarPanel now resolves pin edges and transfer centers from the current row. MainWindow routes a confirmed pin to SidebarEditor by anchor ID. The line never receives input. [Verification](TESTING.md#067-dev12-quick-access-insertion) covers positioning and the remaining manual checks.
 
 Sector System Dev and both enabled Explorer commands use 0.6.7-dev.12-9dde25a. Preserve the dev.11 backup, the separate installed app, Win+E and stable v0.6.6. Confirm sustained physical line tracking, Escape and a center transfer with disposable folders. Signing remains deferred.
+
+## 0.6.7-dev.13 on feature/sector-067-stabilization
+
+Continue at the feature head with clean application commit 6be1baa. The user accepted Quick access insertion and reported serious interaction delays. [Desktop timings](TESTING.md#067-dev13-responsiveness-recovery) and the [profile](PERFORMANCE.md) document the UI Automation load. The test client contributed to the measured stalls. The original user's precise trigger remains unknown. Keep folder and search row metadata accessible. Preserve the actual native menu. Its first query is the main remaining delay in this scenario.
+
+The shortcut and both opted-in Explorer actions use 0.6.7-dev.13-6be1baa. Retain the dev.12 directory and backup link. Leave the separate installed dev.6, Win+E and stable main v0.6.6 alone. No release or tag. Signing stays deferred. Next verify ordinary physical use, first right-click after startup and after pauses, and screen reader output.
