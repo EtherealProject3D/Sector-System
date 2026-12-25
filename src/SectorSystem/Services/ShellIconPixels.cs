@@ -15,8 +15,23 @@ public static class ShellIconPixels
                 ? info.TypeName : extension.Length == 0 ? "File" : extension + " file";
         });
     }
-    public static byte[]? Read(string path, bool directory, bool attributesOnly = false, int size = 32)
+    // Compare identifiers from the same system image list. Rasterizing twice can
+    // yield different pixels for the very same Shell icon during startup.
+    private const uint SystemIconIndex = 0x4000, UseFileAttributes = 0x10;
+    private static readonly Lazy<(nint List, int Index)> ordinaryFolder = new(() =>
     {
+        var info = new ShellFileInfo();
+        var list = SHGetFileInfo("Sector-generic-folder", 0x10, ref info,
+            (uint)Marshal.SizeOf<ShellFileInfo>(), SystemIconIndex | UseFileAttributes);
+        return (list, info.IconIndex);
+    });
+
+    public static byte[]? Read(string path, bool directory, bool attributesOnly = false, int size = 32)
+        => Read(path, directory, attributesOnly, size, out _);
+
+    internal static byte[]? Read(string path, bool directory, bool attributesOnly, int size, out bool ordinary)
+    {
+        ordinary = false;
         var com = CoInitializeEx(0, 2);
         nint icon = 0, dc = 0, dib = 0, previous = 0, item = 0;
         try
@@ -35,9 +50,20 @@ public static class ShellIconPixels
                 if (SHParseDisplayName("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 0, out item, 0, out _) < 0) return null;
                 SHGetFileInfoPidl(item, 0, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | 8);
             }
-            else if (SHGetFileInfo(path, directory ? 0x10u : 0x80u, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | (attributesOnly ? 0x10u : 0)) == 0)
-                SHGetFileInfo(path, directory ? 0x10u : 0x80u, ref info,
-                    (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | 0x10);
+            else
+            {
+                uint flags = iconFlag | (directory ? SystemIconIndex : 0) | (attributesOnly ? UseFileAttributes : 0);
+                var list = SHGetFileInfo(path, directory ? 0x10u : 0x80u, ref info,
+                    (uint)Marshal.SizeOf<ShellFileInfo>(), flags);
+                if (list == 0)
+                    SHGetFileInfo(path, directory ? 0x10u : 0x80u, ref info,
+                        (uint)Marshal.SizeOf<ShellFileInfo>(), iconFlag | UseFileAttributes);
+                else if (directory && !attributesOnly)
+                {
+                    icon = info.Icon;
+                    ordinary = ordinaryFolder.Value == (list, info.IconIndex);
+                }
+            }
             icon = info.Icon;
             if (icon == 0) return null;
             dc = CreateCompatibleDC(0);

@@ -2,6 +2,7 @@
 
 ## 0.6.7-dev.14 — Release stabilization
 
+- Identify ordinary folders using Windows Shell icon identifiers so the blue folder option works consistently at startup. Preserve special and custom artwork.
 - Retain the accepted dev.13 interaction behavior. Extend regression checks to every file category, exclusion ordering, custom filters, refresh, selection and filter indicators in folders and search.
 
 ## 0.6.7-dev.13 — Folder responsiveness

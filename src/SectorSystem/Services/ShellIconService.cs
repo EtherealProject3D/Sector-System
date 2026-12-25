@@ -10,7 +10,6 @@ public static class ShellIconService
     private static readonly Dictionary<(string Path,bool Directory,bool Blue,int Size),Task<Payload?>> cache=[];
     private static readonly Queue<(string Path,bool Directory,bool Blue,int Size)> insertionOrder = new();
     private static readonly SemaphoreSlim workers=new(4);
-    private static Task<byte[]?>? ordinaryFolder;
     public static async Task<ImageSource?> GetAsync(string path,bool directory,bool blueFolders=false,int pixels=32)
     {
         if(string.IsNullOrWhiteSpace(path))return null;
@@ -36,17 +35,13 @@ public static class ShellIconService
         try {
             bool resource = path.Contains('|');
             int fallbackSize = resource ? size : 32;
-            var pixels = await Task.Run(() => ShellIconPixels.Read(path, directory, false, fallbackSize));
-            if (pixels is null) return null;
-
-            bool genericFolder = false;
-            if (directory && !resource && path != FileSystemBrowser.ThisPc)
+            var (pixels, genericFolder) = await Task.Run(() =>
             {
-                ordinaryFolder ??= Task.Run(() => ShellIconPixels.Read("Sector-generic-folder", true, true));
-                var generic = await ordinaryFolder;
-                genericFolder = generic is not null && pixels.AsSpan().SequenceEqual(generic);
-                if (genericFolder && blue) return new(null, true);
-            }
+                var data = ShellIconPixels.Read(path, directory, false, fallbackSize, out bool ordinary);
+                return (data, ordinary);
+            });
+            if (pixels is null) return null;
+            if (genericFolder && blue) return new(null, true);
 
             return await Task.Run(() =>
             {

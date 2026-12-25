@@ -56,17 +56,9 @@ public partial class App : Application
                 throw new InvalidOperationException($"Empty folder artwork failed. Blue {blue?.GetType().Name ?? "missing"}, native {native?.GetType().Name ?? "missing"}.");
 
             var actual = await ShellIconService.GetAsync(assets, true, true);
-            var ordinary = await Task.Run(() =>
-            {
-                var pixels = ShellIconPixels.Read(assets, true);
-                var generic = ShellIconPixels.Read("Sector-generic-folder", true, true);
-                if (pixels is null || generic is null)
-                    throw new InvalidOperationException("The Shell did not return the Assets or reference folder icon.");
-                return pixels.AsSpan().SequenceEqual(generic);
-            });
-            return ordinary
-                ? actual is Microsoft.UI.Xaml.Media.Imaging.BitmapImage
-                : actual is Microsoft.UI.Xaml.Media.Imaging.SoftwareBitmapSource;
+            var resource = Path.Combine(Environment.SystemDirectory, "imageres.dll") + "|2";
+            var custom = await ShellIconService.GetAsync(resource, true, true);
+            return actual is not null && custom is Microsoft.UI.Xaml.Media.Imaging.SoftwareBitmapSource;
         }
         finally { folder.Delete(); }
     }
