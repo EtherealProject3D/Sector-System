@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.7 — Windows x64 release candidate
+## [0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) — Windows x64 release
 
 - Filter a folder or search by type or extension. Include only selected types, exclude unwanted ones and optionally remember a folder's rules.
 - Drag folders to Quick access. Drop between pins to choose the position, or on the heading to append.

@@ -2,14 +2,20 @@
 
 Updated: 2026-12-24 (America/Los_Angeles).
 Owner: Sector desktop development.
-Candidate: 0.6.7 on feature/v0.6.7-release-candidate. Development: 0.6.7-dev.14 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Sector desktop development owns final performance, filter and regression checks, dev deployment and v0.6.7 candidate packaging. The user accepted dev.13 responsiveness, Quick access insertion and [150% DPI on 32:9](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
+Stable: [v0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) on main. Integration: dev. Separate desktop build: 0.6.7-dev.14.
+Scope: Sector desktop development owns release verification and follow-up. Code signing remains deferred.
+
+## 0.6.7 published
+
+[Windows x64 installer](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.7/SectorSystem-v0.6.7-win-x64.msi) · [Portable ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.7/SectorSystem-v0.6.7-win-x64.zip) · [SHA-256 files](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7)
+
+The regular release is live. Tag v0.6.7 points to the packaged application commit a3569db. Approved source was merged through [dev #18](https://github.com/EtherealProject3D/Sector-System/pull/18) and [main #19](https://github.com/EtherealProject3D/Sector-System/pull/19). [Public download and updater checks](TESTING.md#067-public-release) passed. The installed copy, dev.14 shortcut, Win+E and user preferences are unchanged.
 
 ## 0.6.7-dev.14 and 0.6.7 release candidate
 
 Dev.14 c5af8bd is verified on the desktop shortcut and both enabled Explorer commands. The user accepted dev.13 responsiveness. The live filter and sustained interaction checks passed. Ordinary folder artwork now uses Windows icon identity. The first menu measured 156 ms in this desktop check and can vary.
 
-The unsigned candidate a3569db on feature/v0.6.7-release-candidate passed 340 core checks, rendered checks, both Windows workflows, ZIP, MSI, Explorer Extract All, About, isolated upgrade and rollback from v0.6.6. [Evidence and release hashes](TESTING.md#067-dev14-and-067-release-candidate). The separate installed copy and Win+E are unchanged. Stable promotion, tagging and publication await approval.
+The unsigned candidate a3569db on feature/v0.6.7-release-candidate passed 340 core checks, rendered checks, both Windows workflows, ZIP, MSI, Explorer Extract All, About, isolated upgrade and rollback from v0.6.6. [Evidence and release hashes](TESTING.md#067-dev14-and-067-release-candidate). The separate installed copy and Win+E are unchanged. The user approved this candidate for the regular release.
 
 ## 0.6.7-dev.13 responsiveness recovery
 
