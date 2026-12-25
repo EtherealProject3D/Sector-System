@@ -1,4 +1,6 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using SectorSystem.Services;
@@ -41,6 +43,8 @@ public sealed class ShellIcon : UserControl
     public string FallbackGlyph { get => (string)GetValue(FallbackGlyphProperty); set => SetValue(FallbackGlyphProperty, value); }
     public ShellIcon()
     {
+        AutomationProperties.SetAccessibilityView(image, AccessibilityView.Raw);
+        AutomationProperties.SetAccessibilityView(fallback, AccessibilityView.Raw);
         var grid = new Grid(); grid.Children.Add(fallback); grid.Children.Add(image); Content = grid;
         SizeChanged += (_, _) => Refresh();
         Loaded += (_, _) =>

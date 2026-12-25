@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using SectorSystem.Models;
@@ -325,6 +326,8 @@ public sealed partial class BrowserPane
                     !SearchLocationButton.IsEnabled || !ReferenceEquals(list.SelectedItem, selectedResult) ||
                     !ReferenceEquals(ViewModel.SearchResults, results) || ViewModel.SearchQuery != "NeStEd" || ViewModel.View != folderView)
                     throw new InvalidOperationException($"Search view {view} did not render and preserve the result and folder view.");
+                if (!AutomationProperties.GetFullDescription(row).Contains(nested.FullName, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"Search {view} omitted the accessible result location.");
                 if (view == ItemView.List &&
                     (SearchResultGrid.ItemsPanelRoot is not ItemsWrapGrid { Orientation: Orientation.Vertical, CacheLength: 0 } ||
                      ScrollViewer.GetHorizontalScrollMode(SearchResultGrid) != ScrollMode.Auto))

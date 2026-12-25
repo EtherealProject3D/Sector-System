@@ -195,7 +195,7 @@ public sealed partial class BrowserPane : UserControl
     private void ApplyIconView(GridView grid, ItemView mode)
     {
         var size=ViewMetrics.IconSize(mode);var compact=mode is ItemView.SmallIcons or ItemView.List;var tiles=mode==ItemView.Tiles;
-        string name="<TextBlock Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
+        string name="<TextBlock AutomationProperties.AccessibilityView='Raw' Foreground='{ThemeResource SectorTextBrush}' Text='{Binding Name}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'";
         string icon=$"<local:ShellIcon Path='{{Binding FullPath}}' IsDirectory='{{Binding IsDirectory}}' Opacity='{{Binding IconOpacity, FallbackValue=1}}' PreviewPhotos='True' FallbackGlyph='{{Binding IconGlyph}}' Width='{size}' Height='{size}' VerticalAlignment='Center'/>";
         const string twoLines = " TextWrapping='WrapWholeWords' MaxLines='2' LineHeight='18' LineStackingStrategy='BlockLineHeight' VerticalAlignment='Top'";
         const string trim = " TextTrimming='CharacterEllipsis'";
@@ -208,8 +208,8 @@ public sealed partial class BrowserPane : UserControl
         {
             body = $"<Grid Width='260' ColumnSpacing='10'><Grid.ColumnDefinitions><ColumnDefinition Width='{size}'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
                    $"{icon}<Grid Grid.Column='1' VerticalAlignment='Center'><Grid.RowDefinitions><RowDefinition Height='36'/><RowDefinition Height='18'/><RowDefinition Height='18'/></Grid.RowDefinitions>" +
-                   $"{name}{twoLines}/><TextBlock Grid.Row='1' Text='{{Binding Kind}}' Opacity='0.7'{trim}/>" +
-                   $"<TextBlock Grid.Row='2' Text='{{Binding SizeText}}' Opacity='0.7'{trim}/></Grid></Grid>";
+                   $"{name}{twoLines}/><TextBlock AutomationProperties.AccessibilityView='Raw' Grid.Row='1' Text='{{Binding Kind}}' Opacity='0.7'{trim}/>" +
+                   $"<TextBlock AutomationProperties.AccessibilityView='Raw' Grid.Row='2' Text='{{Binding SizeText}}' Opacity='0.7'{trim}/></Grid></Grid>";
         }
         else
         {
@@ -228,11 +228,11 @@ public sealed partial class BrowserPane : UserControl
         "<Grid ColumnSpacing='16' Padding='8," + Spacing.ContentVerticalPadding +
         "'><Grid.ColumnDefinitions><ColumnDefinition Width='48'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
         "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' Opacity='{Binding IconOpacity, FallbackValue=1}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
-        "<StackPanel Grid.Column='1'><TextBlock Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'/>" +
-        "<TextBlock Text='{Binding Kind}' Opacity='0.7'/>" +
+        "<StackPanel Grid.Column='1'><TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'/>" +
+        "<TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding Kind}' Opacity='0.7'/>" +
         (showLocation
-            ? "<TextBlock Text='{Binding FolderLocation}' ToolTipService.ToolTip='{Binding FolderLocation}' TextTrimming='CharacterEllipsis' Opacity='0.7'/>"
-            : "<TextBlock Text='{Binding ModifiedText}' Opacity='0.7'/>") + "</StackPanel></Grid>");
+            ? "<TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding FolderLocation}' ToolTipService.ToolTip='{Binding FolderLocation}' TextTrimming='CharacterEllipsis' Opacity='0.7'/>"
+            : "<TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding ModifiedText}' Opacity='0.7'/>") + "</StackPanel></Grid>");
     private static DataTemplate LoadItemTemplate(string body)=>(DataTemplate)XamlReader.Load("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:local='using:SectorSystem.Views'>"+body+"</DataTemplate>");
     private void IconGrid_Loaded(object sender,RoutedEventArgs e)=>ApplyView();
     public event Action? FilesTransferred;

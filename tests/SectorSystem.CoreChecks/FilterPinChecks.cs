@@ -18,6 +18,10 @@ internal static class FilterPinChecks
             string hidden = Path.Combine(path, "hidden.jpg");
             File.WriteAllText(hidden, "");
             File.SetAttributes(hidden, FileAttributes.Hidden);
+            var sample = new FileEntry("hidden.jpg", hidden, false, "JPEG", Bytes: 2048, Modified: DateTime.Today);
+            check(sample.ToString() == sample.Name && !sample.DescribeItem(false).Contains(path) &&
+                  sample.DescribeItem(true) == $"{path}, {sample.Kind}, {sample.ModifiedText}, {sample.SizeText}",
+                "Folder rows have short accessible names and search descriptions include the parent folder");
             int reads = 0;
             using var tab = new TabViewModel((folder, token) =>
             {

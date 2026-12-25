@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.7-dev.13 — Folder responsiveness
+
+- Reduce delays when selecting items, opening context menus and closing windows while a client inspects the file list through Windows UI Automation.
+- Give each selectable item a concise accessible name. Keep file details, search locations and hidden status on the row and retain individual cells in the raw accessibility tree.
+- Limit offscreen row creation in folder and search lists. Preserve native menus, selection, filtering and Quick access drop targets.
+
 ## 0.6.7-dev.12 — Insert folders between Quick access pins
 
 - Drag folders from Sector onto a pin's top or bottom edge. An accent line shows where the shortcuts will go. Dropping on the heading still appends.
