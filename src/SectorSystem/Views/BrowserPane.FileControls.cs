@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -286,6 +287,20 @@ public sealed partial class BrowserPane
                 throw new InvalidOperationException("An excluded icon remained selected.");
             ViewModel.SetFilter(ViewFilter.All);
             ViewModel.View = ItemView.Details;
+            ItemsList.SelectAll();
+            ViewModel.SetFilter(new(Exclude: FileGroup.Custom, Extensions: ".TXT"));
+            if (Selection.Length != 0 || ItemsList.Items.Count != 0 ||
+                AutomationProperties.GetItemStatus(FilterButton) != "Exclude .txt" ||
+                AutomationProperties.GetItemStatus(SearchTypeButton) != "Exclude .txt")
+                throw new InvalidOperationException("Custom exclusion left stale items, selection or filter indicators.");
+            await ViewModel.RefreshAsync();
+            if (ItemsList.Items.Count != 0 || !ViewModel.Filter.Active)
+                throw new InvalidOperationException("Refresh dropped an active exclusion.");
+            ViewModel.SetFilter(ViewFilter.All);
+            if (ItemsList.Items.Count != 2 || Selection.Length != 0 ||
+                AutomationProperties.GetItemStatus(FilterButton).Length != 0 ||
+                AutomationProperties.GetItemStatus(SearchTypeButton).Length != 0)
+                throw new InvalidOperationException("Clearing the filter must restore rows without stale selection or status.");
         }
         finally
         {

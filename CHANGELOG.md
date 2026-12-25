@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.7-dev.14 — Release stabilization
+
+- Retain the accepted dev.13 interaction behavior. Extend regression checks to every file category, exclusion ordering, custom filters, refresh, selection and filter indicators in folders and search.
+
 ## 0.6.7-dev.13 — Folder responsiveness
 
 - Reduce delays when selecting items, opening context menus and closing windows while a client inspects the file list through Windows UI Automation.

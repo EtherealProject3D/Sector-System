@@ -2,8 +2,8 @@
 
 Updated: 2026-12-24 (America/Los_Angeles).
 Owner: Sector desktop development.
-Development: 0.6.7-dev.13 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
-Scope: Sector desktop development owns responsiveness recovery, comparisons with dev.8, dev.12 and File Explorer, and verified dev deployment. The user confirmed dragging between Quick access pins works. The user confirmed [SD-023 passed for 150% DPI and 32:9 ultrawide](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
+Development: 0.6.7-dev.14 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Sector desktop development owns final performance, filter and regression checks, dev deployment and v0.6.7 candidate packaging. The user accepted dev.13 responsiveness, Quick access insertion and [150% DPI on 32:9](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
 ## 0.6.7-dev.13 responsiveness recovery
 

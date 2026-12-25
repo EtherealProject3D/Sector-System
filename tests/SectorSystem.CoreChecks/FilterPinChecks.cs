@@ -31,6 +31,25 @@ internal static class FilterPinChecks
             var pane = tab.Left;
             await pane.NavigateAsync(path);
             await tab.Right.NavigateAsync(path);
+            var listing = pane.Entries.ToArray();
+            foreach (var (group, expected) in new (FileGroup, string[])[]
+            {
+                (FileGroup.Folders, ["Folder.jpg"]), (FileGroup.Images, ["Photos.JPG", "photo.png"]),
+                (FileGroup.Videos, ["video.mkv"]), (FileGroup.Audio, ["music.flac"]),
+                (FileGroup.Documents, ["letter.docx"]), (FileGroup.Pdf, ["page.pdf"]),
+                (FileGroup.Archives, ["items.7z"]), (FileGroup.Applications, ["setup.msi"]),
+                (FileGroup.Shortcuts, ["site.url"]), (FileGroup.Other, ["no-extension"])
+            })
+            {
+                pane.SetFilter(new(group));
+                check(pane.Entries.Select(x => x.Name).ToHashSet().SetEquals(expected), $"include only {group}");
+                pane.SetFilter(new(Exclude: group));
+                check(pane.Entries.SequenceEqual(listing.Where(x => !expected.Contains(x.Name))),
+                    $"excluding {group} preserves the order of all remaining entries");
+            }
+            pane.SetFilter(ViewFilter.All);
+            check(pane.Entries.SequenceEqual(listing) && reads == 2 && tab.Right.Entries.SequenceEqual(listing),
+                "clearing every filter restores the listing without rereading either pane");
             pane.SetFilter(new(FileGroup.Images | FileGroup.Videos, FileGroup.Custom, "PNG, .PNG"));
             check(pane.Entries.Select(x => x.Name).ToHashSet().SetEquals(["Photos.JPG", "video.mkv"]) &&
                 pane.Message == "2 of 11 items", "view filters union includes, exclude custom extensions and respect hidden items");
