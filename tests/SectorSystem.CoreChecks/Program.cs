@@ -761,6 +761,13 @@ try
     {
         var largeIcon = await Task.Run(() => ShellImageFactory.Read(Path.Combine(root,"one","sample.txt"), 96));
         Check(largeIcon is not null && largeIcon.Width > 32 && largeIcon.Pixels.Length == largeIcon.Width * largeIcon.Height * 4, "Shell image factory retrieves high-resolution icons instead of scaling 32px icons");
+        var artwork = await Task.WhenAll(Enumerable.Range(0, 24).Select(i => Task.Run(() =>
+        {
+            var path = i % 2 == 0 ? Path.Combine(root, "one") : resourceIcon;
+            var data = ShellIconPixels.Read(path, true, false, 32, out var ordinary);
+            return data is { Length: 4096 } && ordinary == (i % 2 == 0);
+        })));
+        Check(artwork.All(ok => ok), "concurrent Shell reads distinguish generic folders from explicit resource icons");
         var windowsIcon = await Task.Run(() => ShellIconPixels.Read(resourceIcon,false,false,96));
         Check(windowsIcon is {Length:36864} && Enumerable.Range(0,96*96).Any(i=>windowsIcon[i*4+3]>0), "Windows icon library resources render at the requested size");
         var commands = await Task.Run(() => ShellContextMenu.CountCommands(Path.Combine(root,"one","sample.txt")));
