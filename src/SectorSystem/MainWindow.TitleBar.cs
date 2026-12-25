@@ -192,12 +192,15 @@ public sealed partial class MainWindow
                 var scale = Root.XamlRoot.RasterizationScale;
                 AppWindow.Resize(new SizeInt32(Math.Min(initialSize.Width, (int)Math.Ceiling(660 * scale)), initialSize.Height));
             }
+            // Keep concurrent opens, but don't duplicate a tab while its startup
+            // navigation can still replace the test folder and view.
+            var opening = new List<Task<TabViewItem>>();
             for (int i = 0; i < 5; i++)
             {
-                AddTab();
+                opening.Add(OpenTabAsync());
                 created.Add((TabViewItem)Tabs.SelectedItem);
             }
-            await Task.Delay(160);
+            await Task.WhenAll(opening);
             if (!CheckGeometry()) throw new InvalidOperationException("Tabs or controls overlap native captions at the narrow width.");
             await VerifyTabActionsAsync(initial, created);
             Tabs.SelectedItem = initial;

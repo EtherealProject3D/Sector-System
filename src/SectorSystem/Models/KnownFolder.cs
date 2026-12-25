@@ -44,6 +44,16 @@ public sealed class KnownFolder : ObservableObject
 public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind,
     string Detail = "", double UsedPercent = 0, bool IsDrive = false, long? Bytes = null, DateTime? Modified = null)
 {
+    // WinUI requests an item's string representation for its automation name.
+    // Avoid formatting every record property (including path, date and size) on the UI thread.
+    public override string ToString() => Name;
+
+    public string DescribeItem(bool includeLocation)
+    {
+        var details = $"{Kind}, {ModifiedText}, {SizeText}".TrimEnd(' ', ',');
+        return includeLocation ? $"{FolderLocation}, {details}" : details;
+    }
+
     public FileAttributes Attributes { get; init; }
     public bool IsHidden => (Attributes & FileAttributes.Hidden) != 0;
     public double IconOpacity => IsHidden ? 0.55 : 1.0;

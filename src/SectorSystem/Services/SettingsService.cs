@@ -54,6 +54,8 @@ public sealed class AppSettings
     public AppearanceSettings Appearance { get; set; } = new();
     public ItemView DefaultFolderView { get; set; } = ItemView.MediumIcons;
     public Dictionary<string,ItemView> FolderViews { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, ViewFilter> FolderFilters { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public ViewFilter FilterFor(string path) => FolderFilters.GetValueOrDefault(FolderViewKey(path), ViewFilter.All);
     public ItemView ViewFor(string path)=>FolderViews.TryGetValue(FolderViewKey(path),out var view)?view:DefaultFolderView;
     public static string FolderViewKey(string path)
     {
@@ -117,6 +119,17 @@ public sealed class SettingsService
             }
             if(settings.FolderViews is null)repaired=true;
             settings.FolderViews=views;
+            var filters = new Dictionary<string, ViewFilter>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (folder, filter) in settings.FolderFilters ?? new())
+            {
+                try
+                {
+                    if (filter is not { Active: true }) throw new ArgumentException();
+                    filters[AppSettings.FolderViewKey(folder)] = filter.Normalize();
+                }
+                catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException) { repaired = true; }
+            }
+            settings.FolderFilters = filters;
             try { settings.Appearance = (settings.Appearance ?? throw new ArgumentException()).Normalize(); }
             catch (ArgumentException) { settings.Appearance = new(); repaired = true; }
             if (!Enum.IsDefined(settings.Startup)) { settings.Startup = StartupMode.ThisPc; repaired = true; }
@@ -171,6 +184,17 @@ public sealed class SettingsService
         try { Save(settings); }
         catch { settings.Appearance = previous; throw; }
     }
+    public void SaveFilter(AppSettings settings, string folder, ViewFilter filter)
+    {
+        var key = AppSettings.FolderViewKey(folder);
+        var candidate = settings.ShallowCopy();
+        candidate.FolderFilters = new(settings.FolderFilters, StringComparer.OrdinalIgnoreCase);
+        if (filter.Active) candidate.FolderFilters[key] = filter.Normalize();
+        else candidate.FolderFilters.Remove(key);
+        Save(candidate);
+        settings.FolderFilters = candidate.FolderFilters;
+    }
+
     public void SaveFolderView(AppSettings settings,string folder,ItemView view)
     {
         if(!Enum.IsDefined(view))throw new ArgumentException("Choose a supported folder view.");

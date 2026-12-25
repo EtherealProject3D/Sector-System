@@ -96,14 +96,39 @@ public sealed partial class MainWindow : Window
         try
         {
             await Task.Delay(120);
-            if (!ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id) ||
+            if (window.Title != "Settings · Sector System" || !ReferenceEquals(window, OpenSettings(2, id)) || !window.VerifySidebar(id) ||
                 !await window.VerifyFolderVisibilityAsync()) return false;
             window.ShowCategory(8);
             if (!window.VerifyAboutVersion()) return false;
             var draft = settings.Appearance.Clone();
             var originalAccent = ((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color;
             draft.Accent = originalAccent == AppearanceSettingsPage.Parse("#337755") ? "#224477" : "#337755";
-            window.PreviewForVerification(draft);
+            var accessibility = new Windows.UI.ViewManagement.AccessibilitySettings();
+            try
+            {
+                foreach (var theme in new[] { ThemeMode.Light, ThemeMode.Dark, ThemeMode.Light })
+                {
+                    draft.Theme = theme;
+                    window.PreviewForVerification(draft);
+                    Root.UpdateLayout();
+                    bool dark = theme == ThemeMode.Dark;
+                    bool contrast = accessibility.HighContrast;
+                    if (!contrast && (Root.ActualTheme == ElementTheme.Dark) != dark) return false;
+                    NativeMenuTheme.Apply(Root.ActualTheme == ElementTheme.Dark, contrast);
+                    var expected = contrast ? NativeMenuTheme.Mode.Default :
+                        dark ? NativeMenuTheme.Mode.ForceDark : NativeMenuTheme.Mode.ForceLight;
+                    if (NativeMenuTheme.Applied is { } mode && mode != expected) return false;
+                    // Exercise the fallback without changing the desktop's accessibility settings.
+                    NativeMenuTheme.Apply(dark, highContrast: true);
+                    if (NativeMenuTheme.Applied is not (null or NativeMenuTheme.Mode.Default)) return false;
+                }
+            }
+            finally
+            {
+                draft.Theme = settings.Appearance.Theme;
+                window.PreviewForVerification(draft);
+                NativeMenuTheme.Apply(Root.ActualTheme == ElementTheme.Dark, accessibility.HighContrast);
+            }
             if (((SolidColorBrush)Application.Current.Resources["SectorAccentBrush"]).Color != AppearanceSettingsPage.Parse(draft.Accent))
                 return false;
 
@@ -135,8 +160,8 @@ public sealed partial class MainWindow : Window
         Root.DispatcherQueue.TryEnqueue(() =>
         {
             if (SelectedTab is not {} tab || !paneViews.TryGetValue(tab, out var pair)) return;
-            pair.Left.UpdateFileControls();
-            pair.Right.UpdateFileControls();
+            pair.Left.UpdatePasteCommand();
+            pair.Right.UpdatePasteCommand();
         });
     }
     private readonly WindowStateService windowState;
@@ -198,6 +223,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             browserClosing = true;
+            ShellMenuWarmup.CancelPending();
             settingsWindow?.CloseFromBrowser();
             Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged;
             statusTimer.Stop();
@@ -209,6 +235,7 @@ public sealed partial class MainWindow : Window
             paneViews.Clear();
         };
         LeftSidebar.LabelModeChanged += () => BrandLabel.Visibility = LeftSidebar.ShowsLabels ? Visibility.Visible : Visibility.Collapsed;
+        TrackFolderPresses();
         ConfigureSidebar(LeftSidebar, settings.LeftSidebar, BrowserWorkspace, LeftSidebarColumn);
         LeftSidebar.ShowWindowCommands(DualPane_Click, Settings_Click);
         LeftSidebar.GotFocus += (_, args) => ActivateLeftSidebar(args.OriginalSource);
@@ -220,7 +247,7 @@ public sealed partial class MainWindow : Window
         // Building the first tab fills both sidebars before activation.
         startupStage?.Invoke("SidebarCommandsReady");
         _ = RefreshDriveLabelsAsync();
-        AddTab(startupStage, explorerStartup);
+        OpenInitialTab(startupStage, explorerStartup);
     }
     private Task FocusActivePaneAddress()
     {
@@ -432,15 +459,12 @@ public sealed partial class MainWindow : Window
             VerifyToolbarAlignment();
 
             var leftAddressButton = (Button)pair.Left.FindName("EditAddressSpace");
-            if (!leftAddressButton.Focus(FocusState.Keyboard))
-                throw new InvalidOperationException("Could not focus the left pane address button.");
-            await Task.Delay(80);
+            var rightLocations = rightSidebars[tab.Right].Locations;
+            await FocusForCheckAsync(leftAddressButton, "left pane address button");
             VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
             VerifyStatusViews(tab.Left);
 
-            if (!rightSidebars[tab.Right].Locations.Focus(FocusState.Keyboard))
-                throw new InvalidOperationException("Could not focus the right pane sidebar.");
-            await Task.Delay(80);
+            await FocusForCheckAsync(rightLocations, "right pane sidebar");
             VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
             if (StatusDetailsButton.IsEnabled || StatusIconSize.IsEnabled)
                 throw new InvalidOperationException("This PC should not offer folder view shortcuts.");
@@ -457,17 +481,52 @@ public sealed partial class MainWindow : Window
             Root.UpdateLayout();
             VerifyToolbarAlignment();
 
-            leftAddressButton.Focus(FocusState.Keyboard);
-            await Task.Delay(80);
+            await FocusForCheckAsync(leftAddressButton, "left pane address button");
             VerifyIndicator(tab.Left, pair.Left, pair.Right, "Left");
-            rightSidebars[tab.Right].Locations.Focus(FocusState.Keyboard);
-            await Task.Delay(80);
+            await FocusForCheckAsync(rightLocations, "right pane sidebar");
             VerifyIndicator(tab.Right, pair.Right, pair.Left, "Right");
         }
         finally
         {
             pair.Divider.ResizeTo(leftWidth);
             await Task.WhenAll(tab.Left.NavigateAsync(leftPath), tab.Right.NavigateAsync(rightPath));
+        }
+
+        // WinUI can move keyboard focus before it routes GotFocus to the pane.
+        // Observe it at the root after the pane handlers, including when a ListView focuses a row.
+        async Task FocusForCheckAsync(Control target, string name)
+        {
+            bool HasKeyboardFocus(object? source = null)
+            {
+                var focused = FocusManager.GetFocusedElement(target.XamlRoot) as UIElement;
+                if (focused?.FocusState != FocusState.Keyboard ||
+                    (source is not null && !ReferenceEquals(source, focused))) return false;
+                for (DependencyObject? node = focused; node is not null; node = VisualTreeHelper.GetParent(node))
+                    if (ReferenceEquals(node, target)) return true;
+                return false;
+            }
+
+            if (HasKeyboardFocus()) return;
+            var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnFocus(object sender, RoutedEventArgs args)
+            {
+                if (HasKeyboardFocus(args.OriginalSource)) received.TrySetResult();
+            }
+            Root.GotFocus += OnFocus;
+            try
+            {
+                if (!target.Focus(FocusState.Keyboard))
+                    throw new InvalidOperationException($"Could not focus the {name}.");
+                await received.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            }
+            catch (TimeoutException ex)
+            {
+                throw new InvalidOperationException($"The {name} did not receive GotFocus.", ex);
+            }
+            finally { Root.GotFocus -= OnFocus; }
+
+            if (!HasKeyboardFocus())
+                throw new InvalidOperationException($"Keyboard focus moved outside the {name}.");
         }
 
         void VerifyToolbarAlignment()
@@ -489,11 +548,15 @@ public sealed partial class MainWindow : Window
         void VerifyIndicator(PaneViewModel expected, BrowserPane active, BrowserPane inactive, string side)
         {
             var marker = PaneAccent(active);
+            bool statusMatches = SelectionStatus.Text.StartsWith(side + "  ·", StringComparison.Ordinal);
             if (!ReferenceEquals(tab.ActivePane, expected) || marker.Visibility != Visibility.Visible ||
                 marker.Background is not SolidColorBrush brush || brush.Color != accent ||
                 PaneAccent(inactive).Visibility != Visibility.Collapsed ||
-                !SelectionStatus.Text.StartsWith(side + "  ·", StringComparison.Ordinal))
-                throw new InvalidOperationException($"The {side.ToLowerInvariant()} pane must own the accent and keyboard commands.");
+                !statusMatches)
+                throw new InvalidOperationException(
+                    $"The {side.ToLowerInvariant()} pane must own the accent and keyboard commands. " +
+                    $"Expected pane active={ReferenceEquals(tab.ActivePane, expected)}, marker={marker.Visibility}, " +
+                    $"inactive marker={PaneAccent(inactive).Visibility}, status matches={statusMatches}.");
         }
     }
 
@@ -741,8 +804,7 @@ public sealed partial class MainWindow : Window
         list.ItemClick += Sidebar_Click;
         list.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Sidebar_PointerPressed), true);
         list.ContextRequested += Sidebar_ContextRequested;
-        list.DragOver += Sidebar_DragOver;
-        list.Drop += Sidebar_Drop;
+        sidebar.EnablePinning(TryQuickDrop, PlaceFolders, ReorderPin, Sidebar_Drop);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, pane is null ? "Left sidebar" : "Right sidebar");
         sidebar.Configure(layout, host, column, pane is not null);
         sidebar.SetRoundedSelection((appearancePreview ?? settings.Appearance).RoundedSelection);
@@ -801,25 +863,29 @@ public sealed partial class MainWindow : Window
         model.Left.PropertyChanged -= PaneLocationChanged; model.Right.PropertyChanged -= PaneLocationChanged;
         model.PropertyChanged -= TabStateChanged;
     }
-    private void AddTab() => AddTab(null);
-    private async void AddTab(Action<string>? startupStage, StartupLocation? explorerStartup = null) =>
+    private async void OpenInitialTab(Action<string>? startupStage, StartupLocation? explorerStartup)
+    {
         await OpenTabAsync(startupStage: startupStage, explorerStartup: explorerStartup);
+    }
+
+    private async void AddTab() => await OpenTabAsync();
 
     private async Task<TabViewItem> OpenTabAsync(TabViewModel? source = null, int? insertAt = null,
         string? backgroundFolder = null, Action<string>? startupStage = null, string? revealPath = null,
-        StartupLocation? explorerStartup = null)
+        StartupLocation? explorerStartup = null, bool openOnRight = false)
     {
         var model = new TabViewModel
         {
             DualPane = source?.DualPane ?? settings.DualPane,
-            CustomName = source?.CustomName
+            CustomName = backgroundFolder is null ? source?.CustomName : null
         };
         model.Left.PhotoThumbnails = model.Right.PhotoThumbnails = (appearancePreview ?? settings.Appearance).PhotoThumbnails;
         model.Left.View = model.Right.View = settings.DefaultFolderView;
         model.Left.FolderView = model.Right.FolderView = settings.ViewFor;
+        model.Left.SavedFilter = model.Right.SavedFilter = settings.FilterFor;
         model.Left.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
         model.Right.SetItemVisibility(settings.ShowHiddenItems, settings.ShowProtectedSystemItems);
-        if (source is not null && ReferenceEquals(source.ActivePane, source.Right))
+        if (openOnRight || (backgroundFolder is null && source is not null && ReferenceEquals(source.ActivePane, source.Right)))
             model.Activate(model.Right);
 
         var item = new TabViewItem { Tag = model };
@@ -837,18 +903,20 @@ public sealed partial class MainWindow : Window
         var startup = StartupPolicy.Resolve(settings);
         if (backgroundFolder is not null)
         {
-            await model.Left.NavigateAsync(backgroundFolder);
-            if (!paneViews.ContainsKey(model)) return item;
-            if (model.Left.Location.Length == 0)
+            var target = openOnRight ? model.Right : model.Left;
+            var companion = openOnRight ? model.Left : model.Right;
+            var original = openOnRight ? source?.Left : source?.Right;
+            await Task.WhenAll(target.NavigateAsync(backgroundFolder), OpenPaneAsync(companion, original));
+            if (!paneViews.TryGetValue(model, out var views)) return item;
+            if (target.Location.Length == 0)
             {
-                var error = model.Left.Message;
+                var error = target.Message;
                 CloseTab(item);
                 SetStatus(error);
             }
-            else
+            else if (revealPath is not null)
             {
-                if (revealPath is not null) paneViews[model].Left.RevealSearchEntry(revealPath);
-                await OpenStartupAsync(model, model.Right, startup.Location);
+                (openOnRight ? views.Right : views.Left).RevealSearchEntry(revealPath);
             }
             return item;
         }
@@ -872,7 +940,10 @@ public sealed partial class MainWindow : Window
             var view = original?.View;
             await OpenStartupAsync(model, pane, path);
             if (view.HasValue && paneViews.ContainsKey(model) && pane.Location == path)
+            {
                 pane.View = view.Value;
+                if (original is not null) pane.SetFilter(original.Filter);
+            }
         }
     }
     private async Task OpenStartupAsync(TabViewModel tab, PaneViewModel pane, string location)
@@ -911,10 +982,27 @@ public sealed partial class MainWindow : Window
             browser.ConfigureOptions(settings);
             browser.SetItemAppearance(appearancePreview ?? settings.Appearance);
             browser.OptionsChanged += ApplyBrowserOptions;
+            browser.SaveViewFilter += (path, filter) =>
+            {
+                try { settingsService.SaveFilter(settings, path, filter); }
+                catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { SetStatus("Could not save view filters. " + ex.Message); }
+            };
+            browser.PinFolders += PinFolders;
+            browser.TryQuickDrop = drag =>
+            {
+                StopWatchingFolder();
+                return TryQuickDrop(drag);
+            };
+            browser.FolderDragHint += show =>
+            {
+                LeftSidebar.SetPinHint(show);
+                rightSidebars.GetValueOrDefault(model.Right)?.SetPinHint(show);
+            };
             browser.SummaryChanged += UpdateSelectionStatus;
+            browser.SelectionSummaryChanged += UpdateSelectionText;
             browser.OperationMessage += SetStatus;
             browser.OpenFolderInBackground += OpenBackgroundFolder;
-            browser.OpenSearchResultLocation += OpenSearchResultLocationAsync;
+            browser.OpenSearchResultLocation += entry => OpenSearchResultLocationAsync(model, browser.ViewModel, entry);
         }
         left.PairWith(right);
         right.PairWith(left);
@@ -987,10 +1075,11 @@ public sealed partial class MainWindow : Window
     }
     private async void OpenBackgroundFolder(string path) => await OpenTabAsync(backgroundFolder: path);
 
-    private async Task OpenSearchResultLocationAsync(FileEntry entry)
+    private async Task OpenSearchResultLocationAsync(TabViewModel source, PaneViewModel pane, FileEntry entry)
     {
         if (Path.GetDirectoryName(entry.FullPath) is { Length: > 0 } folder)
-            await OpenTabAsync(backgroundFolder: folder, revealPath: entry.FullPath);
+            await OpenTabAsync(source, backgroundFolder: folder, revealPath: entry.FullPath,
+                openOnRight: source.DualPane && ReferenceEquals(pane, source.Right));
     }
 
     private void Sidebar_PointerPressed(object sender, PointerRoutedEventArgs args)
@@ -1091,22 +1180,46 @@ public sealed partial class MainWindow : Window
             Command("Move up",()=>Edit((draft,selected)=>draft.Move(selected,-1)));
             Command("Move down",()=>Edit((draft,selected)=>draft.Move(selected,1)));
             Command("Hide from sidebar",()=>Edit((_,selected)=>selected.Visible=false));
-            if(folder.IsCustomShortcut)Command("Remove shortcut",()=>Edit((draft,selected)=>draft.RemoveCustom(selected)));
-            else Command("Follow Windows location",()=>Edit((draft,selected)=>draft.FollowWindows(selected)));
+            if (folder.IsCustomShortcut)
+                Command("Unpin from Quick access", () => Edit((draft, selected) => draft.RemoveCustom(selected)));
+            else
+                Command("Follow Windows location",()=>Edit((draft,selected)=>draft.FollowWindows(selected)));
         }
         else
         {
-            if (item.Path != FileSystemBrowser.ThisPc)Command("Add to Quick access",()=>{if (settingsWindow is {} window) window.EditShortcut(editor => editor.AddCustom(item.Name, item.Path));
-                else { var editor = new SidebarEditor(settings.Folders); editor.AddCustom(item.Name, item.Path); editor.Commit(settings, settingsService.Save); RefreshSidebar(); }});
+            if (item.Path != FileSystemBrowser.ThisPc) Command("Pin to Quick access", () => PinFolders([item.Path]));
             Command("Sidebar folders...",()=>OpenSettings(2));
         }
         BrowserPane.ShowContextMenu(menu,(FrameworkElement)sender,args);
     }
-    private void Sidebar_DragOver(object sender, DragEventArgs args)=>DragDropSupport.Over(args,SidebarLocation(args.OriginalSource)?.Path);
-    private async void Sidebar_Drop(object sender, DragEventArgs args)
+    private void PinFolders(string[] paths) => PlaceFolders(paths, null, false);
+
+    private void PlaceFolders(string[] paths, Guid? anchor, bool after) =>
+        UpdatePins(editor => editor.PinFolders(paths, anchor, after) > 0, "Pinned to Quick access.", "Already in Quick access.");
+
+    private void ReorderPin(Guid source, Guid target, bool after) =>
+        UpdatePins(editor => editor.MovePin(source, target, after), "Quick access order saved.", "Order unchanged.");
+
+    private void UpdatePins(Func<SidebarEditor, bool> edit, string success, string unchanged)
+    {
+        if (settingsWindow is { } window)
+        {
+            window.EditShortcut(editor => edit(editor));
+            SetStatus("Apply Quick access changes in Settings.");
+            return;
+        }
+        var draft = new SidebarEditor(settings.Folders);
+        if (!edit(draft)) { SetStatus(unchanged); return; }
+        windowState.CaptureSafely();
+        draft.Commit(settings, settingsService.Save);
+        RefreshSidebar();
+        SetStatus(success);
+    }
+
+    private async void Sidebar_Drop(DragEventArgs args, string? destination)
     {
         args.Handled=true;var deferral=args.GetDeferral();
-        try{var destination=SidebarLocation(args.OriginalSource)?.Path;if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args, destination, WinRT.Interop.WindowNative.GetWindowHandle(this),
+        try{if(string.IsNullOrEmpty(destination)||destination==FileSystemBrowser.ThisPc)return;if(await DragDropSupport.Drop(args, destination, WinRT.Interop.WindowNative.GetWindowHandle(this),
             active => dialogOpen = active, (outcome, move, expected) =>
                 SetStatus(BrowserPane.TransferStatus(outcome, move ? "Move" : "Copy",
                     transferHistory.Record(destination, outcome, expected)))))RefreshOpenPanes();}

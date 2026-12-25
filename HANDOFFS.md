@@ -602,3 +602,119 @@ PR #10 promoted v0.6.5 to main at 8d5947c. The public [v0.6.5](https://github.co
 
 - Evaluate release signing and verify the signed MSI and ZIP delivery path when signing resumes. [Signing roadmap](ROADMAP.md#windows-release-signing)
 - Run the physical Windows desktop acceptance at 150% DPI and on the 32:9 ultrawide when the hardware is available. [Display checklist](TESTING.md#329-ultrawide-at-150-scaling)
+
+## 0.6.6 stable release and live progress test
+
+[v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6) is public and latest stable. PR #14 promoted the tested source to main at 603d5d9. The tag identifies package commit c6edc89. The public ZIP, MSI, and checksum files passed fresh-download and startup tests. The installed copy initially stayed at 0.6.5 for the live progress test. See the local installation handoff below for the outcome. Signing, physical 150% DPI, and 32:9 ultrawide checks remain deferred. [Published verification](TESTING.md#066-published-windows-x64-release)
+
+## v0.6.6 installed locally after the progress-bar test
+
+The progress bar worked during the attempted update from the installed v0.6.5 copy. That updater canceled the transfer at its five-minute limit. The installed copy was upgraded manually using the verified MSI from the stable v0.6.6 release commit c6edc89. Windows Installer succeeded and Sector launched from the main installation. The settings file, separate v0.6.6-dev.1 portable executable, and its desktop shortcut all matched their original checksums. Open **Sector System** from Start for stable v0.6.6. The desktop dev shortcut still opens the separate portable build.
+
+The v0.6.6 updater allows a transfer to continue while data arrives. Signing, 150% DPI, and 32:9 ultrawide testing remain deferred. [Stable release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6) · [Verification](TESTING.md#066-published-windows-x64-release)
+
+## v0.6.6 slow-download check passed
+
+The clean v0.6.6 updater kept receiving bytes past five minutes on a throttled local connection. It reached 91% at 5:00.6, verified the download, and staged the complete package in 5:26.2. The installed copy, settings, portable dev build, and desktop shortcut were verified unchanged by checksum. The test stopped before launching the installer. [Test details](TESTING.md#v066-local-download-beyond-five-minutes)
+
+## 0.6.7-dev.2 on feature/sector-067-stabilization
+
+Resume at application commit d495bdb or the later documentation commit on this branch. The branch starts from dev at 1efb662. The separate folder-default prototype remains on feature/folder-double-click-prototype. The single-pane preference was restored after testing. The regular release is still v0.6.6. Confirm the reported 7-Zip Add to archive failure with the original workload before integration. [Desktop and CI results](TESTING.md#067-dev2-search-and-native-menu-stabilization)
+
+## 0.6.7-dev.3 on feature/sector-067-stabilization
+
+Resume from application commit c4241ee and its documentation follow-up. The Windows build supports folder-background menus, selection-aware result menus across directories, merged Properties and dark popups. Both GitHub workflows passed. Direct dual-pane checks passed locally while the automated right-sidebar focus assertion failed twice here. Follow up on the first-open delay, keyboard focus and the theme compatibility decision. Check the original 7-Zip workload. Leave the folder-default experiment isolated and stable v0.6.6 unchanged. [Test details](TESTING.md#067-dev3-windows-context-menus)
+
+## 0.6.7-dev.4 on feature/sector-067-stabilization
+
+Resume at e09c078 and the documentation follow-up. ExplorerFolderIntegration and SettingsWindow now support user-initiated folder activation and restoration. See ExplorerIntegrationChecks, Test-FolderDoubleClick.ps1, the Windows release ZIP workflow and [verification](TESTING.md#067-dev4-folder-double-click). No test flag is needed. The user will enable the option personally. Never opt in for them during development checks.
+
+For this PC, deploy future verified builds into separate versioned folders under %LOCALAPPDATA%\Programs\SectorSystemDev and update the existing Sector System Dev desktop shortcut after checking the payload. Leave the stable installation, Win+E and older registered copies intact. A folder override refers to its executable directly and stays with that build until restored. The user can choose Restore File Explorer before enabling the next build.
+
+Pending checks include a physical desktop double-click, the original 7-Zip workload, first-open menu latency and the optional theme functions. The Settings title has a pre-existing stray character before the separator. Signing, 150% DPI and 32:9 checks remain deferred. Keep main on v0.6.6 until explicit promotion approval.
+
+## 0.6.7-dev.5 on feature/sector-067-stabilization
+
+Resume from application 80dffda and its docs follow-up. The user confirmed dev.4 desktop double-click and Restore File Explorer. MainWindow starts ShellMenuWarmup after initial navigation. BrowserPane and ShellContextMenu share the production request path with PerformanceBaseline through the popup boundary. See [the benchmark and rollback switch](TESTING.md#067-dev5-first-right-click) and [design](DECISIONS.md#2026-12-19--first-native-menu).
+
+Sector System Dev launches the verified 0.6.7-dev.5-80dffda folder. The previous shortcut is backed up under %LOCALAPPDATA%\Programs\SectorSystemDev as 0.6.7-dev.4-e09c078-desktop-link.backup. Keep dev.4, which still owns the user's folder activation. Changing copies is an explicit user choice via Restore File Explorer followed by Use Sector to open folders in the desired copy. Leave stable v0.6.6 and Win+E alone.
+
+Next collect the user's first right-click experience through the dev shortcut and retest the original 7-Zip archive workload. For a slow case, record type and time since launch. Immediate right-click can preempt preparation. Signing, physical 150% DPI and 32:9 remain deferred.
+
+## 0.6.7-dev.5 — Dev shortcut and folder activation
+
+Deployment tooling 5d8b451 supersedes the earlier instruction to leave folder activation on dev.4. Both the desktop shortcut and active folder default now point to the verified dev.5 executable from 80dffda. Keep dev.4 available for rollback and for the separate right-click Open in Sector command, which still points there.
+
+Windows CI passed. The local rendered check again stopped at right-pane keyboard focus, including on the existing dev.5 executable. Track separately.
+
+On every requested shortcut update verify the versioned payload first, then run `./scripts/Update-DevShortcut.ps1 -Executable $verifiedDevExe` from PowerShell 7. Check FolderCommandMatches for the active opt-in and verify a test folder opens in the new copy. A false result after restoration or another user choice means leave their default alone. Never change the shortcut first. The optional PreviousRegisteredExecutable parameter was only needed to reconcile the pre-existing dev.4 to dev.5 mismatch. [Checks](TESTING.md#dev-shortcut-and-folder-activation)
+
+## 0.6.7-dev.5 — Both Explorer commands follow verified dev deployments
+
+Tooling 87f037a supersedes the previous instruction to leave Open in Sector on dev.4. The desktop shortcut, double-click and Open in Sector now use the verified 80dffda build. Keep the older copy for rollback. The application code and version are unchanged.
+
+For the next verified build use PowerShell 7 and run `./scripts/Update-DevShortcut.ps1 -Executable $verifiedDevExe` before any manual shortcut edit. Check FolderCommandMatches and ContextCommandMatches for the respective enabled commands. Respect either opt-out and any different registered copy. The one-time PreviousContextExecutable argument was only for the pre-existing mismatch. Verify the registered verbs and Settings after deployment. [Test evidence](TESTING.md#open-in-sector-dev-shortcut-migration)
+
+## 0.6.7-dev.6 on feature/sector-067-stabilization
+
+Resume at 35d8f6e and the documentation follow-up. VerifyPaneChromeAsync in MainWindow.xaml.cs now synchronizes the four keyboard focus transitions with the routed event before checking ownership. The dev.5 failure was reproduced and traced to assertion timing. Retain the three-second failure bound, descendant check, pre/post-resize checks and command routing assertions. [Verification](TESTING.md#067-dev6-dual-pane-focus-verification)
+
+Sector System Dev and both enabled Explorer commands now use 0.6.7-dev.6-35d8f6e. Keep earlier copies for rollback. For subsequent verified dev updates use scripts/Update-DevShortcut.ps1 with the new executable. Respect both independent opt-ins. Stable remains v0.6.6. Signing, physical 150% DPI and 32:9 checks remain deferred.
+
+## 0.6.7-dev.7 on feature/sector-067-stabilization
+
+Resume from the feature branch head. Application e07f158 adds one bundled-file query to ShellMenuWarmup after the existing folder preparation. Leave the 250 ms head start, cancellation, local-path guards and per-request menu creation intact. SECTOR_DISABLE_MENU_WARMUP=1 disables both queries in a diagnostic process. NativeMenuTheme and PerformanceBaseline expose applied mode for tests. SettingsWindow fixes the separator. The title-bar test waits for all five tab opens and includes more duplicate-state diagnostics. Commit 8c993e6 only changes the hosted contrast test and workflow.
+
+[Desktop comparison and checks](TESTING.md#067-dev7-visible-first-menu) include visible first menus in Explorer, dev.6 and dev.7. The user confirmed 7-Zip on dev.6. Check everyday first clicks next. If a lag persists, identify the target extension, time since launch and whether the theme changed. Distinguish a ready worker from an immediate request before adjusting startup work. Keep real menu commands and selection fresh.
+
+The verified versioned dev.7 copy, desktop shortcut and both previously enabled Explorer commands agree. Keep the dev.6 copy and shortcut backup for rollback. Use scripts/Update-DevShortcut.ps1 for future verified deployments. The separate MSI already reported dev.6 during this pass. Do not assume the local installed copy matches public v0.6.6. No changes to that installation, Win+E, dev or main. No checkpoint tag or release. Signing, physical 150% DPI and 32:9 checks remain deferred.
+
+## 0.6.7-dev.8 on feature/sector-067-stabilization
+
+Resume from the feature branch head. Clean application 342dcc3 supersedes the dev.7 post-navigation delay. Program starts ShellMenuWarmup once after runtime initialization. It queries the executable, bundled PNG and Assets in sequence on one dedicated STA. Preserve cancellation, local-path guards, the process-only opt-out and fresh menu construction for real selections. PerformanceBaseline and scripts/Measure-Performance.ps1 now support reproducible startup tests for five file types plus folders.
+
+[Results and validation](TESTING.md#067-dev8-first-right-click-after-startup) separate immediate preparation from visible clicks after startup. The clearest gain is the immediate request. The user confirmed improved responsiveness in daily use. If the rounded-selection assertion returns, trace the row presenter and phase-one callback before changing application behavior. No confirmed persistent selection issue.
+
+The dev shortcut, default folder action and Open in Sector were verified with 0.6.7-dev.8-342dcc3. Keep dev.7 and the shortcut backup for rollback. Use scripts/Update-DevShortcut.ps1 for future verified builds and honor independent opt-outs. No release, tag, integration, stable or Win+E changes. The user confirmed [150% DPI and 32:9 ultrawide passed](TESTING.md#329-ultrawide-at-150-scaling) on December 24, 2026. Signing remains deferred.
+
+## 0.6.7-dev.9 on feature/sector-067-stabilization
+
+Resume at the feature branch head. Application commit c1e231a adds ViewFilter, PaneViewModel and BrowserPane changes for live filtering in folders and search. A pane keeps its own working filter through F5. Only an explicit Remember choice saves a path via SettingsService. Exclusions win over includes. Clear filters also removes a remembered rule. Opening a search result's location can reveal that item without erasing a saved filter.
+
+SidebarPanel.QuickAccess and SidebarEditor handle folder-only pinning, deduplication, restoring hidden entries and ordering. Drop on the Quick access heading in either sidebar. Folder rows remain file transfer targets. Use Pin to Quick access in Sector in the native menu to distinguish it from the Shell's own pin command.
+
+[Verification and open check](TESTING.md#067-dev9-view-filters-and-quick-access) cover 313 checks, Windows UI and ZIP, both CI workflows and desktop deployment. Sector System Dev and both enabled Explorer commands point to 0.6.7-dev.9-c1e231a. Retain the dev.8 directory and backup shortcut. The separate installed copy still reports dev.6. Leave Win+E unchanged. Next check a physical drag from File Explorer onto the heading. Signing remains deferred. No tag, integration merge or release was requested.
+
+## 0.6.7-dev.10 on feature/sector-067-stabilization
+
+Continue at the feature head. Clean application 4437f25 supersedes both intermediate dev.10 revisions. Review [performance notes](PERFORMANCE.md) and [timings and tests](TESTING.md#067-dev10-selection-and-quick-access). Selection no longer runs full clipboard, view and history updates. BrowserPane keeps the existing item menu, and exposes a new changed-target benchmark. Shell diagnostics are optional via a callback. Keep the shared Shell code independent of the desktop logger.
+
+DragDropSupport identifies the current local drag. SidebarPanel applies ordinary pins and reorder requests after completion. MainWindow.QuickAccess handles very fast mouse movement across a pane with an explicit release over the same target. Do not restore the old cursor-on-cancel heuristic. Drop files on actual folder rows for transfers and folders on the Quick access heading to pin.
+
+Keep the dev.9 copy and shortcut backup. Ask for everyday feedback on selection and repeated folder menus, including a fresh launch, and the ease of hitting the heading. A physical hover and an external Explorer drag are still unconfirmed. If a long delay returns, compare request and Shell timings using local opt-in diagnostics. No release or checkpoint was requested. Keep signing deferred and leave dev, main, the separate installation and Win+E alone.
+
+## 0.6.7-dev.11 on feature/sector-067-stabilization
+
+Continue at the feature head with app commit a183b14. [Verification](TESTING.md#067-dev11-quick-access-and-intermittent-delays) covers Compact pinning, the mouse fallback, packaging and both Explorer commands. The local shortcut points to 0.6.7-dev.11-a183b14. Keep the dev.10 folder and shortcut backup. The separate installed copy still reports dev.6. Win+E is unchanged. No release or promotion.
+
+Next confirm physical drag feedback and test the first launch after a reboot when convenient. Investigate intermittent delays with the [opt-in timing procedure](PERFORMANCE.md) if they recur. The executable and settings used in the field matter. Rapid automated clicks underestimate the native menu cost after pauses. Signing remains deferred.
+
+## 0.6.7-dev.12 on feature/sector-067-stabilization
+
+Continue from the feature head with application commit 9dde25a. The original report concerned dropping between existing pins. SidebarPanel now resolves pin edges and transfer centers from the current row. MainWindow routes a confirmed pin to SidebarEditor by anchor ID. The line never receives input. [Verification](TESTING.md#067-dev12-quick-access-insertion) covers positioning and the remaining manual checks.
+
+Sector System Dev and both enabled Explorer commands use 0.6.7-dev.12-9dde25a. Preserve the dev.11 backup, the separate installed app, Win+E and stable v0.6.6. Confirm sustained physical line tracking, Escape and a center transfer with disposable folders. Signing remains deferred.
+
+## 0.6.7-dev.13 on feature/sector-067-stabilization
+
+Continue at the feature head with clean application commit 6be1baa. The user accepted Quick access insertion and reported serious interaction delays. [Desktop timings](TESTING.md#067-dev13-responsiveness-recovery) and the [profile](PERFORMANCE.md) document the UI Automation load. The test client contributed to the measured stalls. The original user's precise trigger remains unknown. Keep folder and search row metadata accessible. Preserve the actual native menu. Its first query is the main remaining delay in this scenario.
+
+The shortcut and both opted-in Explorer actions use 0.6.7-dev.13-6be1baa. Retain the dev.12 directory and backup link. Leave the separate installed dev.6, Win+E and stable main v0.6.6 alone. No release or tag. Signing stays deferred. Next verify ordinary physical use, first right-click after startup and after pauses, and screen reader output.
+
+## 0.6.7-dev.14 and unsigned 0.6.7 candidate
+
+Development is on feature/sector-067-stabilization at app commit c5af8bd. The desktop shortcut and both previously enabled Explorer commands point to 0.6.7-dev.14-c5af8bd. Keep dev.13 and its backup link. The separate installed dev.6 and Win+E remain unchanged.
+
+The intended release build is a3569db on feature/v0.6.7-release-candidate. [Validation and exact hashes](TESTING.md#067-dev14-and-067-release-candidate) cover the folder icon fix, filter and performance checks, both Windows packages, Explorer extraction and isolated v0.6.6 updates. Use the local four-file Release folder under SectorSystem-v0.6.7-a3569db. Do not use the earlier build or retag a documentation commit.
+
+Await release approval. Keep main at v0.6.6, dev unchanged and signing deferred. After approval follow the integration and promotion process, preserve the tested application commit for the tag, publish the matching assets and recheck fresh downloads and updates.

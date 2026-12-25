@@ -7,6 +7,7 @@ using SectorSystem.Models;
 using SectorSystem.Services;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
+using FolderAction = SectorSystem.Services.ExplorerFolderIntegration.FolderAction;
 
 namespace SectorSystem.Views;
 
@@ -50,7 +51,7 @@ internal sealed class SettingsWindow : Window
         this.restartForUpdate = restartForUpdate;
         Closed += (_, _) => updaterLifetime.Cancel();
         draft = new SettingsDraft(settings);
-        Title = "Settings Â· Sector System";
+        Title = "Settings \u00b7 Sector System";
         handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         Content = root;
         root.Background = (Brush)Application.Current.Resources["SectorBackgroundBrush"];
@@ -215,7 +216,7 @@ internal sealed class SettingsWindow : Window
     private UIElement CommandBarPage()
     {
         var panel = new StackPanel { Spacing = 8 };
-        foreach (var label in new[] { "New folder", "Cut", "Copy", "Paste", "Rename", "Delete", "Sort", "View", "Other pane" })
+        foreach (var label in new[] { "New folder", "Cut", "Copy", "Paste", "Rename", "Delete", "Sort", "View", "Filter", "Other pane" })
         {
             panel.Children.Add(Check(label, !draft.Values.HiddenCommands.Contains(label), visible =>
                 draft.Values.HiddenCommands = visible
@@ -527,7 +528,70 @@ internal sealed class SettingsWindow : Window
         enable.Click += (_, _) => { if (executable is not null) ApplyRegistration(executable); };
         disable.Click += (_, _) => ApplyRegistration(null);
         RefreshRegistration();
+        AddFolderAction(panel, executable);
         return panel;
+    }
+
+    private static void AddFolderAction(StackPanel panel, string? executable)
+    {
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Folder double-click", FontSize = 20, Margin = new Thickness(0, 12, 0, 0)
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Open regular folders from the desktop and File Explorer in a new Sector window. " +
+                "This experimental setting takes effect immediately for your Windows account. " +
+                "Open and Save As dialogs stay the same.",
+            TextWrapping = TextWrapping.Wrap
+        });
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(status,
+            Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        var enable = new Button { Content = "Use Sector to open folders" };
+        var restore = new Button { Content = "Restore File Explorer" };
+
+        void Refresh()
+        {
+            try
+            {
+                var state = ExplorerFolderIntegration.GetFolderAction(executable);
+                enable.IsEnabled = state == FolderAction.Available && executable is not null;
+                restore.IsEnabled = state is FolderAction.CurrentCopy or FolderAction.OtherCopy or FolderAction.Superseded;
+                status.Text = state switch
+                {
+                    FolderAction.Available => "Off. File Explorer opens folders.",
+                    FolderAction.CurrentCopy => "On. This copy of Sector opens folders. Restore File Explorer before moving or removing this copy.",
+                    FolderAction.OtherCopy => "Another copy of Sector is registered. Restore File Explorer first to switch copies.",
+                    FolderAction.Superseded => "The folder default has changed. Restore removes only Sector’s old registration.",
+                    _ => "The standard File Explorer action is unavailable. Your current folder settings are unchanged."
+                };
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                enable.IsEnabled = restore.IsEnabled = false;
+                status.Text = error.Message;
+            }
+        }
+
+        void Change(string? target)
+        {
+            try { ExplorerFolderIntegration.SetFolderDefault(target); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                Refresh();
+                status.Text = error.Message;
+                return;
+            }
+            Refresh();
+        }
+
+        enable.Click += (_, _) => { if (executable is not null) Change(executable); };
+        restore.Click += (_, _) => Change(null);
+        panel.Children.Add(status);
+        panel.Children.Add(enable);
+        panel.Children.Add(restore);
+        Refresh();
     }
 
     private UIElement GeneralPage()

@@ -95,3 +95,33 @@ Windows documents explicit shortcut-menu verbs for Shell objects. A future opt-i
 ## 2026-12-11 — SD-012 native context menu
 
 Sector continues to host the native full Windows Shell item menu through IContextMenu and TrackPopupMenuEx. Microsoft's Windows 11 extension guidance documents adding commands to the modern menu inside File Explorer through IExplorerCommand and app identity. The reviewed public APIs expose no supported way for Sector to host Explorer's modern menu or inherit Explorer's menu style. Leave Windows menu preferences alone. [Hosting IContextMenu](https://devblogs.microsoft.com/oldnewthing/20040922-00/?p=37793) [Adding an Explorer menu command](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)
+
+## 2026-12-13 — Native menus in folders and search
+
+Use the current folder's [CreateViewObject](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellfolder-createviewobject) for empty folder space. Add pane actions in a separate command range. This PC and search backgrounds offer View and Refresh because they have no single writable destination. Sector does not implement grouped folder views. Mixed results use the desktop Shell folder and absolute identifiers for every selection, plus [SHMultiFileProperties](https://learn.microsoft.com/en-us/windows/win32/api/shlobj/nf-shlobj-shmultifileproperties) for the merged property sheet. Never narrow an operation to the first directory.
+
+Keep the full native popup and user-installed extensions. Request [asynchronous verb state](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-icontextmenu-querycontextmenu) and skip popup animation. Build a fresh menu per request to avoid stale commands. The development build uses optional, undocumented UXTheme exports 135 and 136 for the process menu preference on Windows 11. These can change. Missing exports fall back to Windows styling, high contrast requests the system default and no Windows preferences are written. Recheck this compatibility choice before stable promotion.
+
+## 2026-12-19 — Folder double-click
+
+The user approved bringing the dev.1 prototype into dev.4 as a visible opt-in. Settings reads the current state. Only an explicit button press changes it, immediately and independently of Apply or Cancel. Keep the ordinary right-click command separate. Launch the registered executable with a quoted folder argument. Moving the desktop shortcut alone never redirects an existing registration.
+
+Register a dedicated, owned verb in the per-user Directory class only when there is no per-user default and the effective default is the stock “none” with Explorer's open command available. Verify the merged default and command after writing. On failure, roll back. Restore removes the override if it still names Sector and cleans up only Sector's registration and empty parent keys it created. Respect other applications' defaults and existing Explorer commands. This is a workaround for opening filesystem folders, with no change to Windows file pickers, virtual folders, drives or Win+E.
+
+## 2026-12-19 — First native menu
+
+After initial navigation, give rendering a 250 ms head start, then build and discard one menu for the application's own Assets folder on a dedicated Windows STA dispatcher. Lightweight default-command queries left most of the first request cost in the UI path. Skip UNC paths, non-fixed drives and a reparse point at Assets. A real request or window close cancels pending preparation. Once a query starts it can finish independently. Never wait for it on the UI thread or reuse commands, selection or COM objects across requests.
+
+This moves some Shell extension work earlier in each process, including sessions with no right-click. Extension performance varies. Launch with SECTOR_DISABLE_MENU_WARMUP=1 for comparison or to bypass preparation when troubleshooting an extension. No persistent setting or registration is involved.
+
+## 2026-12-19 — Keep folder activation with the dev shortcut
+
+The user requested that the active dev folder double-click registration follow each verified dev shortcut deployment. Keep the direct executable command used by Settings and Restore File Explorer. Update it during deployment under the same mutex as Settings. Only change the existing per-user command when Sector owns it, both the user and effective defaults still select it, and the command matches the outgoing dev copy. Preserve registration metadata, stock Explorer, stable, Win+E and the separate **Open in Sector** context command.
+
+The deployment script backs up the outgoing shortcut, validates the new shortcut and merged registration and rolls back on failure. No resident watcher, automatic re-enrollment, app version change or stable update is needed. Manual shortcut edits outside the script do not change Windows registrations.
+
+## 2026-12-19 — Include Open in Sector in dev deployments
+
+The user extended the dev shortcut workflow to the independent right-click command. Move its launch command and SectorSystem.Executable together only if the per-user and merged registrations identify the same outgoing copy and are owned by Sector. Keep the verb and its removal metadata intact. Verify both registrations and roll back changed values and the shortcut on failure.
+
+Evaluate each opt-in independently. Restoring File Explorer leaves the right-click command available if selected. Removing the right-click command leaves the folder default alone. A deployment must never enable an absent command. Manual shortcut edits outside the deployment script do not update Windows.

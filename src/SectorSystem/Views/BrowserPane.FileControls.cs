@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -19,18 +20,20 @@ public sealed partial class BrowserPane
     private ListViewBase ActiveList => ViewModel.IsSearchOpen ? SearchResultsView : ViewModel.IsThisPc ? DriveList : ViewModel.IsPhotoView ? IconGrid : ItemsList;
     private FileEntry[] Selection => ActiveList.SelectedItems.OfType<FileEntry>().ToArray();
     public event Action? SummaryChanged;
+    internal event Action? SelectionSummaryChanged;
     public event Action<string>? OperationMessage;
 
     public string Summary
     {
         get
         {
-            if (ViewModel.IsSearchOpen) return ViewModel.SearchStatus;
             var selected = Selection;
-            if (ViewModel.IsBusy || selected.Length == 0) return ViewModel.Message;
+            var status = ViewModel.IsSearchOpen ? ViewModel.SearchStatus : ViewModel.Message;
+            if (ViewModel.IsBusy || selected.Length == 0) return status;
             double bytes = selected.Sum(item => (double)(item.Bytes ?? 0));
             string size = selected.Any(item => item.Bytes.HasValue) ? $"  ·  {FormatSelectionSize(bytes)}" : "";
-            return $"{ViewModel.Entries.Count} items  ·  {selected.Length} selected{size}";
+            var total = ViewModel.IsSearchOpen || ViewModel.Filter.Active ? status : $"{ViewModel.Entries.Count} items";
+            return $"{total}  ·  {selected.Length} selected{size}";
         }
     }
 
@@ -76,8 +79,13 @@ public sealed partial class BrowserPane
         DialogAccent.Apply(Address);
         IconGrid.AddHandler(UIElement.PointerWheelChangedEvent, new PointerEventHandler(IconGrid_Wheel), true);
 
-        ViewModel.BeforeListingRefresh += () => refreshSelection =
-            Selection.Select(item => item.FullPath).ToHashSet(StringComparer.Ordinal);
+        ViewModel.BeforeListingRefresh += () =>
+        {
+            refreshSelection = Selection.Select(item => item.FullPath).ToHashSet(StringComparer.Ordinal);
+            // WinUI may retain selected objects when a filter reuses the same entries.
+            // Clear the old indices before the reset, then restore only visible paths.
+            if (refreshSelection.Count != 0) ActiveList.SelectedIndex = -1;
+        };
         ViewModel.AfterListingRefresh += RestoreRefreshSelection;
 
         foreach (var button in new[] { ViewButton, DriveViewButton })
@@ -93,7 +101,11 @@ public sealed partial class BrowserPane
         foreach (var list in new ListViewBase[] { DriveGrid, ClassicDriveList, IconGrid, ItemsList })
             list.SelectionChanged += (_, _) =>
             {
-                if (!updatingMarqueeSelection) UpdateFileControls();
+                if (updatingMarqueeSelection || list != ActiveList) return;
+                // No clipboard, history, layout or filesystem queries on selection.
+                UpdateSelectionCommands();
+                if (options.ShowPreviewPane || options.ShowMetadataPane) UpdateInspector();
+                SelectionSummaryChanged?.Invoke();
             };
         UpdateBreadcrumbs();
         UpdateFileControls();
@@ -106,39 +118,44 @@ public sealed partial class BrowserPane
         if (saved is not { Count: > 0 }) return;
 
         var list = ActiveList;
-        foreach (var entry in ViewModel.Entries.Where(item => saved.Contains(item.FullPath)))
+        IEnumerable<FileEntry> visible = ViewModel.IsSearchOpen ? ViewModel.SearchResults : ViewModel.Entries;
+        if (list.SelectionMode == ListViewSelectionMode.Single)
         {
-            if (list.SelectionMode == ListViewSelectionMode.Single)
-            {
-                list.SelectedItem = entry;
-                break;
-            }
-            list.SelectedItems.Add(entry);
+            list.SelectedItem = visible.FirstOrDefault(item => saved.Contains(item.FullPath));
+            return;
         }
+        var desired = new HashSet<int>();
+        int index = 0;
+        foreach (var entry in visible)
+        {
+            if (saved.Contains(entry.FullPath)) desired.Add(index);
+            index++;
+        }
+        SetMarqueeSelection(list, desired);
     }
 
     internal void UpdateFileControls()
     {
-        bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
-        UpdateSelectedItemCommands();
-        PasteButton.IsEnabled = false;
-        if (ready)
-        {
-            try { PasteButton.IsEnabled = Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
-            catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
-        }
+        UpdateSelectionCommands();
+        UpdateBatchRenameCommands();
+        UpdateTransferHistoryCommands();
+        UpdatePasteCommand();
         UpdateInspector();
         SummaryChanged?.Invoke();
     }
 
-    private void UpdateSelectedItemCommands()
+    internal void UpdatePasteCommand() =>
+        PasteButton.IsEnabled = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring && CanPasteItems();
+
+    private void UpdateSelectionCommands()
     {
         bool ready = CanChooseFolderView && ViewModel.CanRefresh && !creatingOrTransferring;
-        int count = ActiveList.SelectedItems.Count;
-        CutButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = ready && count > 0;
-        RenameButton.IsEnabled = PropertiesButton.IsEnabled = ready && count > 0;
-        UpdateBatchRenameCommands();
-        UpdateTransferHistoryCommands();
+        bool enabled = ready && ActiveList.SelectedIndex >= 0;
+        if (CutButton.IsEnabled != enabled) CutButton.IsEnabled = enabled;
+        if (CopyButton.IsEnabled != enabled) CopyButton.IsEnabled = enabled;
+        if (DeleteButton.IsEnabled != enabled) DeleteButton.IsEnabled = enabled;
+        if (RenameButton.IsEnabled != enabled) RenameButton.IsEnabled = enabled;
+        if (PropertiesButton.IsEnabled != enabled) PropertiesButton.IsEnabled = enabled;
         UpdateOtherPaneCommands();
     }
 
@@ -169,7 +186,7 @@ public sealed partial class BrowserPane
             await Task.Delay(100);
             UpdateLayout();
             if (Math.Abs(CommandToolbar.ActualWidth - narrowCommandWidth) > 1 ||
-                !SortButton.IsInOverflow || !ViewButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
+                !SortButton.IsInOverflow || !ViewButton.IsInOverflow || !FilterButton.IsInOverflow || CreateFolderButton.IsInOverflow ||
                 !FileCommands.HasVisibleOverflow)
                 throw new InvalidOperationException($"Narrow command bar: width={FileCommands.ActualWidth}, new overflow={CreateFolderButton.IsInOverflow}, sort overflow={SortButton.IsInOverflow}, view overflow={ViewButton.IsInOverflow}, More visible={FileCommands.HasVisibleOverflow}.");
 
@@ -225,8 +242,25 @@ public sealed partial class BrowserPane
                 ContextMenuPoint(ItemsList, first, null).Y >= ContextMenuPoint(ItemsList, second, null).Y)
                 throw new InvalidOperationException("Keyboard menu placement must follow the target row.");
 
+            var background = FolderMenuItems();
+            var view = background.Single(item => item.Label == "View").Children!;
+            var ordering = background.Single(item => item.Label == "Sort by").Children!;
+            if (!view.Single(item => item.Label == "Details").Checked ||
+                !background.Any(item => item.Label == "New folder" && item.Enabled) ||
+                !background.Any(item => item.Label == "Paste") ||
+                !background.Any(item => item.Label == "Refresh" && item.Enabled))
+                throw new InvalidOperationException("The background menu lost pane commands or the current layout.");
+            ordering.Single(item => item.Label == "Descending").Run!();
+            if (ViewModel.Entries[0].FullPath != thirdPath)
+                throw new InvalidOperationException("The background Sort by command did not update its pane.");
+            ordering.Single(item => item.Label == "Ascending").Run!();
+
             ItemsList.SelectedItems.Add(first);
             ItemsList.SelectedItems.Add(second);
+            ViewModel.SetFilter(new(FileGroup.Documents));
+            if (Selection.Length != 2 || !Summary.StartsWith("3 of 3 items", StringComparison.Ordinal))
+                throw new InvalidOperationException("Filtering duplicated or lost the selected Details rows.");
+            ViewModel.SetFilter(ViewFilter.All);
             if (!ContextItems(ItemsList, second).Select(item => item.FullPath).ToHashSet().SetEquals([firstPath, secondPath]) ||
                 Selection.Length != 2)
                 throw new InvalidOperationException("Opening the context menu on a selected row must keep the whole selection.");
@@ -242,6 +276,31 @@ public sealed partial class BrowserPane
             if (Selection is not [var current] || current.FullPath != firstPath ||
                 current.Bytes != new FileInfo(firstPath).Length)
                 throw new InvalidOperationException("Refresh must preserve surviving selections with current metadata.");
+
+            ViewModel.View = ItemView.MediumIcons;
+            IconGrid.SelectedItem = current;
+            ViewModel.SetFilter(new(FileGroup.Documents));
+            if (Selection.Length != 1 || Selection[0].FullPath != firstPath)
+                throw new InvalidOperationException("A filtered icon must remain selected exactly once.");
+            ViewModel.SetFilter(new(FileGroup.Images));
+            if (Selection.Length != 0 || !Summary.StartsWith("0 of 2 items", StringComparison.Ordinal))
+                throw new InvalidOperationException("An excluded icon remained selected.");
+            ViewModel.SetFilter(ViewFilter.All);
+            ViewModel.View = ItemView.Details;
+            ItemsList.SelectAll();
+            ViewModel.SetFilter(new(Exclude: FileGroup.Custom, Extensions: ".TXT"));
+            if (Selection.Length != 0 || ItemsList.Items.Count != 0 ||
+                AutomationProperties.GetItemStatus(FilterButton) != "Exclude .txt" ||
+                AutomationProperties.GetItemStatus(SearchTypeButton) != "Exclude .txt")
+                throw new InvalidOperationException("Custom exclusion left stale items, selection or filter indicators.");
+            await ViewModel.RefreshAsync();
+            if (ItemsList.Items.Count != 0 || !ViewModel.Filter.Active)
+                throw new InvalidOperationException("Refresh dropped an active exclusion.");
+            ViewModel.SetFilter(ViewFilter.All);
+            if (ItemsList.Items.Count != 2 || Selection.Length != 0 ||
+                AutomationProperties.GetItemStatus(FilterButton).Length != 0 ||
+                AutomationProperties.GetItemStatus(SearchTypeButton).Length != 0)
+                throw new InvalidOperationException("Clearing the filter must restore rows without stale selection or status.");
         }
         finally
         {
@@ -441,7 +500,15 @@ public sealed partial class BrowserPane
         catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { FileCommandStatus(ex.Message); }
     }
 
-    private async void Paste_Click(object sender, RoutedEventArgs e)
+    private static bool CanPasteItems()
+    {
+        try { return Clipboard.GetContent().Contains(StandardDataFormats.StorageItems); }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { return false; }
+    }
+
+    private async void Paste_Click(object sender, RoutedEventArgs e) => await PasteAsync();
+
+    private async Task PasteAsync()
     {
         var destination = ViewModel.Location;
         await RunFileCommand(async () =>
@@ -640,14 +707,17 @@ public sealed partial class BrowserPane
     }
 
 
+    private static readonly string[] LayoutNames = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
+    private static readonly (string Label, string Key)[] SortColumns =
+        [("Name", "Name"), ("Date modified", "Modified"), ("Type", "Kind"), ("Size", "Bytes")];
+
     private static void AddLayoutChoices(IList<MenuFlyoutItemBase> items, ItemView current, Action<ItemView> choose)
     {
-        string[] names = ["Extra large icons", "Large icons", "Medium icons", "Small icons", "List", "Details", "Tiles", "Content"];
         foreach (var view in Enum.GetValues<ItemView>())
         {
             var item = new RadioMenuFlyoutItem
             {
-                Text = names[(int)view], GroupName = "SectorView", IsChecked = view == current
+                Text = LayoutNames[(int)view], GroupName = "SectorView", IsChecked = view == current
             };
             item.Click += (_, _) => choose(view);
             items.Add(item);
@@ -690,12 +760,7 @@ public sealed partial class BrowserPane
             {
                 Text = density.ToString(), GroupName = "SectorSpacing", IsChecked = options.Density == density
             };
-            item.Click += (_, _) =>
-            {
-                if (options.Density == density) return;
-                options.Density = density;
-                OptionsChanged?.Invoke();
-            };
+            item.Click += (_, _) => ChangeDensity(density);
             spacing.Items.Add(item);
         }
         items.Add(spacing);
@@ -707,10 +772,17 @@ public sealed partial class BrowserPane
         items.Add(details);
     }
 
+    private void ChangeDensity(InterfaceDensity density)
+    {
+        if (options.Density == density) return;
+        options.Density = density;
+        OptionsChanged?.Invoke();
+    }
+
     private void PopulateSortChoices(IList<MenuFlyoutItemBase> items)
     {
         items.Clear();
-        foreach (var (label, key) in new[] { ("Name", "Name"), ("Date modified", "Modified"), ("Type", "Kind"), ("Size", "Bytes") })
+        foreach (var (label, key) in SortColumns)
         {
             var item = new RadioMenuFlyoutItem { Text = label, IsChecked = sort == key, GroupName = "SortColumn" };
             item.Click += (_, _) => ApplySort(key, descending);

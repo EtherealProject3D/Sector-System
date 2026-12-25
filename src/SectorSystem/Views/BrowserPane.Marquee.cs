@@ -38,7 +38,7 @@ public sealed partial class BrowserPane
 
     private void InitializeMarquee()
     {
-        foreach (var list in new ListViewBase[] { IconGrid, ItemsList })
+        foreach (var list in new ListViewBase[] { IconGrid, ItemsList, SearchResultGrid, SearchResultList })
         {
             list.AddHandler(PointerPressedEvent, new PointerEventHandler(MarqueePressed), true);
             list.AddHandler(PointerMovedEvent, new PointerEventHandler(MarqueeMoved), true);
@@ -61,11 +61,10 @@ public sealed partial class BrowserPane
             args.GetCurrentPoint(list).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed)
             return;
 
+        if (!IsMarqueeBackground(list, args.OriginalSource as DependencyObject)) return;
         var scroll = Find<ScrollViewer>(list).FirstOrDefault();
         var viewport = scroll is null ? null : Find<ScrollContentPresenter>(scroll).FirstOrDefault();
-        if (scroll is null || viewport is null ||
-            !IsMarqueeBackground(list, args.OriginalSource as DependencyObject))
-            return;
+        if (scroll is null || viewport is null) return;
 
         var position = args.GetCurrentPoint(viewport).Position;
         if (position.X < 0 || position.Y < 0 || position.X >= viewport.ActualWidth || position.Y >= viewport.ActualHeight)
@@ -412,8 +411,10 @@ public sealed partial class BrowserPane
             updatingMarqueeSelection = false;
         }
         if (ReferenceEquals(list, ItemsList)) UpdateDetailsSelectionShading();
-        UpdateSelectedItemCommands();
-        SummaryChanged?.Invoke();
+        if (ViewModel.IsSearchOpen) UpdateSearchLocationButton();
+        if (options.ShowPreviewPane || options.ShowMetadataPane) UpdateInspector();
+        UpdateSelectionCommands();
+        SelectionSummaryChanged?.Invoke();
     }
 
     private static IEnumerable<ItemIndexRange> ContiguousRanges(IEnumerable<int> indices)

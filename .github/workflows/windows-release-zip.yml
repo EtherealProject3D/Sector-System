@@ -7,6 +7,9 @@ on:
       - '.github/workflows/windows-release-zip.yml'
       - 'scripts/Pack-WindowsRelease.ps1'
       - 'scripts/release_zip.py'
+      - 'scripts/Test-FolderDoubleClick.ps1'
+      - 'scripts/Test-MenuContrast.ps1'
+      - 'src/SectorSystem/Services/ExplorerFolderIntegration.cs'
       - 'scripts/Pack-WindowsInstaller.ps1'
       - 'scripts/installer_payload.py'
       - 'installer/**'
@@ -54,3 +57,26 @@ jobs:
             ${{ runner.temp }}/SectorRelease/*.msi
             ${{ runner.temp }}/SectorRelease/*.msi.sha256
           if-no-files-found: error
+
+  folder-activation:
+    needs: package
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SectorSystem-windows-x64-candidate
+          path: artifact
+      - name: Exercise folder activation and restoration in a disposable Windows profile
+        shell: powershell
+        run: |
+          $zip = Get-ChildItem -LiteralPath artifact -Filter '*.zip' -File | Select-Object -First 1
+          $expected = ((Get-Content -LiteralPath ($zip.FullName + '.sha256') -Raw).Trim() -split '\s+')[0]
+          if ((Get-FileHash -LiteralPath $zip.FullName).Hash -ne $expected) { throw 'ZIP SHA-256 mismatch.' }
+          $output = Join-Path $env:RUNNER_TEMP 'SectorFolderCheck'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $output
+          ./scripts/Test-FolderDoubleClick.ps1 -Executable (Join-Path $output 'SectorSystem.exe')
+      - name: Check native menu contrast and restoration on the disposable desktop
+        shell: pwsh
+        run: ./scripts/Test-MenuContrast.ps1 -Executable (Join-Path $env:RUNNER_TEMP 'SectorFolderCheck/SectorSystem.exe')

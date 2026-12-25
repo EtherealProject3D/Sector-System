@@ -43,6 +43,7 @@ File.WriteAllText(Path.Combine(root, "one", "sample.txt"), "test");
 var checks = 0;
 try
 {
+    await FilterPinChecks.RunAsync(root, Check);
     using var tabA = new TabViewModel();
     using var tabB = new TabViewModel();
     await tabA.Left.NavigateAsync(Path.Combine(root, "one"));
@@ -760,6 +761,13 @@ try
     {
         var largeIcon = await Task.Run(() => ShellImageFactory.Read(Path.Combine(root,"one","sample.txt"), 96));
         Check(largeIcon is not null && largeIcon.Width > 32 && largeIcon.Pixels.Length == largeIcon.Width * largeIcon.Height * 4, "Shell image factory retrieves high-resolution icons instead of scaling 32px icons");
+        var artwork = await Task.WhenAll(Enumerable.Range(0, 24).Select(i => Task.Run(() =>
+        {
+            var path = i % 2 == 0 ? Path.Combine(root, "one") : resourceIcon;
+            var data = ShellIconPixels.Read(path, true, false, 32, out var ordinary);
+            return data is { Length: 4096 } && ordinary == (i % 2 == 0);
+        })));
+        Check(artwork.All(ok => ok), "concurrent Shell reads distinguish generic folders from explicit resource icons");
         var windowsIcon = await Task.Run(() => ShellIconPixels.Read(resourceIcon,false,false,96));
         Check(windowsIcon is {Length:36864} && Enumerable.Range(0,96*96).Any(i=>windowsIcon[i*4+3]>0), "Windows icon library resources render at the requested size");
         var commands = await Task.Run(() => ShellContextMenu.CountCommands(Path.Combine(root,"one","sample.txt")));
@@ -771,10 +779,10 @@ try
         {
             Check(await Task.Run(() => ShellContextMenu.CountCommands(menuFile, otherMenuFile)) > 0,
                 "the native Windows menu accepts a selection of two file items");
-            bool differentParentsRejected = false;
-            try { await Task.Run(() => ShellContextMenu.CountCommands(menuFile, Path.Combine(root, "two"))); }
-            catch (ArgumentException) { differentParentsRejected = true; }
-            Check(differentParentsRejected, "native menu creation rejects selections across Shell folders");
+            Check(await Task.Run(() => ShellContextMenu.CountCommands(menuFile, Path.Combine(root, "two"))) > 0,
+                "the desktop Shell accepts a file and folder from different parents");
+            Check(await Task.Run(() => ShellContextMenu.CountBackgroundCommands(Path.Combine(root, "one"))) > 0,
+                "the native folder background exposes commands without selecting a child");
         }
         finally { File.Delete(otherMenuFile); }
     }

@@ -4,6 +4,7 @@ public static class DiagnosticLog
     private static readonly object gate = new();
     private const int CaptureLimit = 64 * 1024;
     private static string? capturePath;
+    internal static bool Capturing => capturePath is not null;
 
     internal static void StartCapture()
     {

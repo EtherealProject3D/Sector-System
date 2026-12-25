@@ -185,6 +185,30 @@ public sealed partial class SidebarPanel : UserControl
                     row.MinHeight != spacing.RowHeight || row.ActualHeight < spacing.RowHeight - 0.5 ||
                     CollapseButton.ActualHeight < spacing.SidebarButtonHeight - 0.5)
                     throw new InvalidOperationException($"The sidebar did not apply {preset} spacing.");
+
+                var heading = headings.Single(entry => entry.Group == SidebarGroup.QuickAccess);
+                Items.ScrollIntoView(heading);
+                await PerformanceBaseline.NextFrameAsync();
+                Items.UpdateLayout();
+                var target = Items.ContainerFromItem(heading) as ListViewItem;
+                if (target is null || target.ActualHeight < 46)
+                    throw new InvalidOperationException($"The {preset} Quick access drop zone was too small ({target?.ActualHeight} px).");
+                var size = (target.ActualWidth, target.ActualHeight);
+                try
+                {
+                    SetPinHint(true);
+                    UpdateLayout();
+                    var drag = new DragDropSupport.LocalDrag(["fixture"], true);
+                    var center = PinSurface.TransformToVisual(this).TransformPoint(
+                        new Windows.Foundation.Point(PinSurface.ActualWidth / 2, PinSurface.ActualHeight / 2));
+                    if (size != (target.ActualWidth, target.ActualHeight) || PinSurface.ActualHeight < 46 ||
+                        PinSurface.ActualWidth < 32 || PinLabel.Visibility != Visibility.Visible || PinLabel.Text != "Drop to pin" ||
+                        !TryQuickTarget(drag, this, center, out _, out _, out _) ||
+                        TryQuickTarget(drag, this, new Windows.Foundation.Point(-1, center.Y), out _, out _, out _))
+                        throw new InvalidOperationException($"Quick access drop target failed its {preset} size or hit test.");
+                }
+                finally { SetPinHint(false); }
+                await VerifyPinEdgesAsync(preset);
             }
         }
         finally { ApplyDensity(original); }
@@ -277,7 +301,7 @@ public sealed partial class SidebarPanel : UserControl
         foreach (var heading in headings)
         {
             var entries = roots.Where(row => row.Group == heading.Group).ToArray();
-            if (entries.Length == 0) continue;
+            if (entries.Length == 0 && heading.Group != SidebarGroup.QuickAccess) continue;
             heading.SetPresentation(labels, false, !settings.CollapsedGroups.Contains(heading.Group));
             rows.Add(heading);
             if (heading.Expanded)
@@ -488,6 +512,7 @@ public sealed partial class SidebarPanel : UserControl
         public Row[]? Children { get; set; }
         public Visibility LabelVisibility => labelVisibility;
         public Visibility TreeVisibility => treeVisibility;
+        public double HeadingHeight => Group == SidebarGroup.QuickAccess ? 46 : 0;
         public string Chevron => expanded ? "\uE70D" : "\uE76C";
         public string ActionLabel => (expanded ? "Collapse " : "Expand ") + Name;
 

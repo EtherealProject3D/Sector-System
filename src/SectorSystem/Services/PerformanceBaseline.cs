@@ -52,6 +52,45 @@ internal sealed class PerformanceBaseline(string root)
                 ? readyPane : throw new TimeoutException("The initial browser contents did not render.");
             double startupReadyMs = (DateTime.UtcNow - started).TotalMilliseconds;
             var stagesMs = startupStages.ToDictionary(entry => entry.Key, entry => (entry.Value - started).TotalMilliseconds);
+            string interactionRoot = Path.Combine(root, "Interactions");
+            if (Directory.Exists(interactionRoot))
+            {
+                await pane.ViewModel.NavigateAsync(interactionRoot);
+                if (pane.ViewModel.Location != interactionRoot) throw new IOException("Interaction listing failed.");
+                var samples = await pane.MeasureInteractionsAsync(File.Exists(Path.Combine(root, "extended")));
+                WriteReport(new { Build = BuildInformation.Current.Identity, StartupReadyMs = startupReadyMs, Count = pane.ViewModel.Entries.Count, Samples = samples });
+                return;
+            }
+            string menuRoot = Path.Combine(root, "Menu");
+            if (Directory.Exists(menuRoot))
+            {
+                await pane.ViewModel.NavigateAsync(menuRoot);
+                deadline.Restart();
+                while (!pane.HasBenchmarkItem && deadline.Elapsed < LayoutTimeout) await NextFrameAsync();
+                if (!pane.HasBenchmarkItem || pane.ViewModel.Location != menuRoot)
+                    throw new InvalidOperationException("The menu fixture did not render.");
+                bool immediate = File.Exists(Path.Combine(root, "immediate"));
+                if (!immediate) await Task.Delay(1500);
+                double requestMs = (DateTime.UtcNow - started).TotalMilliseconds;
+                string warmup = ShellMenuWarmup.Status;
+                var first = await pane.MeasureItemMenuAsync();
+                await Task.Delay(200);
+                var repeat = await pane.MeasureItemMenuAsync();
+                WriteReport(new
+                {
+                    Build = BuildInformation.Current.Identity,
+                    FirstFrameMs = firstFrameMs, StartupReadyMs = startupReadyMs,
+                    MenuTarget = pane.ViewModel.Entries.Single().IsDirectory ? "Folder" : "File",
+                    Warmup = warmup, Immediate = immediate, RequestMs = requestMs,
+                    MenuExtension = Path.GetExtension(pane.ViewModel.Entries.Single().FullPath),
+                    HighContrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast,
+                    MenuTheme = NativeMenuTheme.Applied?.ToString() ?? "System",
+                    FirstMenuMs = first.Ms, FirstCommands = first.Commands,
+                    RepeatMenuMs = repeat.Ms, RepeatCommands = repeat.Commands
+                });
+                return;
+            }
+
             if (StartupOnly)
             {
                 WriteReport(new
@@ -137,7 +176,7 @@ internal sealed class PerformanceBaseline(string root)
         }
     }
 
-    private static async Task NextFrameAsync()
+    internal static async Task NextFrameAsync()
     {
         var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnRendering(object? sender, object args) => rendered.TrySetResult();

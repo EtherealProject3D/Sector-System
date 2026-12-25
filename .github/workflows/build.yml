@@ -15,3 +15,6 @@ jobs:
       - name: Compile and check
         shell: pwsh
         run: ./scripts/Verify.ps1 -Launch -CloseAfterSmokeTest
+      - name: Check dev shortcut and folder command migration in isolation
+        shell: pwsh
+        run: ./scripts/Test-DevShortcut.ps1

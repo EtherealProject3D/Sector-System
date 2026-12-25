@@ -20,13 +20,19 @@ public sealed partial class MainWindow
         }
     }
 
-    private void UpdateSelectionStatus()
+    private void UpdateSelectionText()
     {
         var browser = StatusBrowser;
         var tab = SelectedTab;
         var prefix = tab?.DualPane == true ? (ReferenceEquals(tab.ActivePane, tab.Right) ? "Right  ·  " : "Left  ·  ") : "";
-        SelectionStatus.Text = browser is null ? "" : prefix + browser.Summary;
+        string text = browser is null ? "" : prefix + browser.Summary;
+        if (SelectionStatus.Text != text) SelectionStatus.Text = text;
+    }
 
+    private void UpdateSelectionStatus()
+    {
+        UpdateSelectionText();
+        var browser = StatusBrowser;
         updatingStatusViews = true;
         try
         {

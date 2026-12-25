@@ -9,12 +9,12 @@
     <DataTemplate x:Key="DetailsRowTemplate">
             <local:DetailsGrid HorizontalAlignment="Left" Padding="0,2">
               <Grid Margin="8,0,12,0" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}" Opacity="{Binding IconOpacity, FallbackValue=1}" Width="20" Height="20"/>
-                <TextBlock Grid.Column="1" Text="{Binding Name}" ToolTipService.ToolTip="{Binding Name}" VerticalAlignment="Center" Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis"/>
+                <local:ShellIcon AutomationProperties.AccessibilityView="Raw" Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}" Opacity="{Binding IconOpacity, FallbackValue=1}" Width="20" Height="20"/>
+                <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="1" Text="{Binding Name}" ToolTipService.ToolTip="{Binding Name}" VerticalAlignment="Center" Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis"/>
               </Grid>
-              <TextBlock Grid.Column="1" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding ModifiedText}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Grid.Column="2" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding Kind}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Grid.Column="3" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding SizeText}" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
+              <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="1" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding ModifiedText}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="2" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding Kind}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="3" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding SizeText}" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
             </local:DetailsGrid>
     </DataTemplate>
     <DataTemplate x:Key="BatchRenameRowTemplate">
@@ -58,14 +58,14 @@
           <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}"
                            Opacity="{Binding IconOpacity, FallbackValue=1}" FallbackGlyph="{Binding IconGlyph}"
                            Width="20" Height="20" AutomationProperties.AccessibilityView="Raw"/>
-          <TextBlock Text="{Binding Name}" MaxWidth="180" VerticalAlignment="Center"
+          <TextBlock AutomationProperties.AccessibilityView="Raw" Text="{Binding Name}" MaxWidth="180" VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Name}"/>
         </StackPanel>
-        <TextBlock Grid.Column="1" Text="{Binding FolderLocation}" VerticalAlignment="Center"
+        <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="1" Text="{Binding FolderLocation}" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding FolderLocation}"/>
-        <TextBlock Grid.Column="2" Text="{Binding ModifiedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-        <TextBlock Grid.Column="3" Text="{Binding Kind}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-        <TextBlock Grid.Column="4" Text="{Binding SizeText}" VerticalAlignment="Center" TextAlignment="Right"/>
+        <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="2" Text="{Binding ModifiedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="3" Text="{Binding Kind}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="4" Text="{Binding SizeText}" VerticalAlignment="Center" TextAlignment="Right"/>
       </Grid>
     </DataTemplate>
   </UserControl.Resources>
@@ -147,6 +147,7 @@
         <AppBarSeparator x:Name="ViewSeparator" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="SortButton" Icon="Sort" Label="Sort" DynamicOverflowOrder="1"/>
         <AppBarButton x:Name="ViewButton" Icon="View" Label="View" DynamicOverflowOrder="1"/>
+        <AppBarButton x:Name="FilterButton" Label="Filter" DynamicOverflowOrder="1" IsEnabled="{Binding CanSearch}" AutomationProperties.Name="View filters"/>
         <AppBarButton x:Name="OtherPaneButton" Icon="Switch" Label="Other pane" Visibility="Collapsed" DynamicOverflowOrder="1">
           <AppBarButton.Flyout>
             <MenuFlyout>
@@ -249,7 +250,10 @@
           </Flyout>
         </Button.Flyout>
       </Button>
-      <Button x:Name="SearchViewButton" Grid.Column="3" Content="View" AutomationProperties.Name="Search results view"/>
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+        <Button x:Name="SearchViewButton" Content="View" AutomationProperties.Name="Search results view"/>
+        <Button x:Name="SearchTypeButton" Padding="7,4" AutomationProperties.Name="Filter search results by file type"/>
+      </StackPanel>
       <Button x:Name="SearchLocationButton" Grid.Column="4" Click="OpenSearchLocation_Click" IsEnabled="False"
               AutomationProperties.Name="Open file location in background tab"
               ToolTipService.ToolTip="Open file location in a background tab (Ctrl+Enter)">
@@ -352,6 +356,9 @@
       </GridView.ItemTemplate>
     </GridView>
     <ListView Grid.Row="2" ItemsSource="{Binding Entries}" Visibility="{Binding IsDetailsView, Converter={StaticResource BooleanVisibility}}" IsItemClickEnabled="False" ItemClick="Entry_Click" SelectionMode="Extended" HorizontalContentAlignment="Stretch" Background="Transparent" AutomationProperties.Name="Folder contents" x:Name="ItemsList" DoubleTapped="Items_DoubleTapped" KeyDown="Items_KeyDown" ContextRequested="Items_ContextRequested" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto" CanDragItems="True" DragItemsStarting="Items_DragStarting" AllowDrop="True" DragOver="Items_DragOver" Drop="Items_Drop" DragItemsCompleted="Items_DragCompleted">
+      <ListView.ItemsPanel>
+        <ItemsPanelTemplate><ItemsStackPanel CacheLength="0.5"/></ItemsPanelTemplate>
+      </ListView.ItemsPanel>
       <ListView.ItemTemplate>
         <DataTemplate>
           <Grid Padding="6,3" ColumnSpacing="10">
@@ -368,15 +375,21 @@
       </ListView.ItemTemplate>
     </ListView>
     <ListView x:Name="SearchResultList" Grid.Row="2" ItemsSource="{Binding SearchResults}"
-              Visibility="Collapsed" Background="Transparent" SelectionMode="Single"
+              Visibility="Collapsed" Background="Transparent" SelectionMode="Extended"
               HorizontalContentAlignment="Stretch" AutomationProperties.Name="Search results"
               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Auto"
+              CanDragItems="True" DragItemsStarting="Items_DragStarting" DragItemsCompleted="Items_DragCompleted"
               DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
-              PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown"/>
+              ContextRequested="Items_ContextRequested" PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
+      <ListView.ItemsPanel>
+        <ItemsPanelTemplate><ItemsStackPanel CacheLength="0.5"/></ItemsPanelTemplate>
+      </ListView.ItemsPanel>
+    </ListView>
     <GridView x:Name="SearchResultGrid" Grid.Row="2" ItemsSource="{Binding SearchResults}"
-              Visibility="Collapsed" SelectionMode="Single" AutomationProperties.Name="Search results"
+              Visibility="Collapsed" Background="Transparent" SelectionMode="Extended" AutomationProperties.Name="Search results"
+              CanDragItems="True" DragItemsStarting="Items_DragStarting" DragItemsCompleted="Items_DragCompleted"
               DoubleTapped="Items_DoubleTapped" SelectionChanged="SearchResults_SelectionChanged"
-              PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
+              ContextRequested="Items_ContextRequested" PreviewKeyDown="SearchResults_KeyDown" KeyDown="Items_KeyDown">
       <GridView.ItemsPanel>
         <ItemsPanelTemplate>
           <ItemsWrapGrid Orientation="Horizontal"/>

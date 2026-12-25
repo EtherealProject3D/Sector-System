@@ -32,7 +32,19 @@ internal static class ExplorerFolderIntegration
         return shell is null ? null : ReadRegistration(shell);
     }
 
-    public static void SetEnabled(string? executable)
+    public static void SetEnabled(string? executable) => UpdateShell((user, classes) =>
+    {
+        if (executable is null) RemoveRegistration(user);
+        else AddRegistration(user, classes, executable);
+    });
+
+    public static void SetFolderDefault(string? executable) => UpdateShell((user, classes) =>
+    {
+        if (executable is null) RestoreFolderDefault(user);
+        else EnableFolderDefault(user, classes, executable);
+    });
+
+    private static void UpdateShell(Action<RegistryKey, RegistryKey> change)
     {
         using var gate = new Mutex(false, @"Local\EtherealProject3D.SectorSystem.OpenFolderRegistration");
         bool entered;
@@ -43,8 +55,7 @@ internal static class ExplorerFolderIntegration
         {
             using var user = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
             using var classes = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, RegistryView.Registry64);
-            if (executable is null) RemoveRegistration(user);
-            else AddRegistration(user, classes, executable);
+            change(user, classes);
             SHChangeNotify(0x08000000, 0, 0, 0); // SHCNE_ASSOCCHANGED, SHCNF_IDLIST
         }
         finally { gate.ReleaseMutex(); }
@@ -171,7 +182,7 @@ internal static class ExplorerFolderIntegration
         verb.SetValue("MultiSelectModel", "Single", RegistryValueKind.String);
         verb.SetValue("SectorSystem.Executable", executable, RegistryValueKind.String);
         using var command = verb.CreateSubKey("command");
-        command.SetValue("", $"\"{executable}\" {PathArgument} \"%1\\.\"", RegistryValueKind.String);
+        command.SetValue("", FolderCommand(executable), RegistryValueKind.String);
         verb.DeleteValue("ProgrammaticAccessOnly");
     }
 
@@ -192,6 +203,108 @@ internal static class ExplorerFolderIntegration
     {
         if (!string.Equals(verb.GetValue(OwnerValue) as string, Owner, StringComparison.Ordinal))
             throw new IOException("An existing Explorer command uses Sector's name. It was left unchanged.");
+    }
+
+    internal const string DefaultVerb = "EtherealProject3D.SectorSystem.DefaultFolder";
+    internal enum FolderAction { Available, Unavailable, CurrentCopy, OtherCopy, Superseded }
+
+    public static FolderAction GetFolderAction(string? executable)
+    {
+        using var user = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+        using var classes = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, RegistryView.Registry64);
+        return ReadFolderAction(user, classes, executable);
+    }
+
+    internal static FolderAction ReadFolderAction(RegistryKey user, RegistryKey classes, string? executable)
+    {
+        using var shell = user.OpenSubKey(UserShell);
+        using var verb = shell?.OpenSubKey(DefaultVerb);
+        using var effective = classes.OpenSubKey(EffectiveShell);
+        using var effectiveVerb = effective?.OpenSubKey(DefaultVerb);
+        if (verb is not null)
+        {
+            RequireOwner(verb);
+            if (!Equals(shell!.GetValue(""), DefaultVerb) || !Equals(effective?.GetValue(""), DefaultVerb))
+                return FolderAction.Superseded;
+
+            using var command = effectiveVerb?.OpenSubKey("command");
+            return executable is not null && string.Equals(command?.GetValue("") as string,
+                FolderCommand(executable), StringComparison.OrdinalIgnoreCase)
+                ? FolderAction.CurrentCopy : FolderAction.OtherCopy;
+        }
+
+        // Only an absent per-user default can be restored by removing our value.
+        using var explorerOpen = classes.OpenSubKey(@"Folder\shell\open\command");
+        if (shell?.GetValue("") is not null || effectiveVerb is not null || explorerOpen is null ||
+            !string.Equals(effective?.GetValue("") as string, "none", StringComparison.OrdinalIgnoreCase))
+            return FolderAction.Unavailable;
+        return FolderAction.Available;
+    }
+
+    private static string FolderCommand(string executable) => $"\"{executable}\" {PathArgument} \"%1\\.\"";
+
+    internal static void EnableFolderDefault(RegistryKey user, RegistryKey classes, string executable)
+    {
+        if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable) ||
+            !string.Equals(Path.GetFileName(executable), "SectorSystem.exe", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("This copy of Sector cannot be registered.");
+
+        if (ReadFolderAction(user, classes, executable) != FolderAction.Available)
+            throw new IOException("Windows already has a folder action. Sector left it unchanged.");
+
+        using var directory = user.OpenSubKey(UserClasses + @"\Directory");
+        using var existingShell = user.OpenSubKey(UserShell);
+        bool madeDirectory = directory is null;
+        bool madeShell = existingShell is null;
+        directory?.Dispose();
+        existingShell?.Dispose();
+        try
+        {
+            using var shell = user.CreateSubKey(UserShell);
+            using var verb = shell.CreateSubKey(DefaultVerb);
+            verb.SetValue(OwnerValue, Owner);
+            verb.SetValue(CreatedDirectory, madeDirectory ? 1 : 0);
+            verb.SetValue(CreatedShell, madeShell ? 1 : 0);
+            verb.SetValue("", "Open folder in Sector");
+            verb.SetValue("MultiSelectModel", "Single");
+            using var command = verb.CreateSubKey("command");
+            command.SetValue("", FolderCommand(executable));
+            if (shell.GetValue("") is not null)
+                throw new IOException("The folder action changed. Sector left the new default in place.");
+            shell.SetValue("", DefaultVerb);
+
+            using var merged = classes.OpenSubKey(EffectiveShell);
+            using var mergedCommand = merged?.OpenSubKey(DefaultVerb + @"\command");
+            if (!Equals(merged?.GetValue(""), DefaultVerb) ||
+                !Equals(mergedCommand?.GetValue(""), command.GetValue("")))
+                throw new IOException("Windows did not accept the Sector folder action.");
+        }
+        catch
+        {
+            RestoreFolderDefault(user);
+            RemoveEmptyParents(user, madeDirectory, madeShell);
+            throw;
+        }
+    }
+
+    internal static void RestoreFolderDefault(RegistryKey user)
+    {
+        bool madeDirectory, madeShell;
+        using (var shell = user.OpenSubKey(UserShell, writable: true))
+        {
+            using (var verb = shell?.OpenSubKey(DefaultVerb))
+            {
+                if (verb is null) return;
+                RequireOwner(verb);
+                madeDirectory = verb.GetValue(CreatedDirectory) is 1;
+                madeShell = verb.GetValue(CreatedShell) is 1;
+            }
+
+            if (string.Equals(shell!.GetValue("") as string, DefaultVerb, StringComparison.OrdinalIgnoreCase))
+                shell.DeleteValue("", throwOnMissingValue: false);
+            shell.DeleteSubKeyTree(DefaultVerb);
+        }
+        RemoveEmptyParents(user, madeDirectory, madeShell);
     }
 
     public static void OpenInExplorer(string folder)

@@ -1,13 +1,89 @@
 # Current status
 
-Updated: 2026-12-11 (America/Los_Angeles).
-Owner: Work development environment.
-Development: feature/v0.6.6-update-reliability. Integration: dev. Stable: main.
-Scope: Phase 4 Pass 6 starts from the Pass 5 integration checkpoint at 27d2d0a. The public baseline is v0.6.5 and code signing is deferred. Physical 150% DPI and 32:9 checks stay in the earlier desktop acceptance queue. [Deferred desktop acceptance](TESTING.md#061-dev7-desktop-acceptance-queue)
+Updated: 2026-12-24 (America/Los_Angeles).
+Owner: Sector desktop development.
+Candidate: 0.6.7 on feature/v0.6.7-release-candidate. Development: 0.6.7-dev.14 on feature/sector-067-stabilization. Integration: dev. Stable: v0.6.6 on main.
+Scope: Sector desktop development owns final performance, filter and regression checks, dev deployment and v0.6.7 candidate packaging. The user accepted dev.13 responsiveness, Quick access insertion and [150% DPI on 32:9](TESTING.md#329-ultrawide-at-150-scaling). Signing remains deferred.
 
-## 0.6.6 stable candidate
+## 0.6.7-dev.14 and 0.6.7 release candidate
 
-The user confirmed the hotfix works as expected and approved publishing 0.6.6 as a stable release. The installed 0.6.5 copy and its separate portable dev build are preserved for the user's download-progress test.
+Dev.14 c5af8bd is verified on the desktop shortcut and both enabled Explorer commands. The user accepted dev.13 responsiveness. The live filter and sustained interaction checks passed. Ordinary folder artwork now uses Windows icon identity. The first menu measured 156 ms in this desktop check and can vary.
+
+The unsigned candidate a3569db on feature/v0.6.7-release-candidate passed 340 core checks, rendered checks, both Windows workflows, ZIP, MSI, Explorer Extract All, About, isolated upgrade and rollback from v0.6.6. [Evidence and release hashes](TESTING.md#067-dev14-and-067-release-candidate). The separate installed copy and Win+E are unchanged. Stable promotion, tagging and publication await approval.
+
+## 0.6.7-dev.13 responsiveness recovery
+
+Clean Windows x64 build 6be1baa is on Sector System Dev and both enabled Explorer commands. Dev.12 is retained for rollback. All 318 core checks, rendered rerun, extracted application, ZIP and both Windows workflows passed. [Verification and the transient icon result](TESTING.md#067-dev13-responsiveness-recovery)
+
+Under active desktop inspection, highlights took 47–63 ms and the second menu took 125 ms. The first menu took 531 ms, including a 453 ms native Shell query. Confirm ordinary use after fresh startup, long pauses and screen reader behavior. The inspector contributed to the reproduced delay. See [performance review](PERFORMANCE.md). No stable changes or release.
+
+## 0.6.7-dev.12 Quick access insertion
+
+Clean Windows x64 9dde25a runs from Sector System Dev and both previously enabled Explorer commands. Drag folders from Sector to an accent line between pins. Use the heading to append or a folder center for transfers. Retain dev.11 for rollback. No promotion, release or tag.
+
+The packaged build passed insertion in Compact Details and restored the original settings hash after unpinning. [Tests and limitations](TESTING.md#067-dev12-quick-access-insertion) cover the 317 checks, Windows suite and the remaining physical transfer check. Keep the earlier startup and native menu investigations open.
+
+## 0.6.7-dev.11 Quick access and intermittent delays
+
+Clean Windows x64 build a183b14 is on Sector System Dev and both enabled Explorer commands. The packaged Compact view passed pin and unpin with the original settings hash restored. All 313 core checks, rendered checks, ZIP and both Windows workflows passed. Retain dev.10 for rollback. [Tests and timings](TESTING.md#067-dev11-quick-access-and-intermittent-delays)
+
+Check sustained dragging on the user's desktop. The reported multi-minute startup stall remains open. Menus took about 49 ms in rapid tests and 222 ms after five-second pauses, mostly in the native Windows query. [Performance investigation](PERFORMANCE.md)
+
+## 0.6.7-dev.10 selection and Quick access
+
+Clean Windows x64 build 4437f25 is on Sector System Dev and both previously enabled Explorer commands. Retain dev.9 for rollback. All 313 core checks, rendered suite, packaged launch and Windows foundation CI passed. [Review](PERFORMANCE.md) · [Timings, test results and open checks](TESTING.md#067-dev10-selection-and-quick-access)
+
+Median selection work fell from 1.98 to 0.48 ms. Repeated visible folder menus took 94 ms here. The user's roughly one-second repeat delay in fresh windows remains unconfirmed. Fast pinning, reordering and two-pane drops passed. Check sustained pointer feedback and dragging from a separate Explorer window. No stable changes, release or tag.
+
+## 0.6.7-dev.9 view filters and Quick access
+
+Clean x64 application c1e231a adds Include and Exclude for ten categories and custom extensions in folders and search. Filters are independent in each pane and can be remembered per folder. Drop folders on the Quick access heading to pin them. Pins can be reordered or removed without changing the folders.
+
+[Verification](TESTING.md#067-dev9-view-filters-and-quick-access) passed 313 core checks, rendered Windows and packaged checks, both GitHub workflows and local launch through the dev shortcut and both enabled Explorer commands. Retain dev.8 for rollback. Live drag from a separate File Explorer window remains to be checked. The installed copy, Win+E, dev and main were left alone.
+
+## 0.6.7-dev.8 first right-click after startup
+
+Clean Windows x64 build 342dcc3 begins Shell preparation during startup using only the app executable and assets. In 36 paired launches, median immediate menu preparation fell from 353.5 ms to 114.5 ms. Median startup readiness rose from 611 to 624 ms on this PC. In a separate 54-popup desktop comparison after startup, the first TXT menu appeared in 156 ms versus 157 ms on dev.7 and 297 ms in File Explorer. The folder median improved from 218 to 172 ms. Most settled file times were comparable to dev.7. TXT, PNG and folder menus still exceeded 150 ms. [Measurements and checks](TESTING.md#067-dev8-first-right-click-after-startup)
+
+All 292 local checks, desktop rerun, packaged preview, x64 ZIP smoke and both GitHub Windows workflows passed. The first local desktop run stopped on rounded selection. It passed unchanged on repeat, in the package and on CI. Watch for recurrence.
+
+Sector System Dev and both previously enabled Explorer commands were verified on dev.8. The separate MSI and Win+E were untouched. Keep the dev.7 backup. The user confirmed improved right-click responsiveness in daily use. Obtain checkpoint approval before tagging.
+
+## 0.6.7-dev.7 visible first menu
+
+Clean x64 app e07f158 prepares a bundled file after the folder query. Across three fresh processes per target on this desktop, median click-to-visible time fell from 500 to 172 ms for TXT and from 437 to 297 ms for folders. File Explorer measured 719 and 297 ms respectively. Immediate clicks, changes of theme and different extensions can still be slower. The user confirmed the 7-Zip fix on dev.6.
+
+All 292 local checks, rendered desktop checks, packaged preview, ZIP and long-path smoke passed. Verified light preview, dark restoration, the Settings title and duplicate-tab checks. Both Windows workflows passed at 8c993e6, including real high-contrast fallback and restoration on the disposable runner. [Timings and validation](TESTING.md#067-dev7-visible-first-menu)
+
+The user confirmed dev.7 improved responsiveness and reported residual delay after launch and when changing file types. See dev.8 above.
+
+## 0.6.7-dev.6 dual-pane focus verification
+
+Clean build 35d8f6e fixes the intermittent right-pane test. WinUI could deliver GotFocus after the old 80 ms check. The test now waits for the actual routed event and checks where keyboard focus landed. Runtime keyboard behavior is unchanged. All 292 core checks and full desktop verification passed locally and in Windows CI. The packaged copy passed three additional desktop runs. [Evidence](TESTING.md#067-dev6-dual-pane-focus-verification)
+
+## 0.6.7-dev.5 first right-click
+
+Clean application 80dffda prepares the Windows Shell on a separate thread after initial navigation. Median first menu preparation fell from 310 to 104 ms for TXT files and from 297 to 108 ms for folders in the same build. Immediate clicks and individual extensions can still be slow. All 292 checks, rendered desktop smoke, x64 packaging, both Windows CI workflows and the live shortcut/menu check passed. [Method and results](TESTING.md#067-dev5-first-right-click)
+
+Use scripts/Update-DevShortcut.ps1 for every future verified dev shortcut update. An existing opt-in for the previous dev target follows the shortcut. Restore File Explorer stays in effect if selected. The right-click command follows independently, including its registered path in Settings. Windows CI passed at tooling commit 87f037a, including all 18 deployment checks. [Deployment checks](TESTING.md#open-in-sector-dev-shortcut-migration)
+
+## 0.6.7-dev.4 folder double-click
+
+Clean application e09c078 integrates the dev.1 prototype on top of the dev.3 search and menu changes. The option is visible in Settings > File operations and starts off. Local Windows and CI verification passed, including 292 checks, the rendered UI, packaging and disposable Windows 11 activation and restoration. The user confirmed desktop folder double-click and Restore File Explorer both work. [Results](TESTING.md#067-dev4-folder-double-click)
+
+## 0.6.7-dev.3 Windows context menus
+
+Clean application c4241ee passed 284 core checks, Windows CI, ZIP and MSI CI, and direct dual-pane menu tests. Search selections across folders now support native actions and combined Properties. Empty folder space hosts Shell extensions and pane actions. Dark popups worked on the test PC. The optional theme functions are undocumented. See dev.6 for focus and dev.7 for first-menu timings. [Verification](TESTING.md#067-dev3-windows-context-menus)
+
+## 0.6.7-dev.2 search and native menu stabilization
+
+Clean Windows x64 application commit d495bdb passed local core checks, Windows CI and packaging. Desktop tests covered both drag directions, copying to Explorer, both search-tab directions, native Properties, Escape and 7-Zip. The reported Add to archive crash did not reproduce on either build. The user later confirmed the 7-Zip fix. The folder experiment was integrated in dev.4. [Verification](TESTING.md#067-dev2-search-and-native-menu-stabilization)
+
+## 0.6.6 stable release
+
+The clean v0.6.6 updater passed a throttled local download beyond five minutes and verified and staged the package in 5:26.2. The existing installation, settings, portable dev build, and desktop shortcut were verified unchanged. [Slow-download verification](TESTING.md#v066-local-download-beyond-five-minutes)
+
+The user confirmed the hotfix works and approved the stable [v0.6.6](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.6) release. PR #14 promoted the tested application to main. The x64 ZIP, MSI, and SHA-256 files are available as regular release assets. The progress bar worked from the installed 0.6.5 copy. The old updater canceled the transfer after five minutes. The installed copy was then upgraded manually to stable v0.6.6 and launched successfully. Settings and the separate portable dev build and shortcut were verified unchanged. [Published verification](TESTING.md#066-published-windows-x64-release)
 
 ## 0.6.6-dev.1 — Update download reliability
 
