@@ -3,7 +3,7 @@
 Updated: 2026-12-26 (America/Los_Angeles).
 Owner: Sector desktop development.
 Stable: [v0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) on main. Integration: dev. Separate desktop build: 0.6.8-dev.1.
-Scope: Sector desktop development on feature/sector-068-icons. Signing remains deferred.
+Scope: Sector desktop development on feature/sector-068-icons. Testing association changes on disposable Windows 11 with the archived f12495c package. Signing remains deferred.
 
 ## 0.6.8-dev.1 desktop verification
 
