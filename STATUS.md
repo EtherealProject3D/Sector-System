@@ -2,18 +2,24 @@
 
 Updated: 2026-12-26 (America/Los_Angeles).
 Owner: Sector desktop development.
-Stable: [v0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) on main. Integration: dev. Separate desktop build: 0.6.7-dev.14.
-Scope: Sector desktop development owns automatic icon refresh and the Show thumbnails toggle in 0.6.8-dev.1 on feature/sector-068-icons. Code signing remains deferred.
+Stable: [v0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) on main. Integration: dev. Separate desktop build: 0.6.8-dev.1.
+Scope: Sector desktop development on feature/sector-068-icons. Signing remains deferred.
+
+## 0.6.8-dev.1 desktop verification
+
+Clean Windows x64 build f12495c is on Sector System Dev, folder double-click and Open in Sector. The old dev.14 executable and shortcut backup remain available. Stable v0.6.7 and Win+E are unchanged.
+
+**View → Show thumbnails** and **Settings → Appearance → Show thumbnails** share the existing saved preference. Windows association changes invalidate Sector's caches without a folder reload. [Tests and pending field checks](TESTING.md#068-dev1-icons-and-thumbnails) cover rendered media, stale search labels, selection and the real Shell notification. [Performance comparison](PERFORMANCE.md#068-dev1-icons-and-thumbnails) covers startup, listings, media, selection and menu preparation.
 
 ## 0.6.7 published
 
 [Windows x64 installer](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.7/SectorSystem-v0.6.7-win-x64.msi) · [Portable ZIP](https://github.com/EtherealProject3D/Sector-System/releases/download/v0.6.7/SectorSystem-v0.6.7-win-x64.zip) · [SHA-256 files](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7)
 
-The regular release is live. Tag v0.6.7 points to the packaged application commit a3569db. Approved source was merged through [dev #18](https://github.com/EtherealProject3D/Sector-System/pull/18) and [main #19](https://github.com/EtherealProject3D/Sector-System/pull/19). [Public download and updater checks](TESTING.md#067-public-release) passed. The installed copy, dev.14 shortcut, Win+E and user preferences are unchanged.
+The regular release is live. Tag v0.6.7 points to the packaged application commit a3569db. Approved source was merged through [dev #18](https://github.com/EtherealProject3D/Sector-System/pull/18) and [main #19](https://github.com/EtherealProject3D/Sector-System/pull/19). [Public download and updater checks](TESTING.md#067-public-release) passed. At publication the installed copy, dev.14 shortcut, Win+E and user preferences were unchanged.
 
 ## 0.6.7-dev.14 and 0.6.7 release candidate
 
-Dev.14 c5af8bd is verified on the desktop shortcut and both enabled Explorer commands. The user accepted dev.13 responsiveness. The live filter and sustained interaction checks passed. Ordinary folder artwork now uses Windows icon identity. The first menu measured 156 ms in this desktop check and can vary.
+Dev.14 c5af8bd was verified on the desktop shortcut and both enabled Explorer commands. The user accepted dev.13 responsiveness. The live filter and sustained interaction checks passed. Ordinary folder artwork now uses Windows icon identity. The first menu measured 156 ms in this desktop check and can vary.
 
 The unsigned candidate a3569db on feature/v0.6.7-release-candidate passed 340 core checks, rendered checks, both Windows workflows, ZIP, MSI, Explorer Extract All, About, isolated upgrade and rollback from v0.6.6. [Evidence and release hashes](TESTING.md#067-dev14-and-067-release-candidate). The separate installed copy and Win+E are unchanged. The user approved this candidate for the regular release.
 

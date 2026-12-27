@@ -722,3 +722,11 @@ The intended release build is a3569db on feature/v0.6.7-release-candidate. [Vali
 The user approved the [regular release](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7). The stable merge is fcfc918, the integration merge is c787146 and the annotated tag resolves to the clean application commit a3569db. Both public Windows x64 downloads and both SHA-256 files match the approved local files. [Release evidence](TESTING.md#067-public-release) covers launch and the live updater.
 
 Resume from current dev for new work. Keep the separate dev.14 shortcut, installed copy and opted-in Explorer actions independent. Preserve the tag and public assets. Keep signing deferred. Monitor Compact Quick access layout and first native menu timing if new reports come in.
+
+## 0.6.8-dev.1 automatic icons and Show thumbnails
+
+Resume on feature/sector-068-icons from dev f02bb76. Application commit f12495c supersedes 00c6adf. The new local worktree is the Sector-068 subfolder of the File Explorer workspace. Existing artwork in the original checkout is untouched. No integration merge, stable change, release or tag.
+
+AssociationWatcher, ShellIconPixels and ShellIcon refresh open views after Windows association notifications. BrowserPane and Settings share PhotoThumbnails for backward compatibility. PreviewService handles media and PDF previews with file icon fallback. The independent Preview pane retains its own behavior.
+
+[Verification](TESTING.md#068-dev1-icons-and-thumbnails) and [benchmarks](PERFORMANCE.md#068-dev1-icons-and-thumbnails) cover the Windows build, shortcut, both enabled Explorer actions and previous dev.14 comparison. The previous build and shortcut backup remain available. Next check real file association replacement and provider-specific previews in a disposable profile. Leave signing deferred.

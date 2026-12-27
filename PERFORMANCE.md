@@ -1,6 +1,28 @@
 # Sector architecture and performance review
 
-Windows 11 x64 · 2026-12-24 · [0.6.7 stabilization checks](TESTING.md#067-dev14-and-067-release-candidate)
+Windows 11 x64 · 2026-12-26 · [0.6.8-dev.1 verification](TESTING.md#068-dev1-icons-and-thumbnails)
+
+## 0.6.8-dev.1 icons and thumbnails
+
+Compared the outgoing desktop build c5af8bd with f12495c using `scripts/Measure-Performance.ps1 -Trials 3` and the same command with `-Interactions`. Each used its own extracted x64 executable, disposable folders and isolated settings on this PC. Values are medians in milliseconds. Selection and native menu preparation cover 36 samples per build in the 1,000-folder fixture.
+
+| Operation | 0.6.7-dev.14 | 0.6.8-dev.1 |
+|---|---:|---:|
+| Startup ready | 619.53 | 574.14 |
+| 325 items, Medium icons first item frame | 156.21 | 144.86 |
+| 325 items, List first item frame | 119.92 | 127.59 |
+| 5,000 items, Medium icons first item frame | 135.03 | 121.76 |
+| 5,000 items, List first item frame | 137.35 | 133.48 |
+| Selection handler | 0.76 | 0.71 |
+| Next frame | 2.78 | 2.64 |
+| Prepare native menu after changing selection | 43.74 | 41.30 |
+| 48 photos, empty process cache | 460.81 | 409.21 |
+| Same photos, second pass | 36.39 | 35.45 |
+| Latest preview after cancellation | 10.32 | 9.78 |
+
+All large listing interactions passed and each cancellation trial dropped 47 earlier requests. List at 325 items rose by 7.67 ms. The 95th percentile for next frame rose from 4.77 to 5.23 ms. Startup and image timings depend on machine load and Windows caches. The first batch of 48 photos took 832 and 905 ms respectively. Three trials give a regression check, not a guaranteed speedup. The menu timer stops at command preparation. Separate rendered checks observed zero thumbnail requests for icon-only media.
+
+Windows reports association changes to the main window. Sector waits for 200 ms of quiet, clears cached pixels and previews, and rechecks type text once per known extension on a worker. Open views retain their entries. The thumbnail switch only refreshes eligible tiles and leaves the independent Preview pane available.
 
 ## 0.6.7-dev.14 follow-up
 
