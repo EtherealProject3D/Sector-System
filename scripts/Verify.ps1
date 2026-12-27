@@ -1,6 +1,7 @@
 param([switch]$Launch, [switch]$CloseAfterSmokeTest)
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$testSettings = $null
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     $project = 'src/SectorSystem/SectorSystem.csproj'
@@ -57,6 +58,7 @@ try {
         try {
             if ($CloseAfterSmokeTest) {
                 $previewReport = Join-Path ([IO.Path]::GetTempPath()) ('SectorSystem-Preview-' + [guid]::NewGuid().ToString('N') + '.json')
+                $testSettings = $previewReport + '.settings.json'
                 $env:SECTOR_VERIFY_PREVIEWS = $previewReport
             }
             $process = Start-Process -FilePath $exe.FullName -PassThru
@@ -96,7 +98,7 @@ try {
             }
             if (!$previewPassed) { throw 'One or more rendered Windows smoke checks failed. See the preview report above.' }
             Write-Host 'Preview smoke passed: custom PNG, real photo thumbnail, icon-only mode and association refresh, Sector blue folder, hidden items in both themes across all eight views and search, and 40 navigation/recycling cycles.'
-            $settingsPath = Join-Path $env:LOCALAPPDATA 'SectorSystem/settings.json'
+            $settingsPath = $testSettings
             if (!(Test-Path -LiteralPath $settingsPath)) { throw 'Application did not write settings on close.' }
             if ((Get-Item -LiteralPath $settingsPath).LastWriteTimeUtc -lt $launchStarted.AddSeconds(-1)) {
                 throw 'Settings were not updated by this application session.'
@@ -115,4 +117,7 @@ try {
             Write-Host 'Confirm visible window and complete TESTING.md checks.'
         }
     }
-} finally { Pop-Location }
+} finally {
+    Pop-Location
+    if ($testSettings) { [IO.File]::Delete($testSettings) }
+}

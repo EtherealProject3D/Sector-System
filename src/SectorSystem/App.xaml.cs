@@ -27,7 +27,8 @@ public partial class App : Application
         bool smoke = benchmark is null && !string.IsNullOrEmpty(report) &&
             Path.GetDirectoryName(Path.GetFullPath(report)) == Path.TrimEndingDirectorySeparator(Path.GetTempPath()) &&
             Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal);
-        var testSettings = smoke ? Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()) : null;
+        // The runner checks the persisted window bounds after shutdown and removes this fixture.
+        var testSettings = smoke ? report + ".settings.json" : null;
         var main = new MainWindow(benchmark?.SettingsPath ?? testSettings,
             benchmark is null ? null : benchmark.MarkStartup, explorerStartup);
         window = main;
@@ -43,15 +44,7 @@ public partial class App : Application
             return;
         }
 
-        if (testSettings != null)
-        {
-            main.Closed += (_, _) =>
-            {
-                try { File.Delete(testSettings); }
-                catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
-            };
-            _ = VerifyPreviewsAsync(report!, main);
-        }
+        if (smoke) _ = VerifyPreviewsAsync(report!, main);
     }
     private static async Task<bool> VerifyFolderArtworkAsync(string assets)
     {
