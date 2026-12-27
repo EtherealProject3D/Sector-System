@@ -50,17 +50,50 @@ public static class AssociationProbe {
         }
     }
 
-    public static int[] CountPixels(int x, int y, int width, int height) {
-        int green = 0, magenta = 0;
-        using (var b = new Bitmap(width, height)) {
-            using (var g = Graphics.FromImage(b)) g.CopyFromScreen(x, y, 0, 0, b.Size);
-            for (int j = 0; j < height; j++) for (int i = 0; i < width; i++) {
-                var c = b.GetPixel(i,j);
-                if (c.G > 185 && c.R < 65 && c.B < 85) green++;
-                if (c.G < 65 && c.R > 190 && c.B > 170) magenta++;
-            }
+    [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr value);
+    struct RECT { public int left, top, right, bottom; }
+
+    public static string ShellColor(string path) {
+        FileInfo info;
+        if (SHGetFileInfo(path, 0, out info, (uint)Marshal.SizeOf(typeof(FileInfo)), 0x100) == IntPtr.Zero)
+            throw new InvalidOperationException("Shell icon lookup failed.");
+        try {
+            using (var b = Icon.FromHandle(info.icon).ToBitmap())
+                return b.GetPixel(b.Width/2, b.Height/2).ToString();
+        } finally { DestroyIcon(info.icon); }
+    }
+
+    static int[] Colors(Bitmap b, Rectangle area) {
+        int green = 0, magenta = 0, nonBlack = 0;
+        area.Intersect(new Rectangle(Point.Empty, b.Size));
+        for (int j = area.Top; j < area.Bottom; j++) for (int i = area.Left; i < area.Right; i++) {
+            var c = b.GetPixel(i,j);
+            if (c.G > 185 && c.R < 65 && c.B < 85) green++;
+            if (c.G < 65 && c.R > 190 && c.B > 170) magenta++;
+            if (c.G + c.R + c.B > 0) nonBlack++;
         }
-        return new int[]{green,magenta};
+        return new int[]{green,magenta,nonBlack};
+    }
+
+    public static int[] CountPixels(IntPtr hwnd, int x, int y, int width, int height) {
+        RECT r;
+        if (!GetWindowRect(hwnd, out r)) throw new InvalidOperationException("Window is gone.");
+        using (var b = new Bitmap(r.right-r.left, r.bottom-r.top)) {
+            using (var g = Graphics.FromImage(b)) {
+                var dc = g.GetHdc();
+                try { PrintWindow(hwnd, dc, 2); } finally { g.ReleaseHdc(dc); }
+            }
+            var area = new Rectangle(x-r.left,y-r.top,width,height);
+            var counts = Colors(b, area);
+            if (counts[0] + counts[1] >= 150) return counts;
+            using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.left, r.top, 0, 0, b.Size);
+            var screen = Colors(b, area);
+            return screen[0]+screen[1] >= 150 ? screen : counts;
+        }
     }
 }
 '@
@@ -86,7 +119,7 @@ function Set-ProbeAssociation([int]$index) {
     Set-ProbeValue $ext $ids[$index]
     [AssociationProbe]::Notify()
     $actual = [AssociationProbe]::TypeName($file)
-    Write-Host "Shell resolved $ext to $actual"
+    Write-Host "Shell resolved $ext to $actual, center pixel $([AssociationProbe]::ShellColor($file))"
     if ($actual -cne $labels[$index]) { throw 'Windows did not resolve the requested registration.' }
 }
 
@@ -97,11 +130,11 @@ function Confirm-ProbeIcon([int]$index) {
         $null = Wait-SectorProbe "rendered $($labels[$index]) icon" {
             $r = $item.Current.BoundingRectangle
             if ($r.IsEmpty -or $r.Width -lt 16 -or $r.Height -lt 16) { return $false }
-            $script:counts = [AssociationProbe]::CountPixels($r.Left, $r.Top, $r.Width, $r.Height)
+            $script:counts = [AssociationProbe]::CountPixels($hwnd, $r.Left, $r.Top, $r.Width, $r.Height)
             $counts[$index] -ge 150 -and $counts[1-$index] -lt 10
         }
     } finally {
-        Write-Host "Sector PID $($sector.Id), green pixels $($counts[0]), magenta pixels $($counts[1]), observed after $($timer.ElapsedMilliseconds) ms"
+        Write-Host "Sector PID $($sector.Id), green pixels $($counts[0]), magenta pixels $($counts[1]), nonblack $($counts[2]), observed after $($timer.ElapsedMilliseconds) ms"
     }
     if (!$selection.Current.IsSelected -or $item.Current.Name -cne $leaf -or
         ($item.GetRuntimeId() -join '.') -ne $rowId -or $sector.MainWindowHandle -ne $hwnd) {
@@ -133,7 +166,7 @@ try {
         $icon = Join-Path $fixture "$i.ico"
         [AssociationProbe]::WriteIcon($icon, ($i -eq 0))
         Set-ProbeValue $ids[$i] $labels[$i]
-        Set-ProbeValue "$($ids[$i])\DefaultIcon" ('"{0}",0' -f $icon)
+        Set-ProbeValue "$($ids[$i])\DefaultIcon" ('{0},0' -f $icon)
         Set-ProbeValue "$($ids[$i])\shell\open\command" ('"{0}" "%1"' -f $apps[$i])
     }
     Set-ProbeAssociation 0
@@ -142,12 +175,15 @@ try {
         $sector.Refresh()
         if ($sector.MainWindowHandle -ne 0) { $sector.MainWindowHandle }
     } 75
+    [void][AssociationProbe]::SetThreadDpiAwarenessContext([IntPtr](-4))
+    [void][AssociationProbe]::SetForegroundWindow($hwnd)
     $window = [Windows.Automation.AutomationElement]::FromHandle($hwnd)
     $name = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $leaf)
     $item = Wait-SectorProbe 'sample tile' { $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $name) } 60
     $selection = $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
     $selection.Select()
     $rowId = $item.GetRuntimeId() -join '.'
+    Write-Host "Selected $($item.Current.Name) at $($item.Current.BoundingRectangle), window $($window.Current.BoundingRectangle)"
     Confirm-ProbeIcon 0
     foreach ($i in 1,0) {
         Set-ProbeAssociation $i

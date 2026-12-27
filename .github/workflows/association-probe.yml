@@ -29,7 +29,8 @@ jobs:
           $expected = ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -split '\s+')[0]
           if ((Get-FileHash -LiteralPath $zip).Hash -ne $expected) { throw 'ZIP SHA-256 mismatch.' }
           $output = Join-Path $env:RUNNER_TEMP 'SectorAssociation'
-          Expand-Archive -LiteralPath $zip -DestinationPath $output
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory($zip, $output)
           $exe = Join-Path $output 'SectorSystem.exe'
           if ((Get-Item $exe).VersionInfo.ProductVersion -ne '0.6.8-dev.1+f12495c4b5ac19789bb22e7905fb9385f45fac51') { throw 'Unexpected build.' }
           ./scripts/Test-AssociationRefresh.ps1 -Executable $exe
