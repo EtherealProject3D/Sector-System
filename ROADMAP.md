@@ -14,7 +14,7 @@ Recovered approvals from File Explorer planning and the explicit Work handoff ar
 | FM-007 | Window size, position and state persistence | DPI/monitor-safe normal bounds, maximized state and opt-out implemented; CI build/59 checks/launch/save smoke passed; interactive verification pending |
 
 | FM-008 | Appearance, custom shortcut icons and blue generic folders | Implemented; persistent palette/mode/icon options and cropped derivatives; visual acceptance pending |
-| FM-009 | File icons and media thumbnails | [0.6.8-dev.1](TESTING.md#068-dev1-icons-and-thumbnails) refreshes Shell associations and shares Show thumbnails across views. Local PNG and MP4 verified. Other preview providers and a real default-app switch remain field checks. |
+| FM-009 | File icons and media thumbnails | [0.6.8-dev.1](TESTING.md#068-dev1-icons-and-thumbnails) refreshes Shell associations and shares Show thumbnails across views. Local PNG, MP4 and [live icon changes in both directions](TESTING.md#068-dev1-disposable-association-test) passed. Other preview providers remain field checks. |
 
 | FM-010 | Explorer-style item views, native item menus and opening | Eight views, Details metadata/sort, classic Shell menus, guarded rename and double-click/Enter opening implemented; native/visual acceptance pending |
 
