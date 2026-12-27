@@ -18,13 +18,33 @@ public sealed class ShellIcon : UserControl
     private XamlRoot? watchedRoot;
     private double scale;
     private static AppearanceSettings appearance = new();
-    private static event Action? AppearanceChanged;
+    [Flags]
+    private enum Changes { Folders = 1, Thumbnails = 2, Associations = 4 }
+    private static event Action<Changes>? AppearanceChanged;
+    internal ImageSource? CurrentImage => image.Source;
+
+    internal static void RefreshAssociations()
+    {
+        ShellIconService.Clear();
+        PreviewService.Clear();
+        AppearanceChanged?.Invoke(Changes.Associations);
+    }
+
+    private void OnAppearanceChanged(Changes changes)
+    {
+        if (changes.HasFlag(Changes.Associations) || (changes.HasFlag(Changes.Folders) && IsDirectory) ||
+            (changes.HasFlag(Changes.Thumbnails) && PreviewPhotos && !IsDirectory && ViewFilter.SupportsThumbnail(Path)))
+            Refresh();
+    }
+
     public static void Configure(AppearanceSettings value)
     {
-        if (appearance.BlueFolders == value.BlueFolders && appearance.PhotoThumbnails == value.PhotoThumbnails) return;
+        bool folders = appearance.BlueFolders != value.BlueFolders;
+        bool thumbnails = appearance.PhotoThumbnails != value.PhotoThumbnails;
+        if (!folders && !thumbnails) return;
         appearance = value.Clone();
-        PreviewService.Clear();
-        AppearanceChanged?.Invoke();
+        if (thumbnails) PreviewService.Clear();
+        AppearanceChanged?.Invoke((folders ? Changes.Folders : 0) | (thumbnails ? Changes.Thumbnails : 0));
     }
     public static readonly DependencyProperty CustomIconProperty = DependencyProperty.Register(nameof(CustomIcon), typeof(string),
         typeof(ShellIcon), new PropertyMetadata("", Changed));
@@ -49,14 +69,14 @@ public sealed class ShellIcon : UserControl
         SizeChanged += (_, _) => Refresh();
         Loaded += (_, _) =>
         {
-            live=true; AppearanceChanged-=Refresh;AppearanceChanged+=Refresh;
+            live=true; AppearanceChanged-=OnAppearanceChanged;AppearanceChanged+=OnAppearanceChanged;
             try { watchedRoot=XamlRoot;if(watchedRoot is not null){scale=watchedRoot.RasterizationScale;watchedRoot.Changed+=RootChanged;} }
             catch(Exception ex)when(ImageErrors.IsRecoverable(ex)){watchedRoot=null;}
             Refresh();
         };
         Unloaded += (_, _) =>
         {
-            live=false;request++;AppearanceChanged-=Refresh;
+            live=false;request++;AppearanceChanged-=OnAppearanceChanged;
             previewRequest?.Cancel();
             var previous=watchedRoot;watchedRoot=null;
             try {if(previous is not null)previous.Changed-=RootChanged;image.Source=null;}
@@ -102,16 +122,16 @@ public sealed class ShellIcon : UserControl
             var pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth, ActualHeight) *
                 (XamlRoot?.RasterizationScale ?? 1)), 32, 512);
 
-            bool showPhoto = PreviewPhotos && appearance.PhotoThumbnails && !IsDirectory && AppearanceSettings.IsPhoto(Path);
+            bool showThumbnail = PreviewPhotos && appearance.PhotoThumbnails && !IsDirectory && ViewFilter.SupportsThumbnail(Path);
             ImageSource? source = null;
-            if (!string.IsNullOrEmpty(CustomIcon) || showPhoto)
+            if (!string.IsNullOrEmpty(CustomIcon) || showThumbnail)
             {
                 previewRequest = pendingPreview = new();
                 var token = pendingPreview.Token;
                 if (!string.IsNullOrEmpty(CustomIcon))
                     source = await PreviewService.GetAsync(CustomIcon, false, pixels, token);
                 if (version != request || !live) return;
-                if (source is null && showPhoto)
+                if (source is null && showThumbnail)
                     source = await PreviewService.GetAsync(Path, true, pixels, token);
                 if (version != request || !live) return;
             }

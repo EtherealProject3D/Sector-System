@@ -208,7 +208,7 @@ public sealed partial class BrowserPane : UserControl
         {
             body = $"<Grid Width='260' ColumnSpacing='10'><Grid.ColumnDefinitions><ColumnDefinition Width='{size}'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
                    $"{icon}<Grid Grid.Column='1' VerticalAlignment='Center'><Grid.RowDefinitions><RowDefinition Height='36'/><RowDefinition Height='18'/><RowDefinition Height='18'/></Grid.RowDefinitions>" +
-                   $"{name}{twoLines}/><TextBlock AutomationProperties.AccessibilityView='Raw' Grid.Row='1' Text='{{Binding Kind}}' Opacity='0.7'{trim}/>" +
+                   $"{name}{twoLines}/><TextBlock AutomationProperties.AccessibilityView='Raw' Grid.Row='1' Text='{{Binding TypeLabel.Text}}' Opacity='0.7'{trim}/>" +
                    $"<TextBlock AutomationProperties.AccessibilityView='Raw' Grid.Row='2' Text='{{Binding SizeText}}' Opacity='0.7'{trim}/></Grid></Grid>";
         }
         else
@@ -229,7 +229,7 @@ public sealed partial class BrowserPane : UserControl
         "'><Grid.ColumnDefinitions><ColumnDefinition Width='48'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>" +
         "<local:ShellIcon Path='{Binding FullPath}' IsDirectory='{Binding IsDirectory}' Opacity='{Binding IconOpacity, FallbackValue=1}' PreviewPhotos='True' Width='48' Height='48' VerticalAlignment='Center'/>" +
         "<StackPanel Grid.Column='1'><TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding Name}' Foreground='{ThemeResource SectorTextBrush}' TextTrimming='CharacterEllipsis' ToolTipService.ToolTip='{Binding Name}'/>" +
-        "<TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding Kind}' Opacity='0.7'/>" +
+        "<TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding TypeLabel.Text}' Opacity='0.7'/>" +
         (showLocation
             ? "<TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding FolderLocation}' ToolTipService.ToolTip='{Binding FolderLocation}' TextTrimming='CharacterEllipsis' Opacity='0.7'/>"
             : "<TextBlock AutomationProperties.AccessibilityView='Raw' Text='{Binding ModifiedText}' Opacity='0.7'/>") + "</StackPanel></Grid>");
@@ -445,6 +445,7 @@ public sealed partial class BrowserPane : UserControl
         return [
             new("View", Children: [
                 .. layouts, new(""),
+                new("Show thumbnails", () => ThumbnailsChanged?.Invoke(!ViewModel.PhotoThumbnails), ViewModel.PhotoThumbnails),
                 new("Spacing", Children: densities.ToArray()),
                 new("Preview pane", () => { options.ShowPreviewPane = !options.ShowPreviewPane; OptionsChanged?.Invoke(); }, options.ShowPreviewPane),
                 new("Details pane", () => { options.ShowMetadataPane = !options.ShowMetadataPane; OptionsChanged?.Invoke(); }, options.ShowMetadataPane)

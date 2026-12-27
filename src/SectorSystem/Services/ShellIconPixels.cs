@@ -2,23 +2,50 @@ using System.Runtime.InteropServices;
 namespace SectorSystem.Services;
 public static class ShellIconPixels
 {
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> types = new(StringComparer.OrdinalIgnoreCase);
-    public static string DescribeType(string path, bool directory)
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Models.FileTypeLabel> types =
+        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Models.FileTypeLabel folder = new("File folder");
+
+    internal static Models.FileTypeLabel TypeFor(string path, bool directory)
     {
-        if (directory) return "File folder";
-        var extension = Path.GetExtension(path);
-        return types.GetOrAdd(extension, _ =>
-        {
-            if (!OperatingSystem.IsWindows()) return extension;
-            var info = new ShellFileInfo();
-            return SHGetFileInfo(path, 0x80, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), 0x410) != 0
-                ? info.TypeName : extension.Length == 0 ? "File" : extension + " file";
-        });
+        if (directory) return folder;
+        return types.GetOrAdd(Path.GetExtension(path), static extension => new(ReadType(extension)));
     }
+
+    private static string ReadType(string extension)
+    {
+        if (!OperatingSystem.IsWindows()) return extension;
+        var info = new ShellFileInfo();
+        return SHGetFileInfo("Sector-file" + extension, 0x80, ref info, (uint)Marshal.SizeOf<ShellFileInfo>(), 0x410) != 0
+            ? info.TypeName : extension.Length == 0 ? "File" : extension + " file";
+    }
+
+    // Resolve once per known extension on a worker. Keep label objects stable for
+    // bindings in open folders and cached search results, including inactive tabs.
+    internal static async Task RefreshTypesAsync(CancellationToken token)
+    {
+        var updates = await Task.Run(() =>
+        {
+            var changed = new List<(Models.FileTypeLabel Label, string Text)>();
+            foreach (var (extension, label) in types)
+            {
+                token.ThrowIfCancellationRequested();
+                var text = ReadType(extension);
+                if (text != label.Text) changed.Add((label, text));
+            }
+            return changed;
+        }, token);
+        token.ThrowIfCancellationRequested();
+        foreach (var (label, text) in updates) label.Text = text;
+    }
+
+    internal static void ResetFolderReference() => ordinaryFolder = CreateFolderReference();
+
     // Compare identifiers from the same system image list. Rasterizing twice can
     // yield different pixels for the very same Shell icon during startup.
     private const uint SystemIconIndex = 0x4000, UseFileAttributes = 0x10;
-    private static readonly Lazy<(nint List, int Index)> ordinaryFolder = new(() =>
+    private static volatile Lazy<(nint List, int Index)> ordinaryFolder = CreateFolderReference();
+    private static Lazy<(nint List, int Index)> CreateFolderReference() => new(() =>
     {
         var info = new ShellFileInfo();
         var list = SHGetFileInfo("Sector-generic-folder", 0x10, ref info,

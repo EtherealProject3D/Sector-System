@@ -26,6 +26,7 @@ public sealed partial class BrowserPane
     {
         items.Clear();
         AddLayoutChoices(items, searchView, ChooseSearchView);
+        AddThumbnailChoice(items);
     }
 
     private void ChooseSearchView(ItemView view)
@@ -269,7 +270,7 @@ public sealed partial class BrowserPane
         }
     }
 
-    internal async Task VerifySearchAsync()
+    internal async Task VerifySearchAsync(Action scheduleRefresh)
     {
         var original = ViewModel.Location;
         var originalView = searchView;
@@ -311,7 +312,8 @@ public sealed partial class BrowserPane
             var menu = new MenuFlyout();
             PopulateSearchViewChoices(menu.Items);
             if (SearchViewButton.Flyout is not MenuFlyout ||
-                menu.Items.Count != Enum.GetValues<ItemView>().Length ||
+                menu.Items.OfType<RadioMenuFlyoutItem>().Count() != Enum.GetValues<ItemView>().Length ||
+                menu.Items.OfType<ToggleMenuFlyoutItem>().Single(i => i.Text == "Show thumbnails").IsChecked != ViewModel.PhotoThumbnails ||
                 menu.Items.OfType<RadioMenuFlyoutItem>().Single(item => item.IsChecked).Text != "Details")
                 throw new InvalidOperationException("Search does not offer all folder layouts from its own View menu.");
 
@@ -328,6 +330,20 @@ public sealed partial class BrowserPane
                     throw new InvalidOperationException($"Search view {view} did not render and preserve the result and folder view.");
                 if (!AutomationProperties.GetFullDescription(row).Contains(nested.FullName, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"Search {view} omitted the accessible result location.");
+                if (view == ItemView.Details)
+                {
+                    string type = selectedResult.Kind;
+                    selectedResult.TypeLabel.Text = "Stale search association";
+                    await Task.Delay(50);
+                    if (!Find<TextBlock>(row).Any(text => text.Text == selectedResult.Kind))
+                        throw new InvalidOperationException("Search Type did not observe the association.");
+                    scheduleRefresh();
+                    var deadline = DateTime.UtcNow.AddSeconds(5);
+                    while (selectedResult.Kind != type && DateTime.UtcNow < deadline) await Task.Delay(50);
+                    if (!Find<TextBlock>(row).Any(text => text.Text == type) ||
+                        !ReferenceEquals(list.SelectedItem, selectedResult) || !ReferenceEquals(list.ContainerFromIndex(0), row))
+                        throw new InvalidOperationException("Refreshing Type replaced the selected search result or left stale text.");
+                }
                 if (view == ItemView.List &&
                     (SearchResultGrid.ItemsPanelRoot is not ItemsWrapGrid { Orientation: Orientation.Vertical, CacheLength: 0 } ||
                      ScrollViewer.GetHorizontalScrollMode(SearchResultGrid) != ScrollMode.Auto))

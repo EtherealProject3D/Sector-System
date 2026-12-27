@@ -1,9 +1,9 @@
 # Current status
 
-Updated: 2026-12-24 (America/Los_Angeles).
+Updated: 2026-12-26 (America/Los_Angeles).
 Owner: Sector desktop development.
 Stable: [v0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) on main. Integration: dev. Separate desktop build: 0.6.7-dev.14.
-Scope: Sector desktop development owns release verification and follow-up. Code signing remains deferred.
+Scope: Sector desktop development owns automatic icon refresh and the Show thumbnails toggle in 0.6.8-dev.1 on feature/sector-068-icons. Code signing remains deferred.
 
 ## 0.6.7 published
 

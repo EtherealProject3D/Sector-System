@@ -22,6 +22,47 @@ public sealed partial class MainWindow : Window
     private SettingsWindow? settingsWindow;
     private AppearanceSettings? appearancePreview;
     private bool browserClosing;
+    private readonly AssociationWatcher associations;
+    private CancellationTokenSource? refreshingTypes;
+
+    private async void RefreshAssociations()
+    {
+        if (browserClosing) return;
+        refreshingTypes?.Cancel();
+        using var pending = refreshingTypes = new CancellationTokenSource();
+        try
+        {
+            ShellIcon.RefreshAssociations();
+            await ShellIconPixels.RefreshTypesAsync(pending.Token);
+            foreach (var pair in paneViews.Values)
+            {
+                pair.Left.RefreshTypeDescriptions();
+                pair.Right.RefreshTypeDescriptions();
+            }
+            DiagnosticLog.Capture("associations-refreshed");
+        }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex))
+        {
+            DiagnosticLog.Capture("association-refresh-interrupted", ex.GetType().Name);
+        }
+        finally { if (refreshingTypes == pending) refreshingTypes = null; }
+    }
+
+    private void ChangeThumbnails(bool enabled)
+    {
+        var next = settings.Appearance.Clone();
+        next.PhotoThumbnails = enabled;
+        try { settingsService.SaveAppearance(settings, next); }
+        catch (Exception ex) when (ImageErrors.IsRecoverable(ex))
+        {
+            SetStatus("Could not save Show thumbnails. " + ex.Message);
+            return;
+        }
+        settingsWindow?.SyncThumbnails(enabled);
+        if (appearancePreview != null) appearancePreview.PhotoThumbnails = enabled;
+        ShellIcon.Configure(appearancePreview ?? settings.Appearance);
+        foreach (var tab in paneViews.Keys) tab.Left.PhotoThumbnails = tab.Right.PhotoThumbnails = enabled;
+    }
     private ToggleButton DualPaneToggle => LeftSidebar.DualPaneToggle;
 
     private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings();
@@ -220,9 +261,12 @@ public sealed partial class MainWindow : Window
                 pair.Right.UpdateTransferHistoryCommands();
             }
         };
+        associations = new(WinRT.Interop.WindowNative.GetWindowHandle(this), RefreshAssociations);
         Closed += (_, _) =>
         {
             browserClosing = true;
+            associations.Dispose();
+            refreshingTypes?.Cancel();
             ShellMenuWarmup.CancelPending();
             settingsWindow?.CloseFromBrowser();
             Windows.ApplicationModel.DataTransfer.Clipboard.ContentChanged -= ClipboardChanged;
@@ -293,7 +337,7 @@ public sealed partial class MainWindow : Window
         try
         {
             await model.NavigateAsync(AppContext.BaseDirectory);
-            await pane.VerifySearchAsync();
+            await pane.VerifySearchAsync(associations.Schedule);
         }
         finally { Root.Children.Remove(pane); }
     }
@@ -982,6 +1026,7 @@ public sealed partial class MainWindow : Window
             browser.ConfigureOptions(settings);
             browser.SetItemAppearance(appearancePreview ?? settings.Appearance);
             browser.OptionsChanged += ApplyBrowserOptions;
+            browser.ThumbnailsChanged += ChangeThumbnails;
             browser.SaveViewFilter += (path, filter) =>
             {
                 try { settingsService.SaveFilter(settings, path, filter); }

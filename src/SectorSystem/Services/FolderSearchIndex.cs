@@ -32,8 +32,12 @@ internal readonly record struct SearchEntry(string Name, string Path, FileAttrib
 {
     public bool IsDirectory => (Attributes & FileAttributes.Directory) != 0;
 
-    public FileEntry ToFileEntry() => new(Name, Path, IsDirectory, ShellIconPixels.DescribeType(Path, IsDirectory),
-        Bytes: Size, Modified: Modified) { Attributes = Attributes };
+    public FileEntry ToFileEntry()
+    {
+        var label = ShellIconPixels.TypeFor(Path, IsDirectory);
+        return new(Name, Path, IsDirectory, label.Text, Bytes: Size, Modified: Modified)
+            { Attributes = Attributes, Association = label };
+    }
 }
 
 internal sealed class FolderSearchIndex

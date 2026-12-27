@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.8-dev.1
+
+- Refresh Sector's cached file icons and type descriptions when Windows reports changed associations. Open folders and searches keep their selection and scroll position.
+- Switch **Show thumbnails** in View or Settings → Appearance. The existing photo preference now covers images, video, audio artwork and PDFs when Windows provides previews. Turn it off for associated file icons in both panes and search.
+
 ## [0.6.7](https://github.com/EtherealProject3D/Sector-System/releases/tag/v0.6.7) — Windows x64 release
 
 - Filter a folder or search by type or extension. Include only selected types, exclude unwanted ones and optionally remember a folder's rules.

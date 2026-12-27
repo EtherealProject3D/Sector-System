@@ -55,6 +55,20 @@ public sealed partial class BrowserPane
         foreach (var item in panel.Children.OfType<SelectorItem>()) ShadeDetailsRow(item);
     }
 
+    internal void RefreshTypeDescriptions()
+    {
+        if (!IsLoaded) return;
+        foreach (var list in new ListViewBase[] { ItemsList, IconGrid, SearchResultList, SearchResultGrid })
+        {
+            if (list.ItemsPanelRoot is not Panel panel) continue;
+            bool search = list == SearchResultList || list == SearchResultGrid;
+            foreach (var row in panel.Children.OfType<SelectorItem>())
+                if (row.Content is FileEntry entry)
+                    AutomationProperties.SetFullDescription(row, entry.DescribeItem(search));
+        }
+        if (options.ShowPreviewPane || options.ShowMetadataPane) UpdateInspector();
+    }
+
     internal void SetItemAppearance(AppearanceSettings appearance)
     {
         ViewModel.PhotoThumbnails = appearance.PhotoThumbnails;

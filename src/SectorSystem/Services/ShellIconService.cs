@@ -10,6 +10,13 @@ public static class ShellIconService
     private static readonly Dictionary<(string Path,bool Directory,bool Blue,int Size),Task<Payload?>> cache=[];
     private static readonly Queue<(string Path,bool Directory,bool Blue,int Size)> insertionOrder = new();
     private static readonly SemaphoreSlim workers=new(4);
+    internal static void Clear()
+    {
+        cache.Clear();
+        insertionOrder.Clear();
+        ShellIconPixels.ResetFolderReference();
+    }
+
     public static async Task<ImageSource?> GetAsync(string path,bool directory,bool blueFolders=false,int pixels=32)
     {
         if(string.IsNullOrWhiteSpace(path))return null;

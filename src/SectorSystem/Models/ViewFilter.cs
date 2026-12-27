@@ -18,6 +18,12 @@ public sealed record ViewFilter(FileGroup Include = FileGroup.None, FileGroup Ex
     private static readonly Dictionary<string, FileGroup> Groups = BuildGroups();
     [JsonIgnore] public bool Active => (Include | Exclude) != 0;
 
+    internal static FileGroup GroupOf(string path) =>
+        Groups.GetValueOrDefault(Path.GetExtension(path), FileGroup.Other);
+
+    internal static bool SupportsThumbnail(string? path) => !string.IsNullOrEmpty(path) &&
+        GroupOf(path) is FileGroup.Images or FileGroup.Videos or FileGroup.Audio or FileGroup.Pdf;
+
     private static Dictionary<string, FileGroup> BuildGroups()
     {
         var groups = new Dictionary<string, FileGroup>(StringComparer.OrdinalIgnoreCase);

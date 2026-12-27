@@ -724,12 +724,23 @@ public sealed partial class BrowserPane
         }
     }
 
+    internal event Action<bool>? ThumbnailsChanged;
+
+    private void AddThumbnailChoice(IList<MenuFlyoutItemBase> items)
+    {
+        items.Add(new MenuFlyoutSeparator());
+        var toggle = new ToggleMenuFlyoutItem { Text = "Show thumbnails", IsChecked = ViewModel.PhotoThumbnails };
+        toggle.Click += (_, _) => ThumbnailsChanged?.Invoke(toggle.IsChecked);
+        items.Add(toggle);
+    }
+
     private void PopulateViewChoices(IList<MenuFlyoutItemBase> items)
     {
         items.Clear();
         if (!ViewModel.IsThisPc)
         {
             AddLayoutChoices(items, ViewModel.View, ChooseView);
+            AddThumbnailChoice(items);
             items.Add(new MenuFlyoutSeparator());
         }
         else

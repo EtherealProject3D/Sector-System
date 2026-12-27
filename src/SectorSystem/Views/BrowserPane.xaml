@@ -13,7 +13,7 @@
                 <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="1" Text="{Binding Name}" ToolTipService.ToolTip="{Binding Name}" VerticalAlignment="Center" Foreground="{ThemeResource SectorTextBrush}" TextTrimming="CharacterEllipsis"/>
               </Grid>
               <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="1" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding ModifiedText}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="2" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding Kind}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="2" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding TypeLabel.Text}" TextTrimming="CharacterEllipsis"/>
               <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="3" Margin="8,0,12,0" VerticalAlignment="Center" Text="{Binding SizeText}" TextAlignment="Right" TextTrimming="CharacterEllipsis"/>
             </local:DetailsGrid>
     </DataTemplate>
@@ -64,7 +64,7 @@
         <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="1" Text="{Binding FolderLocation}" VerticalAlignment="Center"
                    TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding FolderLocation}"/>
         <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="2" Text="{Binding ModifiedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-        <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="3" Text="{Binding Kind}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="3" Text="{Binding TypeLabel.Text}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         <TextBlock AutomationProperties.AccessibilityView="Raw" Grid.Column="4" Text="{Binding SizeText}" VerticalAlignment="Center" TextAlignment="Right"/>
       </Grid>
     </DataTemplate>
@@ -369,7 +369,7 @@
             </Grid.ColumnDefinitions>
             <local:ShellIcon Path="{Binding FullPath}" IsDirectory="{Binding IsDirectory}" Opacity="{Binding IconOpacity, FallbackValue=1}" FallbackGlyph="{Binding IconGlyph}" Width="24" Height="24" AutomationProperties.AccessibilityView="Raw" />
             <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-            <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Column="2" Text="{Binding Kind}" FontSize="12" MaxWidth="100" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Opacity="0.65" />
+            <TextBlock Foreground="{ThemeResource SectorTextBrush}" Grid.Column="2" Text="{Binding TypeLabel.Text}" FontSize="12" MaxWidth="100" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Opacity="0.65" />
           </Grid>
         </DataTemplate>
       </ListView.ItemTemplate>

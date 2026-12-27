@@ -32,6 +32,18 @@ internal static class FilterPinChecks
             await pane.NavigateAsync(path);
             await tab.Right.NavigateAsync(path);
             var listing = pane.Entries.ToArray();
+            check(new[] { "a.PNG", "a.mp4", "a.flac", "a.pdf" }.All(ViewFilter.SupportsThumbnail) &&
+                  !new[] { "a.exe", "a.txt", "a.zip", "a" }.Any(ViewFilter.SupportsThumbnail),
+                "thumbnail probes target media and PDF files only");
+            var jpeg = listing.Single(x => x.Name == "Photos.JPG");
+            var other = tab.Right.Entries.Single(x => x.Name == jpeg.Name);
+            string original = jpeg.Kind;
+            var selected = new HashSet<FileEntry> { jpeg };
+            jpeg.TypeLabel.Text = "Test association";
+            check(other.Kind == "Test association" && selected.Contains(jpeg) && reads == 2,
+                "both panes follow a new type description without losing selection identity or rereading");
+            await ShellIconPixels.RefreshTypesAsync(CancellationToken.None);
+            check(jpeg.Kind == original && other.Kind == original, "refresh restores the actual Shell type");
             foreach (var (group, expected) in new (FileGroup, string[])[]
             {
                 (FileGroup.Folders, ["Folder.jpg"]), (FileGroup.Images, ["Photos.JPG", "photo.png"]),

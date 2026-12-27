@@ -23,7 +23,12 @@ public partial class App : Application
         DiagnosticLog.Capture("launch");
         var benchmark = PerformanceBaseline.FromEnvironment();
         benchmark?.MarkStartup("OnLaunched");
-        var main = new MainWindow(benchmark?.SettingsPath,
+        var report = Environment.GetEnvironmentVariable("SECTOR_VERIFY_PREVIEWS");
+        bool smoke = benchmark is null && !string.IsNullOrEmpty(report) &&
+            Path.GetDirectoryName(Path.GetFullPath(report)) == Path.TrimEndingDirectorySeparator(Path.GetTempPath()) &&
+            Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal);
+        var testSettings = smoke ? Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()) : null;
+        var main = new MainWindow(benchmark?.SettingsPath ?? testSettings,
             benchmark is null ? null : benchmark.MarkStartup, explorerStartup);
         window = main;
         main.Closed += (_, _) => DiagnosticLog.Capture("window-closed");
@@ -38,9 +43,15 @@ public partial class App : Application
             return;
         }
 
-        var report = Environment.GetEnvironmentVariable("SECTOR_VERIFY_PREVIEWS");
-        if (!string.IsNullOrEmpty(report) && Path.GetDirectoryName(Path.GetFullPath(report)) == Path.TrimEndingDirectorySeparator(Path.GetTempPath())
-            && Path.GetFileName(report).StartsWith("SectorSystem-Preview-", StringComparison.Ordinal)) _ = VerifyPreviewsAsync(report, main);
+        if (testSettings != null)
+        {
+            main.Closed += (_, _) =>
+            {
+                try { File.Delete(testSettings); }
+                catch (Exception ex) when (ImageErrors.IsRecoverable(ex)) { }
+            };
+            _ = VerifyPreviewsAsync(report!, main);
+        }
     }
     private static async Task<bool> VerifyFolderArtworkAsync(string assets)
     {
@@ -75,6 +86,7 @@ public partial class App : Application
             var custom = await Services.PreviewService.GetAsync(asset, false);
             var photo = await Services.PreviewService.GetAsync(asset, true);
             var folderArtwork = await VerifyFolderArtworkAsync(assetDirectory);
+            var iconRefresh = await main.VerifyIconRefreshAsync(asset, report + ".mp4");
             var navigationStress = await main.VerifyNavigationStressAsync();
             await Task.Delay(150);
             var driveBars=main.VerifyDriveBars(out var heights);
@@ -87,7 +99,7 @@ public partial class App : Application
             pass4Inspector = true;
             var json = System.Text.Json.JsonSerializer.Serialize(new
             {
-                CustomPng = custom is not null, PhotoThumbnail = photo is not null,
+                CustomPng = custom is not null, PhotoThumbnail = photo is not null, IconRefresh = iconRefresh,
                 BlueFolder = folderArtwork, ViewTemplates = main.VerifyViewTemplates(), NavigationStress = navigationStress,
                 NavigationSymbols=main.VerifyNavigationSymbols(), DriveBars=driveBars, BarHeights=heights, DragData=dragData, UiPolish=await main.VerifyUiPolishAsync(),
                 HiddenItems = hiddenItems, SearchViews = searchViews, Pass4Inspector = pass4Inspector, SettingsWindow = await main.VerifySettingsWindowAsync(),

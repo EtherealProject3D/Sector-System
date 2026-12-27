@@ -5,6 +5,8 @@ using SectorSystem.Models;
 namespace SectorSystem.Views;
 internal sealed class AppearanceSettingsPage : StackPanel
 {
+    internal CheckBox Thumbnails { get; } = new() { Content = "Show thumbnails" };
+
     public AppearanceSettingsPage(AppearanceSettings current, Action<AppearanceSettings> preview)
     {
         var theme=new ComboBox { Header="Theme",ItemsSource=new[]{"Follow Windows","Light","Dark"},SelectedIndex=(int)current.Theme };
@@ -24,7 +26,7 @@ internal sealed class AppearanceSettingsPage : StackPanel
         var blue=new CheckBox { Content="Use Sector blue for ordinary folders",IsChecked=current.BlueFolders };
         var rounded = new CheckBox { Content = "Round item selection corners", IsChecked = current.RoundedSelection };
         var alternating = new CheckBox { Content = "Shade alternating rows in Details", IsChecked = current.AlternateDetailsRows };
-        var photos=new CheckBox { Content="Show photo thumbnails",IsChecked=current.PhotoThumbnails };
+        Thumbnails.IsChecked = current.PhotoThumbnails;
         for(var index=0;index<4;index++) {
             var i=index;
             var row=new Grid { ColumnSpacing=16 };
@@ -67,13 +69,13 @@ internal sealed class AppearanceSettingsPage : StackPanel
         var reset=new Button { Content="Reset all colors" };reset.Click+=(_,_)=>{for(var i=0;i<4;i++)values[i]="";Changed();};
         Children.Add(reset);
         Children.Add(blue);
-        Children.Add(photos);
+        Children.Add(Thumbnails);
         Children.Add(rounded);
         Children.Add(alternating);
         theme.SelectionChanged += (_, _) => Changed();
         blue.Checked += (_, _) => Changed();
         blue.Unchecked += (_, _) => Changed();
-        foreach (var option in new[] { photos, rounded, alternating })
+        foreach (var option in new[] { Thumbnails, rounded, alternating })
         {
             option.Checked += (_, _) => Changed();
             option.Unchecked += (_, _) => Changed();
@@ -89,7 +91,7 @@ internal sealed class AppearanceSettingsPage : StackPanel
             current.Sidebar = values[2];
             current.Text = values[3];
             current.BlueFolders = blue.IsChecked == true;
-            current.PhotoThumbnails = photos.IsChecked == true;
+            current.PhotoThumbnails = Thumbnails.IsChecked == true;
             current.RoundedSelection = rounded.IsChecked == true;
             current.AlternateDetailsRows = alternating.IsChecked == true;
             preview(current);

@@ -166,6 +166,13 @@ internal sealed class SettingsWindow : Window
         message.Text = "Settings applied.";
     }
 
+    internal void SyncThumbnails(bool enabled)
+    {
+        draft.Values.Appearance.PhotoThumbnails = enabled;
+        if (page.Content is ScrollViewer { Content: AppearanceSettingsPage appearance })
+            appearance.Thumbnails.IsChecked = enabled;
+    }
+
     private void RenderPage(bool keepSelection = true)
     {
         int index = navigation.SelectedIndex;

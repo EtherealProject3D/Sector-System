@@ -41,9 +41,21 @@ public sealed class KnownFolder : ObservableObject
         CustomPath = CustomPath, Visible = Visible, IsCustomShortcut = IsCustomShortcut, IconPath = IconPath
     };
 }
+public sealed class FileTypeLabel(string initial) : ObservableObject
+{
+    private string text = initial;
+    public string Text { get => text; internal set => Set(ref text, value); }
+}
+
 public sealed record FileEntry(string Name, string FullPath, bool IsDirectory, string Kind,
     string Detail = "", double UsedPercent = 0, bool IsDrive = false, long? Bytes = null, DateTime? Modified = null)
 {
+    // A type label is shared by extension. Updates leave the record and its hash stable.
+    private readonly string initialKind = Kind;
+    internal FileTypeLabel? Association { get; init; }
+    public FileTypeLabel TypeLabel => Association ?? new(initialKind);
+    public string Kind => Association?.Text ?? initialKind;
+
     // WinUI requests an item's string representation for its automation name.
     // Avoid formatting every record property (including path, date and size) on the UI thread.
     public override string ToString() => Name;
